@@ -37,6 +37,7 @@ require __DIR__ . '/lib/queries.php';
 require __DIR__ . '/lib/admin.php';
 require __DIR__ . '/lib/grading.php';
 require __DIR__ . '/lib/checkin_audit.php';
+require __DIR__ . '/lib/clo.php';
 require __DIR__ . '/lib/khtd.php';
 require __DIR__ . '/lib/khtd_stats.php';
 require __DIR__ . '/lib/khtd_pdf.php';

@@ -25,6 +25,7 @@
       { ten: 'Xem điểm', url: D + 'pages/diem.html', ai: 'SV', mo_ta: 'mã qua email' },
       { ten: 'Bảng điều khiển giảng viên', url: D + 'pages/lecturer.html', ai: 'GV' },
       { ten: 'Quản trị môn, lớp, điểm', url: D + 'pages/admin.html', ai: 'GV' },
+      { ten: 'Nhập & xuất điểm — CLO', url: D + 'pages/diem-clo.html', ai: 'GV' },
       { ten: 'Lưu trữ cuối học kỳ', url: D + 'pages/luu-tru.html', ai: 'GV' },
     ] },
     { ten: 'Kiểm tra trực tuyến', muc: [

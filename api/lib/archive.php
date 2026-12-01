@@ -157,6 +157,16 @@ function archive_class_snapshot(string $classId): array
     return $snap;
 }
 
+/** Đã chạy migration 011 (CLO + nhóm SV) chưa. */
+function archive_has_clo_tables(): bool
+{
+    static $has = null;
+    if ($has === null) {
+        $has = (int) db()->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'grade_clo_scores'")->fetchColumn() > 0;
+    }
+    return $has;
+}
+
 /** Dữ liệu gốc của lớp theo từng bảng (cho gói lưu trữ và bản cứu). */
 function archive_dump_rows(string $classId): array
 {
@@ -171,6 +181,12 @@ function archive_dump_rows(string $classId): array
         'attendance'          => $q('SELECT a.* FROM attendance a JOIN sessions s ON s.SessionID = a.SessionID WHERE s.ClassID = :c', $c),
         'grade_columns'       => $q('SELECT * FROM grade_columns WHERE ClassID = :c', $c),
         'grades'              => $q('SELECT * FROM grades WHERE ClassID = :c', $c),
+        // CLO + nhóm SV (migration 011, docs/04 mục 44). CLO của MÔN giữ lại — không thuộc riêng lớp.
+        // Chưa chạy migration 011 → bảng chưa có → coi như rỗng (lưu trữ vẫn chạy).
+        'grade_column_clos'   => !archive_has_clo_tables() ? [] : $q('SELECT x.* FROM grade_column_clos x JOIN grade_columns g ON g.GradeColumnID = x.GradeColumnID WHERE g.ClassID = :c', $c),
+        'grade_clo_scores'    => !archive_has_clo_tables() ? [] : $q('SELECT * FROM grade_clo_scores WHERE ClassID = :c', $c),
+        'student_groups'      => !archive_has_clo_tables() ? [] : $q('SELECT * FROM student_groups WHERE ClassID = :c', $c),
+        'student_group_members' => !archive_has_clo_tables() ? [] : $q('SELECT * FROM student_group_members WHERE ClassID = :c', $c),
         'complaints'          => $q('SELECT * FROM complaints WHERE ClassID = :c', $c),
         'khtd_worksheets'     => $q('SELECT * FROM khtd_worksheets WHERE ClassID = :c', $c),
         'khtd_submissions'    => $q('SELECT x.* FROM khtd_submissions x JOIN khtd_worksheets w ON w.WorksheetID = x.WorksheetID WHERE w.ClassID = :c', $c),
@@ -485,6 +501,12 @@ function action_archive_reset(array $params): void
         $run('attendance_keys', 'DELETE k FROM attendance_keys k JOIN sessions s ON s.SessionID = k.SessionID WHERE s.ClassID = :c', $c);
         $run('sessions', 'DELETE FROM sessions WHERE ClassID = :c', $c);
         $run('grades', 'DELETE FROM grades WHERE ClassID = :c', $c);
+        if (archive_has_clo_tables()) {
+            $run('grade_clo_scores', 'DELETE FROM grade_clo_scores WHERE ClassID = :c', $c);
+            $run('grade_column_clos', 'DELETE x FROM grade_column_clos x JOIN grade_columns g ON g.GradeColumnID = x.GradeColumnID WHERE g.ClassID = :c', $c);
+            $run('student_group_members', 'DELETE FROM student_group_members WHERE ClassID = :c', $c);
+            $run('student_groups', 'DELETE FROM student_groups WHERE ClassID = :c', $c);
+        }
         $run('grade_columns', 'DELETE FROM grade_columns WHERE ClassID = :c', $c);
         foreach ($wsIds as $w) {
             foreach (['khtd_photos', 'khtd_extra_attempts', 'khtd_submissions'] as $t) $run($t, "DELETE FROM $t WHERE WorksheetID = :w", ['w' => $w]);

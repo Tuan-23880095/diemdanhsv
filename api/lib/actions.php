@@ -55,6 +55,17 @@ const KNOWN_ACTIONS = [
     'adminImportGrades'         => 'POST',
     'adminSetAttendance'        => 'POST',
     'adminCheckinAudit'         => 'GET',    // đối chiếu giờ điểm danh (docs/04 mục 43)
+    // Nhập/xuất điểm theo CLO + nhóm SV (api/lib/clo.php, docs/04 mục 44)
+    'cloCourseSetup'          => 'GET',
+    'cloClassSetup'           => 'GET',
+    'cloScores'               => 'GET',
+    'cloReport'               => 'GET',
+    'cloSaveClo'              => 'POST',
+    'cloSaveSettings'         => 'POST',
+    'cloSaveColumn'           => 'POST',
+    'cloCopyStructure'        => 'POST',
+    'cloSaveGroups'           => 'POST',
+    'cloSaveScores'           => 'POST',
 
     // GĐ11 — Phiếu học tập online thực tập KHTĐ (api/lib/khtd.php, docs/04 mục 26).
     'khtdLogin'              => 'POST',
@@ -198,6 +209,16 @@ function api_dispatch(string $action, string $method, array $params): void
         case 'adminImportGrades':         action_admin_import_grades($params);          return;
         case 'adminSetAttendance':        action_admin_set_attendance($params);         return;
         case 'adminCheckinAudit':         action_admin_checkin_audit($params);          return;
+        case 'cloCourseSetup':          action_clo_course_setup($params);       return;
+        case 'cloClassSetup':           action_clo_class_setup($params);        return;
+        case 'cloScores':               action_clo_scores($params);             return;
+        case 'cloReport':               action_clo_report($params);             return;
+        case 'cloSaveClo':              action_clo_save_clo($params);           return;
+        case 'cloSaveSettings':         action_clo_save_settings($params);      return;
+        case 'cloSaveColumn':           action_clo_save_column($params);        return;
+        case 'cloCopyStructure':        action_clo_copy_structure($params);     return;
+        case 'cloSaveGroups':           action_clo_save_groups($params);        return;
+        case 'cloSaveScores':           action_clo_save_scores($params);        return;
 
         case 'khtdLogin':              action_khtd_login($params);                return;
         case 'khtdListWorksheets':     action_khtd_list_worksheets($params);      return;
