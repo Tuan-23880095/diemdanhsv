@@ -14,6 +14,8 @@ class AdminController {
     this.sessionClassId = '';
     this.gradeClassId = '';
     this.manualSessionId = null;
+    this.audit = (typeof AuditView !== 'undefined') ? new AuditView() : null;
+    this.auditSeq = 0;
   }
 
   init() {
@@ -52,6 +54,13 @@ class AdminController {
     v.onGradePreview(csv => this.importGrades(csv, true));
     v.onGradeImport(csv => this.importGrades(csv, false));
     v.onGradeRefresh(() => this.loadGrades(this.gradeClassId));
+
+    if (this.audit) {
+      this.audit.onCourseChange(id => this.auditCourse(id));
+      this.audit.onClassChange(id => this.auditClass(id));
+      this.audit.onSessionChange(() => this.auditLoad());
+      this.audit.onReload(() => this.auditLoad());
+    }
 
     v.onCourseNew(() => v.showCourseForm(null));
     v.onCourseCancel(() => v.hideCourseForm());
@@ -102,6 +111,7 @@ class AdminController {
     if (name === 'roster' && this.rosterClassId) this.loadRoster(this.rosterClassId);
     if (name === 'sessions' && this.sessionClassId) this.loadSessions(this.sessionClassId);
     if (name === 'grades' && this.gradeClassId) this.loadGrades(this.gradeClassId);
+    if (name === 'audit' && this.audit && this.audit.data) this.auditLoad();
   }
 
   /* ---- Nạp dữ liệu ---- */
@@ -123,6 +133,41 @@ class AdminController {
     this.classes = await this.api.adminListClasses(this.token);
     this.view.renderClasses(this.classes);
     this.view.fillClassPickers(this.classes);
+    if (this.audit) this.audit.fillCourses(this.courses, this.classes);
+  }
+
+  /* ---- Đối chiếu giờ điểm danh (js/views/AuditView.js, api adminCheckinAudit) ---- */
+  async auditCourse(courseId) {
+    const a = this.audit;
+    a.fillClasses(courseId ? this.classes.filter(c => c.CourseID === courseId) : []);
+    if (!courseId) { a.fillSessions(null); a.clear(''); return; }
+    await this.auditClass(a.el.cls.value);
+  }
+
+  async auditClass(classId) {
+    const a = this.audit;
+    if (!classId) {
+      a.fillSessions(null); // cả môn → mọi buổi của mọi lớp
+    } else {
+      try { a.fillSessions(await this.api.adminListSessions(this.token, classId)); }
+      catch (err) { this.fail(err); return; }
+    }
+    await this.auditLoad();
+  }
+
+  async auditLoad() {
+    const a = this.audit, scope = a.scope();
+    if (!scope.courseId && !scope.classId) return;
+    const seq = ++this.auditSeq; // bỏ phản hồi cũ nếu người dùng đổi lựa chọn nhanh
+    a.setLoading(true);
+    try {
+      const data = await this.api.adminCheckinAudit(this.token, scope);
+      if (seq === this.auditSeq) a.render(data);
+    } catch (err) {
+      if (seq === this.auditSeq) { a.clear(''); this.fail(err); }
+    } finally {
+      if (seq === this.auditSeq) a.setLoading(false);
+    }
   }
 
   async loadRoster(classId) {

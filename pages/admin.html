@@ -13,6 +13,8 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="../css/main.css?v=20261004-print">
 <link rel="stylesheet" href="../css/print.css?v=20261004-print">
+<!-- Khung của tab không chọn phải ẩn hẳn: class "grid" của Tailwind đè thuộc tính hidden -->
+<style>[data-panel][hidden]{display:none !important}</style>
 <script src="../js/ui/logo-fallback.js?v=20261004-print"></script>
 <script src="/js/ui/menu-he-thong.js?v=20261119-baotang" defer></script>
 </head>
@@ -79,6 +81,7 @@
       <button data-tab="classes"  class="tab-btn px-3 py-2 font-semibold">Lớp học</button>
       <button data-tab="roster"   class="tab-btn px-3 py-2">Sinh viên của lớp</button>
       <button data-tab="sessions" class="tab-btn px-3 py-2">Buổi học</button>
+      <button data-tab="audit"    class="tab-btn px-3 py-2">Đối chiếu giờ</button>
       <button data-tab="grades"   class="tab-btn px-3 py-2">Điểm &amp; chuyên cần</button>
       <button data-tab="courses"  class="tab-btn px-3 py-2" id="tab-courses-btn">Môn học</button>
     </nav>
@@ -323,6 +326,78 @@
       </div>
     </div>
 
+    <!-- ĐỐI CHIẾU GIỜ ĐIỂM DANH (chỉ đọc — api adminCheckinAudit, docs/04 mục 43) -->
+    <div data-panel="audit" class="mt-4 space-y-4" hidden>
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 no-print">
+        <h2 class="font-semibold">Đối chiếu giờ điểm danh với giờ chuẩn của buổi học</h2>
+        <p class="mt-1 text-xs text-slate-500">Chỉ xem, không sửa dữ liệu. Chọn môn → lớp (hoặc cả môn) → buổi (hoặc tất cả buổi). Đổi mốc chuẩn hay ngưỡng phút thì bảng tự tính lại.</p>
+        <div class="mt-3 grid gap-3 sm:grid-cols-3">
+          <label class="text-sm font-medium text-slate-700">Môn học
+            <select id="audit-course" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal"><option value="">— Chọn môn học —</option></select></label>
+          <label class="text-sm font-medium text-slate-700">Lớp
+            <select id="audit-class" disabled class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal"></select></label>
+          <label class="text-sm font-medium text-slate-700">Buổi học
+            <select id="audit-session" disabled class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal"><option value="">Tất cả buổi</option></select></label>
+        </div>
+        <div class="mt-3 grid gap-3 sm:grid-cols-4">
+          <label class="text-sm font-medium text-slate-700 sm:col-span-2">Giờ chuẩn
+            <select id="audit-basis" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal">
+              <option value="schedule">Giờ bắt đầu buổi theo lịch (tab Buổi học) + ngưỡng trễ</option>
+              <option value="key">Mốc đặt khi mở mã điểm danh (giờ mở mã, "trễ sau")</option>
+            </select></label>
+          <label class="text-sm font-medium text-slate-700">Trễ sau (phút)
+            <input id="audit-late" type="number" min="0" max="180" value="15" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal"></label>
+          <label class="text-sm font-medium text-slate-700">Sớm bất thường (phút)
+            <input id="audit-early" type="number" min="0" max="600" value="30" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal"></label>
+        </div>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button id="audit-reload" class="rounded-lg bg-blue-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:bg-slate-300">Tải lại dữ liệu</button>
+          <button id="audit-csv" class="rounded-lg border border-emerald-700 px-3 py-1.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">Tải CSV (mở bằng Excel)</button>
+          <button id="audit-print" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100">In / lưu PDF</button>
+        </div>
+      </div>
+
+      <p id="audit-scope" class="text-sm text-slate-700"></p>
+
+      <div id="audit-body" class="space-y-3" hidden>
+        <div id="audit-summary" class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7"></div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4">
+          <div class="flex flex-wrap items-end gap-3 no-print">
+            <label class="text-sm text-slate-700">Cách xem
+              <select id="audit-mode" class="mt-1 block rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm">
+                <option value="detail">Chi tiết từng lượt</option><option value="student">Tổng hợp theo sinh viên</option>
+              </select></label>
+            <label class="text-sm text-slate-700">Lọc
+              <select id="audit-filter" class="mt-1 block rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm">
+                <option value="all">Tất cả</option><option value="ONTIME">Đúng giờ</option><option value="LATE">Trễ / sau giờ học</option>
+                <option value="ABSENT">Vắng</option><option value="EXCUSED">Có phép / điểm danh tay</option>
+                <option value="suspect">Nghi gian lận (mọi mức)</option><option value="high">Nghi gian lận mức cao</option>
+                <option value="mismatch">Khác với hệ thống ghi</option>
+              </select></label>
+            <label class="text-sm text-slate-700">Tìm MSSV / tên
+              <input id="audit-search" class="mt-1 block rounded-lg border border-slate-300 px-2 py-1.5 text-sm"></label>
+            <span id="audit-count" class="ml-auto text-sm text-slate-500"></span>
+          </div>
+          <div class="table-wrap mt-3">
+            <table class="w-full text-left text-sm">
+              <thead id="audit-thead" class="text-xs uppercase text-slate-500"></thead>
+              <tbody id="audit-table"></tbody>
+            </table>
+          </div>
+          <details class="mt-3 text-xs text-slate-600 no-print">
+            <summary class="cursor-pointer font-semibold">Cách đọc kết quả</summary>
+            <ul class="mt-1 list-disc space-y-0.5 pl-5">
+              <li><b>Lệch</b>: số phút giờ điểm danh cách giờ chuẩn (âm = sớm hơn). <b>Đúng giờ</b> khi không quá ngưỡng trễ; <b>Sau giờ học</b> khi điểm danh sau giờ kết thúc theo lịch.</li>
+              <li><b>Hệ thống ghi</b>: trạng thái đang lưu (tính theo mốc "trễ sau" lúc mở mã). Chữ tím = khác kết quả đối chiếu.</li>
+              <li><b>Nghi vấn mức cao</b> (nền đỏ): cùng thiết bị với MSSV khác trong buổi, ở ngoài phạm vi lớp, gửi lại từ thiết bị khác.</li>
+              <li><b>Cần xem</b> (nền vàng): không gửi GPS / GPS kém chính xác, gửi lại nhiều lần, không có mã thiết bị, điểm danh khác ngày học, quá sớm bất thường, không còn trong danh sách lớp.</li>
+              <li>Cờ nghi vấn chỉ là gợi ý để kiểm tra lại — không tự đổi trạng thái điểm danh. Muốn sửa, dùng "Điểm danh tay" ở tab Buổi học.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+    </div>
+
     <!-- MÔN HỌC (chỉ ADMIN sửa) -->
     <div data-panel="courses" class="mt-4 grid gap-4 lg:grid-cols-5" hidden>
       <div class="lg:col-span-3 rounded-2xl border border-slate-200 bg-white p-4">
@@ -377,9 +452,11 @@
 <div id="toast" class="toast fixed bottom-4 left-1/2 -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2 text-sm text-white shadow-lg" hidden></div>
 
 <script src="../js/config/config.js?v=20261004-print"></script>
-<script src="../js/services/APIService.js?v=20261004-print"></script>
+<script src="../js/services/APIService.js?v=20261201-audit"></script>
+<script src="../js/models/CheckinAudit.js?v=20261201-audit"></script>
 <script src="../js/views/AdminView.js?v=20261014-csvfont"></script>
-<script src="../js/controllers/AdminController.js?v=20261014-csvfont"></script>
+<script src="../js/views/AuditView.js?v=20261201-audit"></script>
+<script src="../js/controllers/AdminController.js?v=20261201-audit"></script>
 <script>
   document.addEventListener('DOMContentLoaded', function () {
     new AdminController(new APIService(CONFIG.API_URL), new AdminView()).init();

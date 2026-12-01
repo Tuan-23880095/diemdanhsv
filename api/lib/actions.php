@@ -54,6 +54,7 @@ const KNOWN_ACTIONS = [
     'adminApplyAttendanceScore' => 'POST',
     'adminImportGrades'         => 'POST',
     'adminSetAttendance'        => 'POST',
+    'adminCheckinAudit'         => 'GET',    // đối chiếu giờ điểm danh (docs/04 mục 43)
 
     // GĐ11 — Phiếu học tập online thực tập KHTĐ (api/lib/khtd.php, docs/04 mục 26).
     'khtdLogin'              => 'POST',
@@ -196,6 +197,7 @@ function api_dispatch(string $action, string $method, array $params): void
         case 'adminApplyAttendanceScore': action_admin_apply_attendance_score($params); return;
         case 'adminImportGrades':         action_admin_import_grades($params);          return;
         case 'adminSetAttendance':        action_admin_set_attendance($params);         return;
+        case 'adminCheckinAudit':         action_admin_checkin_audit($params);          return;
 
         case 'khtdLogin':              action_khtd_login($params);                return;
         case 'khtdListWorksheets':     action_khtd_list_worksheets($params);      return;

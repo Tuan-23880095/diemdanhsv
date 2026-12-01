@@ -1404,3 +1404,20 @@ Mục đích: buổi tham quan phòng Cổ sinh, Bảo tàng Địa chất (2 Ng
 **Trang**: `gtn-dc/bao-tang.html` (SV; đăng nhập `khtdLogin`, token chung `sessionStorage.khtd_token` với `online.html`; tự gọi `checkin` để điểm danh; `?ma=XXXX` điền sẵn mã; ảnh ở `gtn-dc/bao-tang/img/`; nhóm hóa thạch của từng tủ sửa ở mảng `TU` đầu script) · `gtn-dc/bao-tang-gv.html` (GV: chọn lớp/buổi, tạo buổi “Tham quan Bảo tàng”, tạo/đổi/kích hoạt/dừng mã, in thẻ QR 1/2/4/6 thẻ mỗi trang A4 bằng `dkv/assets/qrcode-generator`) · `online.html?phieu=7` mở thẳng phiếu số 7.
 
 **Kiểm thử**: `php tools/smoke_gtn_bao_tang.php --config=<CSDL thử>` (37 kiểm tra: mã chờ không dùng được, đổi mã, kích hoạt 24 giờ, đóng mã thường, SV ngoài lớp bị chặn, điểm danh, hết hạn, dừng, Phiếu 7 lưu ô đánh dấu + 2 ảnh, đổi nhãn, PDF).
+
+## 43. Đối chiếu giờ điểm danh — tab "Đối chiếu giờ" trang quản trị (01/12/2026) — `api/lib/checkin_audit.php`, `js/models/CheckinAudit.js`, `js/views/AuditView.js`
+
+Mục đích: GV xem giờ từng SV điểm danh, so với giờ chuẩn của buổi để biết đúng giờ / trễ / vắng và phát hiện dấu hiệu gian lận — theo cả môn, một lớp, hoặc một buổi.
+
+**Action** `adminCheckinAudit` GET, LECTURER/ADMIN, **chỉ đọc** (không ghi CSDL, không ghi audit). Tham số: `classId` (một lớp, `admin_load_class` → D.9 + L8) **hoặc** `courseId` khi `classId` rỗng (mọi lớp của môn mà người gọi đứng tên; ADMIN thấy hết) · `sessionId` tuỳ chọn (phải thuộc phạm vi trên, sai → thông báo chung L8).
+Trả `{classes[], sessions[{…, keys[{start, lateAfter, end}]}], rows[], generatedAt}`. Mỗi `row` = một SV × một buổi: SV đang ghi danh (không có bản ghi → `status` rỗng) **cộng** mọi bản ghi đã có của SV đã rút khỏi lớp (`enrolled=false`, để không giấu lượt nghi vấn). Kèm `checkInTime`, GPS (`gpsFlag`, `distanceM`, `gpsAccuracy`), IP, OS/Browser/DeviceType, `device` (8 ký tự đầu DeviceHash, không trả nguyên hash), `sharedWith` (MSSV khác dùng cùng thiết bị trong buổi), `note`.
+
+**Xếp loại ở trình duyệt** (`CheckinAudit.classify`) để đổi ngưỡng không phải gọi lại API:
+- Mốc chuẩn: *lịch* = `sessions.Date + StartTime` + ngưỡng trễ (mặc định 15 phút; buổi thiếu lịch tự dùng mốc mở mã) · *mở mã* = `attendance_keys.StartTime` / `LateAfter` của mã chứa giờ check-in.
+- Kết quả: Đúng giờ · Trễ N phút · Sau giờ học (sau `EndTime` theo lịch) · Vắng · Vắng có phép · Điểm danh tay (có trạng thái nhưng không có giờ) · Chưa có giờ chuẩn. "Khác hệ thống ghi" khi trạng thái đang lưu (tính theo `LateAfter` lúc mở mã) lệch kết quả đối chiếu.
+- Nghi vấn **cao**: cùng thiết bị với MSSV khác, `OUT_OF_RANGE`, gửi lại từ thiết bị khác. **Cần xem**: `NO_GPS`, `LOW_ACCURACY`, gửi lại nhiều lần, không có mã thiết bị, điểm danh khác ngày học, sớm hơn mốc chuẩn quá ngưỡng (mặc định 30 phút), không còn trong danh sách lớp.
+- Hai cách xem (chi tiết từng lượt / tổng hợp theo SV), lọc, tìm, tải CSV UTF-8 có BOM (mở thẳng bằng Excel), in.
+
+`pages/admin.html` thêm `<style>[data-panel][hidden]{display:none !important}</style>`: class `grid` của Tailwind đè thuộc tính `hidden` khiến khung "Lớp học", "Môn học" hiện ở mọi tab.
+
+**Kiểm thử**: `php tools/smoke_checkin_audit.php --config=<CSDL thử>` (17 kiểm tra: quyền, phạm vi lớp/môn/buổi, thiết bị dùng chung, SV vắng, SV đã rút, chỉ đọc) → xuất mẫu JSON cho `node tools/test_checkin_audit.js` (22 kiểm tra xếp loại, cờ nghi vấn, ngưỡng, CSV).
