@@ -98,6 +98,7 @@ class APIService {
   }
   adminSessionAttendance(token, sessionId)  { return this.get('adminSessionAttendance', { token, sessionId }); }
   adminSetAttendance(token, sessionId, marks) { return this.post('adminSetAttendance', { token, sessionId, marks }); }
+  adminCheckinAudit(token, scope)           { return this.get('adminCheckinAudit', Object.assign({ token }, scope)); }
 
   /* ---- GĐ11: phiếu học tập online KHTĐ (api/lib/khtd.php) ---- */
   khtdLogin(mssv, code)                       { return this.post('khtdLogin', { mssv, code }); }
