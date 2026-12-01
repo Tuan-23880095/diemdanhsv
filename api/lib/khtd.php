@@ -1163,9 +1163,12 @@ function action_khtd_seed_worksheets(array $params): void
                     // Đã có bài làm: chỉ cập nhật cấu hình không đổi nội dung SV đã điền (giám sát, giờ thi, CLO, cách chấm, bước điểm).
                     $cur = json_decode((string) $old['SchemaJSON'], true) ?: [];
                     $chg = false;
-                    foreach (['giam_sat', 'clo', 'cham', 'diem_buoc', 'an_diem'] as $k) {
+                    foreach (['giam_sat', 'clo', 'cham', 'diem_buoc', 'an_diem', 'answer_key', 'answer_hints', 'reference'] as $k) {
                         if (array_key_exists($k, $nd) && ($cur[$k] ?? null) !== $nd[$k]) { $cur[$k] = $nd[$k]; $chg = true; }
                     }
+                    // Lời dẫn, tên cột được cập nhật khi cấu trúc ô nhập GIỮ NGUYÊN (cùng id, số dòng, số cột) — bài đã làm không lệch ô.
+                    $shape = static fn ($secs) => array_map(static fn ($x) => [$x['id'] ?? '', $x['type'] ?? '', count($x['rows'] ?? []), count($x['columns'] ?? []), count($x['items'] ?? [])], (array) $secs);
+                    if (isset($nd['sections']) && ($cur['sections'] ?? null) !== $nd['sections'] && $shape($cur['sections'] ?? []) === $shape($nd['sections'])) { $cur['sections'] = $nd['sections']; $chg = true; }
                     if ($chiSo > 0 && isset($def['max_attempts'])) {   // trang phòng thi: số lần nộp, cách tính điểm theo cấu hình
                         db()->prepare('UPDATE khtd_worksheets SET MaxAttempts = :m, ScorePolicy = :p WHERE WorksheetID = :id')
                             ->execute(['m' => (int) $def['max_attempts'], 'p' => ($def['score_policy'] ?? 'BEST') === 'LAST' ? 'LAST' : 'BEST', 'id' => $old['WorksheetID']]);
