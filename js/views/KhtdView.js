@@ -345,6 +345,14 @@ class KhtdView {
   renderResult(sub, att) {
     const box = this.$('ws-result'); if (!box) return;
     if (!sub || sub.Status === 'DRAFT') { box.classList.add('hidden'); return; }
+    if (sub.anDiem) {   // phiếu thi ẩn điểm (mục 39f): chỉ xác nhận đã nộp, kết quả gửi qua email
+      const n = att && att.allowed ? ` (lần ${this._esc(att.currentNo || sub.AttemptNo)}/${this._esc(att.allowed)})` : '';
+      const lai = att && att.canRetake ? `<p class="mt-2 text-sm font-semibold text-blue-800">Còn giờ làm bài: bấm “Làm lại” ở cuối trang nếu cần sửa và nộp lại${att.remaining != null ? ` (còn ${this._esc(att.remaining)} lần nộp)` : ''}. Điểm tính theo lần nộp cuối.</p>` : '<p class="mt-2 text-sm text-slate-600">Bài đã khoá — không nộp thêm được.</p>';
+      box.innerHTML = `<div class="text-center"><div class="text-4xl">✅</div><p class="mt-1 text-lg font-bold text-green-800">Đã nộp bài${n}</p>
+        <p class="text-sm text-slate-700">Nộp lúc ${this._esc(String(sub.SubmittedAt || '').slice(11, 16))}. Điểm không hiển thị trên trang — giảng viên chấm và gửi kết quả qua email trường.</p>${lai}</div>`;
+      box.classList.remove('hidden');
+      return;
+    }
     // Mọi nội dung gửi sinh viên chỉ gọi là "hệ thống chấm điểm" — không ghi AI / Gemini / trí tuệ nhân tạo.
     const nhan = 'hệ thống chấm điểm, giảng viên chưa chốt điểm';
     const ai = sub.ai ? this._locAi(sub.ai) : null;
@@ -532,6 +540,10 @@ class KhtdView {
     const btn = (op, label, cls, extra) => `<button data-thi-op="${op}" ${extra || ''} class="rounded-lg px-3 py-1.5 text-sm font-semibold ${cls}">${label}</button>`;
     const plus = btn('extend', '+5 phút cả lớp', 'border border-blue-700 text-blue-800 hover:bg-blue-50', 'data-phut="5"') + btn('extend', '+10 phút', 'border border-blue-700 text-blue-800 hover:bg-blue-50', 'data-phut="10"');
     const nDraft = (d.rows || []).filter((r) => r.status === 'DOING').length;
+    const chuaCham = (d.rows || []).filter((r) => r.status === 'SUBMITTED' && r.cham === 'chua').length;
+    const choGui = (d.rows || []).filter((r) => r.status === 'SUBMITTED' && r.cham === 'chot' && !r.email).length;
+    const hauKy = (chuaCham ? btn('cham_all', `🧮 Chấm ${chuaCham} bài chưa chấm`, 'border border-violet-700 text-violet-800 hover:bg-violet-50', 'title="Hệ thống chấm theo rubric để giảng viên xem và duyệt (sinh viên không thấy điểm)"') : '')
+      + (choGui ? btn('email_all', `📧 Gửi email kết quả (${choGui} bài đã duyệt)`, 'bg-emerald-700 text-white hover:bg-emerald-800', 'title="Gửi kết quả cho các bài đã chốt điểm mà chưa gửi email"') : '');
     const collect = btn('collect_all', `📥 Thu bài chung${nDraft ? ' (' + nDraft + ' bài đang làm)' : ''}`, 'bg-slate-800 text-white hover:bg-slate-900');
     let body;
     if (t.phase === 'chua') {
@@ -547,6 +559,7 @@ class KhtdView {
       body = `<span class="font-semibold text-red-800">${t.thu ? 'Đã thu bài chung' : 'Đã hết giờ'} lúc ${hm(t.endAt)}.</span> ${nDraft ? collect : '<span class="text-sm text-slate-600">Không còn bài đang làm.</span>'} ${plus}
         ${btn('reset', '🔄 Phiên thi mới', 'border border-slate-500 text-slate-800 hover:bg-white', 'title="Đưa giờ thi về chưa bắt đầu để tổ chức lượt thi khác (bài đã nộp giữ nguyên)"')}`;
     }
+    if (hauKy) body += `<span class="basis-full"></span><span class="text-sm font-semibold text-slate-700">Sau giờ thi:</span> ${hauKy} <span class="text-xs text-slate-500">Duyệt từng bài: 👁 Xem bài → nhập điểm chính thức → Duyệt (tích “Gửi email + PDF” để gửi ngay).</span>`;
     return `<div class="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 p-2">⏱ ${body}</div>`;
   }
 
@@ -578,7 +591,9 @@ class KhtdView {
         : r.ago == null ? '<span class="text-slate-500">chưa có nhịp</span>'
         : r.ago <= 35 ? `<span class="text-green-700">🟢 ${mmss(r.ago)}</span>`
         : `<span class="font-semibold ${d.netLockSec && r.ago > d.netLockSec ? 'text-red-700' : 'text-amber-700'}">🔴 mất ${mmss(r.ago)}</span>`;
-      const st = r.status === 'SUBMITTED' ? '<span class="text-slate-600">✓ đã nộp</span>' : r.status === 'NOT_IN' ? '<span class="text-slate-400">chưa vào</span>'
+      const f1 = (x) => String(x).replace('.', ',');
+      const chamTxt = r.cham === 'chot' ? `chốt ${f1(r.diem)}${r.email ? ' · ✉ đã gửi' : ' · chưa gửi'}` : r.cham === 'tam' ? `tạm ${f1(r.diem)} · chờ duyệt` : r.cham === 'chua' ? 'chưa chấm' : '';
+      const st = r.status === 'SUBMITTED' ? `<span class="text-slate-600">✓ đã nộp${r.lan > 1 ? ' (lần ' + this._esc(r.lan) + ')' : ''}</span>${chamTxt ? `<div class="text-xs ${r.cham === 'chot' ? 'text-emerald-700' : 'text-violet-700'}">${this._esc(chamTxt)}</div>` : ''}` : r.status === 'NOT_IN' ? '<span class="text-slate-400">chưa vào</span>'
         : r.locked ? `<span class="font-bold text-red-700">🔒 khoá${r.netLocked ? ' (mất kết nối)' : ''}</span>` : '<span class="text-blue-700">đang làm</span>';
       const bg = doing && r.locked ? 'bg-red-50' : doing && r.violations ? 'bg-amber-50' : '';
       const m = this._esc(r.mssv);
@@ -606,14 +621,14 @@ class KhtdView {
         <span class="rounded bg-slate-50 px-2 py-0.5">Đã nộp ${this._esc(s.submitted)}</span><span class="rounded bg-slate-50 px-2 py-0.5 text-slate-500">Chưa vào ${this._esc(s.notIn)}</span></div>
       ${this.thiPanelHtml(d)}
       <p class="mt-1 text-xs text-slate-500">Khoá khi đủ ${this._esc(d.max)} vi phạm (rời trang, chuyển tab, chia đôi màn hình, sao chép / dán)${d.netLockSec ? ` hoặc mất kết nối quá ${Math.round(d.netLockSec / 60)} phút` : ''}. Mở khoá: bấm “🔓 Mở khoá” ở dòng của SV, hoặc nhập PIN trên máy SV.</p>
-      <p id="gs-thi-msg" class="mt-1 text-sm"></p>
+      <p id="gs-thi-msg" class="${this._esc((this._gsMsg && this._gsMsg.cls) || 'mt-1 text-sm')}">${this._esc((this._gsMsg && this._gsMsg.t) || '')}</p>
       <div class="mt-2 max-h-[60vh] overflow-auto"><table class="w-full text-sm"><thead class="sticky top-0 bg-slate-100"><tr><th class="px-2 py-1 text-left">MSSV</th><th class="px-2 py-1 text-left">Họ tên</th><th class="px-2 py-1 text-left">Trạng thái</th><th class="px-2 py-1">Vi phạm</th><th class="px-2 py-1 text-left" title="Thời gian kể từ nhịp kết nối cuối">Kết nối</th><th class="px-2 py-1 text-left">Vi phạm gần nhất</th><th class="px-2 py-1 text-left">Xử lý</th></tr></thead><tbody>${tr}</tbody></table></div>`;
   }
 
   renderLecturer(data) {
     const ws = this.$('lec-ws'); const tb = this.$('lec-subs');
     const maxOpts = (cur) => {
-      const vals = [1, 2, 3, 5, 10, 0];
+      const vals = [1, 2, 3, 4, 5, 10, 0];
       if (!vals.includes(cur)) vals.splice(vals.length - 1, 0, cur);
       return vals.map((v) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${v === 0 ? 'Không giới hạn' : v === 1 ? '1 lần (như cũ)' : v + ' lần'}</option>`).join('');
     };

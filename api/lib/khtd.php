@@ -257,6 +257,7 @@ function action_khtd_list_worksheets(array $params): void
         // Dự báo điểm bài thi nhận diện mẫu (ĐG1.1): luyện thi (phiếu có bấm giờ) + bảng mô tả mẫu của phiếu 1–6.
         $sc = json_decode((string) $w['SchemaJSON'], true) ?: [];
         unset($w['SchemaJSON']);
+        if (khtd_an_diem($sc)) { $w['AiScore'] = null; $w['FinalScore'] = null; $w['attempt']['score'] = null; $w['AnDiem'] = true; }
         $w['IsExam'] = khtd_is_exam($sc);
         $w['IsOnTap'] = khtd_is_ontap($sc);
         $w['ReviewOnly'] = $me['review'] && !$w['IsOnTap'];   // ôn tập ở nhà: phiếu trên lớp chỉ xem lại
@@ -334,6 +335,14 @@ function action_khtd_get_worksheet(array $params): void
     }
     $attPub = khtd_attempt_public($sum);
     if ($reviewOnly) $attPub['canRetake'] = false;
+    if ($thiC = khtd_thi_clock($ws, $me['studentId'])) {   // phiếu thi: chỉ làm lại trong giờ, chưa bị thu / khoá
+        if ($thiC['phase'] !== 'lam' || khtd_thi_bi_khoa($ws, $me['studentId'])) $attPub['canRetake'] = false;
+    }
+    if (khtd_an_diem($ws['schema'])) {   // ẩn điểm với SV (mục 39f)
+        $attPub = khtd_an_diem_att($attPub);
+        unset($more['forecast']);
+        if ($sub) { $sub['AiScore'] = null; $sub['FinalScore'] = null; $sub['FinalNote'] = null; $sub['ai'] = null; $sub['anDiem'] = true; }
+    }
     api_ok(['worksheet' => ['id' => $ws['WorksheetID'], 'no' => (int) $ws['No'], 'title' => $ws['Title'],
             'classId' => $ws['ClassID'], 'open' => khtd_is_open($ws) && !$reviewOnly, 'closeAt' => $ws['CloseAt'], 'schema' => $schema,
             'maxAttempts' => (int) $ws['MaxAttempts'], 'scorePolicy' => $ws['ScorePolicy'],
@@ -460,6 +469,14 @@ function action_khtd_submit(array $params): void
     }
     log_audit($me['studentId'], 'STUDENT', 'khtdSubmit', 'worksheet', $ws['WorksheetID'], ['submissionId' => $id, 'attemptNo' => $no]);
 
+    if (khtd_an_diem($ws['schema'])) {   // thi: không chấm lúc nộp, không trả điểm (giảng viên chấm, gửi email sau — mục 39f)
+        $sum = khtd_attempt_summary($ws, khtd_student_attempts($ws['WorksheetID'], $me['studentId']), $extra);
+        $attPub = khtd_an_diem_att(khtd_attempt_public($sum));
+        if (($c = khtd_thi_clock($ws, $me['studentId'])) && ($c['phase'] !== 'lam' || khtd_thi_bi_khoa($ws, $me['studentId']))) $attPub['canRetake'] = false;
+        api_ok(['submissionId' => $id, 'attemptNo' => $no, 'status' => 'SUBMITTED', 'ai' => null, 'anDiem' => true,
+                'attempt' => $attPub, 'emailSent' => false, 'emailTo' => $me['email'], 'aiError' => null]);
+        return;
+    }
     // Chấm bằng Gemini (fail-open: lỗi AI không làm hỏng lượt nộp).
     khtd_long_request();
     $ai = null; $aiErr = null;
@@ -507,6 +524,11 @@ function action_khtd_retake(array $params): void
     $latest = $sum['latest'];
     if (!$latest) { api_fail('Bạn chưa làm phiếu này — cứ làm và nộp bình thường.'); return; }
     if ($latest['Status'] === 'DRAFT') { api_ok(['attemptNo' => (int) $latest['AttemptNo'], 'submissionId' => $latest['SubmissionID'], 'already' => true]); return; }
+    if ($c = khtd_thi_clock($ws, $me['studentId'])) {   // phiếu thi: chỉ nộp lại trong giờ làm bài và khi chưa bị giám thị thu
+        if ($c['phase'] !== 'lam') { api_fail('Đã hết giờ làm bài — bài đã khoá.'); return; }
+        if (khtd_thi_bi_khoa($ws, $me['studentId'])) { api_fail('Giám thị đã thu bài của em — bài đã khoá.'); return; }
+        if (!khtd_may_guard($me, $ws, $params)) return;
+    }
     if (!$sum['canRetake']) {
         api_fail($sum['allowed'] === 1
             ? 'Phiếu này chỉ cho nộp một lần. Nếu bấm nhầm nộp, hãy báo giảng viên để được cấp thêm một lượt làm lại.'
@@ -915,6 +937,18 @@ function khtd_co_noi_dung(array $answers): bool
     return $has;
 }
 
+/** Phiếu ẩn điểm với SV (thi thực hành Đ&KV phiếu 7): nộp không chấm ngay, trang SV không hiện điểm / nhận xét;
+ * giảng viên chấm, duyệt rồi gửi kết quả qua email (mục 39f). */
+function khtd_an_diem(array $schema): bool { return !empty($schema['an_diem']); }
+
+/** Bỏ mọi điểm khỏi tóm tắt lần làm gửi SV (phiếu ẩn điểm). */
+function khtd_an_diem_att(array $att): array
+{
+    $att['score'] = null;
+    foreach ($att['attempts'] ?? [] as $i => $a) { $att['attempts'][$i]['score'] = null; $att['attempts'][$i]['final'] = false; }
+    return $att;
+}
+
 /** Bước điểm của phiếu: SchemaJSON 'diem_buoc' (vd 0.1 cho bài thi thực hành Đ&KV phiếu 7), mặc định 0,25. */
 function khtd_buoc(array $schema): float
 {
@@ -1122,13 +1156,19 @@ function action_khtd_seed_worksheets(array $params): void
                 if ($nSub === 0 && $json !== (string) $old['SchemaJSON']) {
                     db()->prepare('UPDATE khtd_worksheets SET Title = :t, SchemaJSON = :s WHERE WorksheetID = :id')
                         ->execute(['t' => $def['title'], 's' => $json, 'id' => $old['WorksheetID']]);
+                    if ($chiSo > 0 && isset($def['max_attempts'])) db()->prepare('UPDATE khtd_worksheets SET MaxAttempts = :m, ScorePolicy = :p WHERE WorksheetID = :id')
+                        ->execute(['m' => (int) $def['max_attempts'], 'p' => ($def['score_policy'] ?? 'BEST') === 'LAST' ? 'LAST' : 'BEST', 'id' => $old['WorksheetID']]);
                     $updated[] = ['no' => $no, 'id' => $old['WorksheetID']];
                 } elseif ($nSub > 0) {
                     // Đã có bài làm: chỉ cập nhật cấu hình không đổi nội dung SV đã điền (giám sát, giờ thi, CLO, cách chấm, bước điểm).
                     $cur = json_decode((string) $old['SchemaJSON'], true) ?: [];
                     $chg = false;
-                    foreach (['giam_sat', 'clo', 'cham', 'diem_buoc'] as $k) {
+                    foreach (['giam_sat', 'clo', 'cham', 'diem_buoc', 'an_diem'] as $k) {
                         if (array_key_exists($k, $nd) && ($cur[$k] ?? null) !== $nd[$k]) { $cur[$k] = $nd[$k]; $chg = true; }
+                    }
+                    if ($chiSo > 0 && isset($def['max_attempts'])) {   // trang phòng thi: số lần nộp, cách tính điểm theo cấu hình
+                        db()->prepare('UPDATE khtd_worksheets SET MaxAttempts = :m, ScorePolicy = :p WHERE WorksheetID = :id')
+                            ->execute(['m' => (int) $def['max_attempts'], 'p' => ($def['score_policy'] ?? 'BEST') === 'LAST' ? 'LAST' : 'BEST', 'id' => $old['WorksheetID']]);
                     }
                     if ($chg) {
                         db()->prepare('UPDATE khtd_worksheets SET SchemaJSON = :s WHERE WorksheetID = :id')
@@ -1337,6 +1377,16 @@ function action_khtd_lecturer_grade(array $params): void
     log_audit($uid, 'LECTURER', 'khtdLecturerGrade', 'submission', $row['SubmissionID'], ['score' => $score]);
     $mailed = false; $pdfName = null; $pdfErr = null;
     if (!empty($params['sendEmail'])) {
+        [$mailed, $pdfName, $pdfErr] = khtd_gui_mail_ket_qua($row, $score, $note);
+    }
+    api_ok(['submissionId' => $row['SubmissionID'], 'finalScore' => $score, 'emailSent' => $mailed, 'pdfName' => $pdfName, 'pdfError' => $pdfErr]);
+}
+
+/** Gửi email kết quả (kèm phiếu đánh giá điểm PDF) cho một bài đã chốt điểm; ghi EmailSentAt. Trả [đã gửi, tên PDF, lỗi PDF]. */
+function khtd_gui_mail_ket_qua(array $row, float $score, string $note): array
+{
+    $mailed = false; $pdfName = null; $pdfErr = null;
+    {
         $ai = $row['AiJSON'] ? json_decode((string) $row['AiJSON'], true) : null;
         if (is_array($ai) && !isset($ai['criteria'])) $ai = null;
         // Phiếu đánh giá điểm PDF — lỗi tạo PDF vẫn gửi thư.
@@ -1357,7 +1407,28 @@ function action_khtd_lecturer_grade(array $params): void
         db_ensure_alive();
         if ($mailed) db()->prepare('UPDATE khtd_submissions SET EmailSentAt = NOW(), EmailTo = :e WHERE SubmissionID = :id')->execute(['e' => $row['Email'], 'id' => $row['SubmissionID']]);
     }
-    api_ok(['submissionId' => $row['SubmissionID'], 'finalScore' => $score, 'emailSent' => $mailed, 'pdfName' => $pdfName, 'pdfError' => $pdfErr]);
+    return [$mailed, $pdfName, $pdfErr];
+}
+
+/**
+ * POST khtdGuiEmailBai {token, submissionId} — gửi (lại) email kết quả cho một bài ĐÃ CHỐT điểm (FINAL), dùng điểm và
+ * nhận xét giảng viên đã lưu. Bảng giám sát phòng thi gọi lần lượt cho mọi bài đã duyệt mà chưa gửi (mục 39f).
+ */
+function action_khtd_gui_email_bai(array $params): void
+{
+    $me = require_role((string) ($params['token'] ?? ''), ['LECTURER', 'ADMIN']);
+    $stmt = db()->prepare('SELECT sub.*, s.MSSV, s.FullName, s.Email, w.ClassID, w.No, w.Title FROM khtd_submissions sub JOIN students s ON s.StudentID = sub.StudentID JOIN khtd_worksheets w ON w.WorksheetID = sub.WorksheetID WHERE sub.SubmissionID = :id LIMIT 1');
+    $stmt->execute(['id' => trim((string) ($params['submissionId'] ?? ''))]);
+    $row = $stmt->fetch();
+    if (!$row) { api_fail('Không tìm thấy bài nộp.'); return; }
+    assert_class_access($me, (string) $row['ClassID']);
+    if ($row['Status'] !== 'FINAL' || $row['FinalScore'] === null) { api_fail('Bài của ' . $row['MSSV'] . ' chưa chốt điểm chính thức — mở bài, nhập điểm, bấm Duyệt.'); return; }
+    if (trim((string) $row['Email']) === '') { api_fail($row['MSSV'] . ' chưa có email.'); return; }
+    khtd_long_request();
+    [$mailed, $pdfName, $pdfErr] = khtd_gui_mail_ket_qua($row, (float) $row['FinalScore'], (string) ($row['FinalNote'] ?? ''));
+    log_audit((string) ($me['userId'] ?? ''), 'LECTURER', 'khtdGuiEmailBai', 'submission', (string) $row['SubmissionID'], ['sent' => $mailed]);
+    if (!$mailed) { api_fail('Chưa gửi được email cho ' . $row['MSSV'] . ' (kiểm tra cấu hình thư hoặc địa chỉ email).'); return; }
+    api_ok(['submissionId' => $row['SubmissionID'], 'emailSent' => true, 'pdfName' => $pdfName, 'pdfError' => $pdfErr]);
 }
 
 /** GET khtdAiTest {token, fresh?} — chẩn đoán key Gemini: model dùng được + gọi thử một câu. */
