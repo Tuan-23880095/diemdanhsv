@@ -906,7 +906,7 @@
     "lines": [
      "Trên bàn có 10 mẫu đánh số hiệu 1–10: 5 khoáng vật và 5 đá được TRỘN LẪN. Em tự xác định mẫu nào là khoáng vật, mẫu nào là đá.",
      "Bảng A: mô tả 5 mẫu khoáng vật. Bảng B: mô tả 5 mẫu đá. Cột đầu mỗi dòng ghi SỐ HIỆU MẪU (1–10) em đang mô tả; mỗi số hiệu chỉ dùng một lần.",
-     "Mỗi mẫu 1,0 điểm, chấm chi tiết đến 0,1 điểm theo từng cột. Tổng 10 điểm. Không cần chụp ảnh mẫu.",
+     "Mỗi mẫu 1,0 điểm, chấm chi tiết đến 0,1 điểm theo từng cột. Tổng 10 điểm. Không cần chụp ảnh mẫu. Thời gian làm bài 60 phút, tính từ khi hết 5 phút chờ; hết giờ bài tự nộp.",
      "Được dùng: kính lúp, dao thép, mảnh kính, đồng xu, tấm sứ vạch, HCl loãng (khi giám thị cho phép). Không dùng tài liệu, không trao đổi.",
      "Bài có giám sát: rời trang, chuyển tab / ứng dụng, chia đôi màn hình, sao chép / dán đều bị ghi nhận; đủ 3 lần bài bị khoá. Mất kết nối mạng quá 3 phút bài cũng bị khoá. Bài khoá chỉ mở được khi giám thị nhập mã PIN; nội dung đã lưu vẫn còn nguyên.",
      "Bài tự lưu nháp; chỉ nộp MỘT lần. Kiểm tra kỹ số hiệu mẫu trước khi bấm Nộp."
@@ -1210,7 +1210,9 @@
    "max": 3,
    "blur_grace_sec": 3,
    "mat_ket_noi_giay": 180,
-   "khong_anh": true
+   "khong_anh": true,
+   "thoi_gian_phut": 60,
+   "cho_phut": 5
   },
   "status": "HIDDEN",
   "clo": {

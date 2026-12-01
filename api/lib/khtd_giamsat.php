@@ -167,7 +167,7 @@ function action_khtd_log_event(array $params): void
     $latest = khtd_giamsat_latest($ws, $me['studentId']);
     // Chỉ ghi khi đang làm (chưa có lần nào, hoặc lần mới nhất còn là nháp) — đã nộp thì bỏ qua lặng lẽ.
     if ($latest && $latest['Status'] !== 'DRAFT') {
-        api_ok(khtd_giamsat_state($ws['WorksheetID'], $me['studentId'], $cfg) + ['ignored' => true]);
+        api_ok(khtd_giamsat_state($ws['WorksheetID'], $me['studentId'], $cfg) + ['ignored' => true, 'submitted' => true]);
         return;
     }
     if (!empty($cfg['netLockSec'])) {
@@ -181,7 +181,7 @@ function action_khtd_log_event(array $params): void
     }
     if ($type === 'netlock' && empty($cfg['netLockSec'])) $type = 'offline';
     khtd_giamsat_log($me['studentId'], $ws['WorksheetID'], $type, $detail, $latest);
-    api_ok(khtd_giamsat_state($ws['WorksheetID'], $me['studentId'], $cfg));
+    api_ok(khtd_giamsat_state($ws['WorksheetID'], $me['studentId'], $cfg) + array_filter(['thi' => khtd_thi_clock($ws, $me['studentId'])]));
 }
 
 /** POST khtdGsUnlock {token, worksheetId, pin} — giảng viên nhập PIN trên máy SV để mở khoá (+1 lượt vi phạm). */
@@ -246,6 +246,7 @@ function action_khtd_gs_board(array $params): void
     foreach ($q->fetchAll() as $r) $sub[$r['StudentID']] = $r;   // lần mới nhất ghi đè
 
     $cfgNoHb = ['netLockSec' => 0] + $cfg;
+    $thiCfg = khtd_thi_cfg($ws['schema']); $thiState = $thiCfg ? khtd_thi_state($wid) : null;   // giờ thi (mục 39c)
     $rows = []; $sum = ['total' => count($students), 'doing' => 0, 'submitted' => 0, 'locked' => 0, 'netWarn' => 0, 'notIn' => 0];
     foreach ($students as $s) {
         $sid = $s['StudentID'];
@@ -260,7 +261,8 @@ function action_khtd_gs_board(array $params): void
         $rows[] = ['mssv' => $s['MSSV'], 'name' => $s['FullName'], 'status' => $status,
                    'violations' => $state['violations'], 'limit' => $state['limit'], 'locked' => $state['locked'] && $status === 'DOING',
                    'netLocked' => $state['netLocked'] && $status === 'DOING', 'unlocks' => $state['unlocks'],
-                   'ago' => $ago, 'lastViolation' => $lastViol, 'lastEvent' => $last ? $last['detail'] : null];
+                   'ago' => $ago, 'lastViolation' => $lastViol, 'lastEvent' => $last ? $last['detail'] : null]
+                + ($thiCfg ? ['thi' => array_intersect_key((array) khtd_thi_clock($ws, $sid, $thiState ?: [], $thiCfg), ['phase' => 1, 'conLai' => 1, 'them' => 1, 'endAt' => 1])] : []);
         if ($status === 'NOT_IN') $sum['notIn']++;
         elseif ($status === 'SUBMITTED') $sum['submitted']++;
         else {
@@ -270,5 +272,6 @@ function action_khtd_gs_board(array $params): void
         }
     }
     api_ok(['worksheetId' => $wid, 'title' => $ws['Title'], 'pin' => khtd_giamsat_pin($wid), 'max' => $cfg['max'],
-            'netLockSec' => $cfg['netLockSec'], 'summary' => $sum, 'rows' => $rows, 'now' => date('H:i:s')]);
+            'netLockSec' => $cfg['netLockSec'], 'summary' => $sum, 'rows' => $rows, 'now' => date('H:i:s'),
+            'thi' => $thiCfg ? khtd_thi_clock($ws, '', $thiState ?: [], $thiCfg) : null]);
 }

@@ -24,6 +24,7 @@ require_once __DIR__ . '/chd.php';
 require_once __DIR__ . '/dkv.php';
 require_once __DIR__ . '/gtn.php';
 require_once __DIR__ . '/khtd_giamsat.php';
+require_once __DIR__ . '/khtd_thi.php';   // giờ thi: chờ, cộng giờ, thu bài (mục 39c)
 require_once __DIR__ . '/khtd_ontap.php';
 
 const KHTD_TOKEN_TTL = 3 * 3600;
@@ -328,6 +329,7 @@ function action_khtd_get_worksheet(array $params): void
     if (khtd_is_ontap($ws['schema']) && $sub && $sub['Status'] !== 'DRAFT') $more['onTapKey'] = khtd_ontap_key($ws['schema']);   // mục 40
     if (!$reviewOnly && ($gs = khtd_giamsat_cfg($ws['schema']))) {   // giám sát chống gian lận (docs/04 mục 39)
         $more['giamSat'] = $gs + khtd_giamsat_state($ws['WorksheetID'], $me['studentId'], $gs);
+        if ($thi = khtd_thi_clock($ws, $me['studentId'])) $more['thi'] = $thi;   // giờ thi (mục 39c)
     }
     $attPub = khtd_attempt_public($sum);
     if ($reviewOnly) $attPub['canRetake'] = false;
@@ -385,6 +387,7 @@ function action_khtd_save_draft(array $params): void
     if (!khtd_is_open($ws)) { api_fail('Phiếu đã đóng, không lưu được nữa.'); return; }
     if (!khtd_review_guard($me, $ws)) return;   // chế độ ôn tập ở nhà (mục 40)
     if (!khtd_giamsat_guard($ws, $me['studentId'])) return;   // bài đang khoá do vi phạm giám sát (mục 39)
+    if (!khtd_thi_guard($ws, $me['studentId'], 'save')) return;   // ngoài giờ thi (mục 39c)
     $answers = khtd_clean_meta(khtd_clean_photo_refs(khtd_clean_answers($params['answers'] ?? null), $ws, $me['studentId']));
     $sum = khtd_attempt_summary($ws, khtd_student_attempts($ws['WorksheetID'], $me['studentId']), khtd_extra_attempts($ws['WorksheetID'], $me['studentId']));
     $sub = $sum['latest'];
@@ -417,6 +420,7 @@ function action_khtd_submit(array $params): void
     if (!khtd_is_open($ws)) { api_fail('Phiếu đã đóng, không nộp được nữa.'); return; }
     if (!khtd_review_guard($me, $ws)) return;   // chế độ ôn tập ở nhà (mục 40)
     if (!khtd_giamsat_guard($ws, $me['studentId'])) return;   // bài đang khoá do vi phạm giám sát (mục 39)
+    if (!khtd_thi_guard($ws, $me['studentId'], 'submit')) return;   // ngoài giờ thi (mục 39c)
     $ip = rate_limit_client_ip();
     rate_limit_guard('khtd_submit_ip', $ip);
     rate_limit_guard('khtd_submit_student', $me['studentId']);
@@ -625,6 +629,7 @@ function action_khtd_upload_photo(array $params): void
     if (!khtd_is_open($ws)) { api_fail('Phiếu đã đóng, không tải ảnh được nữa.'); return; }
     if (!khtd_review_guard($me, $ws)) return;   // chế độ ôn tập ở nhà (mục 40)
     if (!khtd_giamsat_guard($ws, $me['studentId'])) return;   // bài đang khoá do vi phạm giám sát (mục 39)
+    if (!khtd_thi_guard($ws, $me['studentId'], 'save')) return;   // ngoài giờ thi (mục 39c)
     $ip = rate_limit_client_ip();
     rate_limit_guard('khtd_upload_ip', $ip);
     rate_limit_record('khtd_upload_ip', $ip);
@@ -1092,10 +1097,23 @@ function action_khtd_seed_worksheets(array $params): void
                 $cnt->execute(['w' => $old['WorksheetID']]);
                 $nd = $def; unset($nd['max_attempts'], $nd['score_policy'], $nd['status']);
                 $json = json_encode($nd, JSON_UNESCAPED_UNICODE);
-                if ((int) $cnt->fetchColumn() === 0 && $json !== (string) $old['SchemaJSON']) {
+                $nSub = (int) $cnt->fetchColumn();
+                if ($nSub === 0 && $json !== (string) $old['SchemaJSON']) {
                     db()->prepare('UPDATE khtd_worksheets SET Title = :t, SchemaJSON = :s WHERE WorksheetID = :id')
                         ->execute(['t' => $def['title'], 's' => $json, 'id' => $old['WorksheetID']]);
                     $updated[] = ['no' => $no, 'id' => $old['WorksheetID']];
+                } elseif ($nSub > 0) {
+                    // Đã có bài làm: chỉ cập nhật cấu hình không đổi nội dung SV đã điền (giám sát, giờ thi, CLO, cách chấm, bước điểm).
+                    $cur = json_decode((string) $old['SchemaJSON'], true) ?: [];
+                    $chg = false;
+                    foreach (['giam_sat', 'clo', 'cham', 'diem_buoc'] as $k) {
+                        if (array_key_exists($k, $nd) && ($cur[$k] ?? null) !== $nd[$k]) { $cur[$k] = $nd[$k]; $chg = true; }
+                    }
+                    if ($chg) {
+                        db()->prepare('UPDATE khtd_worksheets SET SchemaJSON = :s WHERE WorksheetID = :id')
+                            ->execute(['s' => json_encode($cur, JSON_UNESCAPED_UNICODE), 'id' => $old['WorksheetID']]);
+                        $updated[] = ['no' => $no, 'id' => $old['WorksheetID'], 'chi_cau_hinh' => true];
+                    }
                 }
             }
             continue;

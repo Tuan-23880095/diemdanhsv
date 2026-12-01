@@ -1,0 +1,199 @@
+<?php
+/**
+ * api/lib/khtd_thi.php — Điều khiển giờ thi cho phiếu online có giám sát (thi thực hành Đ&KV phiếu 7; docs/04 mục 39c).
+ * Giống phòng thi KIEMTRA (kiemtra/): giảng viên bấm "Bắt đầu" → chờ N phút (đọc quy định, sắp mẫu) → tính giờ →
+ * hết giờ trình duyệt SV tự nộp; giảng viên cộng giờ (cả lớp / từng SV), thu bài chung, thu bài từng SV (kể cả bài
+ * đang khoá), mở khoá từ bảng giám sát không cần PIN.
+ *
+ *  - Bật khi SchemaJSON 'giam_sat' có 'thoi_gian_phut' (vd 60) — 'cho_phut' mặc định 5.
+ *  - Trạng thái: MỘT dòng audit_log TargetType 'khtd_thi', TargetID = WorksheetID (UPDATE tại chỗ, không migration):
+ *    Data = {startAt (unix, đã cộng thời gian chờ), choGiay, phut, them (phút cộng cả lớp), themSv {StudentID: phút},
+ *    thuAt (unix | null — thu bài chung)}. Mọi thao tác ghi thêm log_audit 'khtdThi' để tra lại.
+ *  - Pha: 'chua' (GV chưa bấm bắt đầu) · 'cho' (đếm ngược trước giờ làm) · 'lam' · 'het'. Máy chủ là chuẩn giờ.
+ *  - Thu bài = chuyển nháp sang SUBMITTED (không chấm ngay vì chấm mỗi bài mất 10–30 giây); trang quản lý gọi
+ *    khtdRegrade lần lượt từng bài vừa thu.
+ */
+
+const KHTD_THI_GRACE_SAVE = 60;    // giây: sau giờ kết thúc vẫn nhận lưu nháp (đồng hồ máy SV lệch, mạng chậm)
+const KHTD_THI_GRACE_SUBMIT = 180; // giây: sau giờ kết thúc vẫn nhận SV tự nộp; quá nữa thì chờ giám thị thu
+
+/** Cấu hình giờ thi của phiếu, null nếu phiếu không bật. */
+function khtd_thi_cfg(array $schema): ?array
+{
+    $g = $schema['giam_sat'] ?? null;
+    if (!is_array($g) || empty($g['thoi_gian_phut'])) return null;
+    return ['phut' => max(1, min(300, (int) $g['thoi_gian_phut'])), 'cho' => max(0, min(30, (int) ($g['cho_phut'] ?? 5)))];
+}
+
+function khtd_thi_state(string $worksheetId): ?array
+{
+    $st = db()->prepare("SELECT `Data` FROM audit_log WHERE TargetType = 'khtd_thi' AND TargetID = :w LIMIT 1");
+    $st->execute(['w' => $worksheetId]);
+    $d = $st->fetchColumn();
+    $d = $d === false ? null : json_decode((string) $d, true);
+    return is_array($d) && !empty($d['startAt']) ? $d : null;
+}
+
+function khtd_thi_save(string $worksheetId, array $state, string $actor, string $op): void
+{
+    $json = json_encode($state, JSON_UNESCAPED_UNICODE);
+    $up = db()->prepare("UPDATE audit_log SET `Data` = :d, `Time` = NOW() WHERE TargetType = 'khtd_thi' AND TargetID = :w");
+    $up->execute(['d' => $json, 'w' => $worksheetId]);
+    if ($up->rowCount() === 0 && !khtd_thi_state_row_exists($worksheetId)) {
+        log_audit($actor, 'LECTURER', 'khtdThiState', 'khtd_thi', $worksheetId, $state);
+    }
+    log_audit($actor, 'LECTURER', 'khtdThi', 'worksheet', $worksheetId, ['op' => $op] + $state);
+}
+
+function khtd_thi_state_row_exists(string $worksheetId): bool
+{
+    $st = db()->prepare("SELECT 1 FROM audit_log WHERE TargetType = 'khtd_thi' AND TargetID = :w LIMIT 1");
+    $st->execute(['w' => $worksheetId]);
+    return (bool) $st->fetchColumn();
+}
+
+/**
+ * Đồng hồ của một SV (hoặc của cả lớp khi $studentId = ''). Trả null nếu phiếu không bật giờ thi.
+ * ['phase', 'now', 'startAt', 'endAt', 'conLai' (giây tới mốc kế tiếp), 'phut', 'them', 'thu' (đã thu chung)].
+ */
+function khtd_thi_clock(array $ws, string $studentId = '', ?array $state = null, ?array $cfg = null): ?array
+{
+    $cfg = $cfg ?? khtd_thi_cfg($ws['schema']);
+    if (!$cfg) return null;
+    $s = $state ?? khtd_thi_state((string) $ws['WorksheetID']);
+    $now = time();
+    if (!$s) return ['phase' => 'chua', 'now' => $now, 'startAt' => null, 'endAt' => null, 'conLai' => null, 'phut' => $cfg['phut'], 'cho' => $cfg['cho'], 'them' => 0, 'thu' => false];
+    $them = (int) ($s['them'] ?? 0) + ($studentId !== '' ? (int) ($s['themSv'][$studentId] ?? 0) : 0);
+    $start = (int) $s['startAt'];
+    $end = $start + ((int) $s['phut'] + $them) * 60;
+    if (!empty($s['thuAt'])) $end = min($end, (int) $s['thuAt']);
+    $phase = $now < $start ? 'cho' : ($now < $end ? 'lam' : 'het');
+    return ['phase' => $phase, 'now' => $now, 'startAt' => $start, 'endAt' => $end,
+            'conLai' => $phase === 'cho' ? $start - $now : ($phase === 'lam' ? $end - $now : 0),
+            'phut' => (int) $s['phut'], 'cho' => (int) round(((int) ($s['choGiay'] ?? 0)) / 60), 'them' => $them, 'thu' => !empty($s['thuAt'])];
+}
+
+/**
+ * Chặn lưu / nộp ngoài giờ (gọi ở lưu nháp, nộp, tải ảnh). Trả true nếu được phép; false thì đã api_fail.
+ * Trước giờ làm vẫn cho lưu nháp rỗng (để SV hiện trong bảng giám sát), nhưng không cho nộp.
+ */
+function khtd_thi_guard(array $ws, string $studentId, string $kind): bool
+{
+    $c = khtd_thi_clock($ws, $studentId);
+    if (!$c) return true;
+    if ($c['phase'] === 'chua' || $c['phase'] === 'cho') {
+        if ($kind === 'save') return true;
+        api_fail($c['phase'] === 'chua' ? 'Giám thị chưa bắt đầu giờ thi.' : 'Chưa đến giờ làm bài — còn ' . $c['conLai'] . ' giây.');
+        return false;
+    }
+    if ($c['phase'] === 'het') {
+        $late = $c['now'] - $c['endAt'];
+        if ($kind === 'save' && $late > KHTD_THI_GRACE_SAVE) { api_fail('Đã hết giờ làm bài — bấm "Nộp phiếu" ngay.'); return false; }
+        if ($kind === 'submit' && $late > KHTD_THI_GRACE_SUBMIT) { api_fail('Đã hết giờ làm bài. Giơ tay để giám thị thu bài.'); return false; }
+    }
+    return true;
+}
+
+/** Chuyển bản nháp mới nhất của SV sang SUBMITTED (giảng viên thu bài). Trả SubmissionID hoặc null nếu không có nháp. */
+function khtd_thi_collect_one(array $ws, string $studentId, string $by): ?string
+{
+    $sum = khtd_attempt_summary($ws, khtd_student_attempts($ws['WorksheetID'], $studentId), khtd_extra_attempts($ws['WorksheetID'], $studentId));
+    $sub = $sum['latest'];
+    if (!$sub || $sub['Status'] !== 'DRAFT') return null;
+    $u = db()->prepare("UPDATE khtd_submissions SET Status = 'SUBMITTED', SubmittedAt = NOW() WHERE SubmissionID = :id AND Status = 'DRAFT'");
+    $u->execute(['id' => $sub['SubmissionID']]);
+    if ($u->rowCount() === 0) return null;
+    log_audit($by, 'LECTURER', 'khtdThiCollect', 'submission', $sub['SubmissionID'], ['studentId' => $studentId, 'worksheetId' => $ws['WorksheetID']]);
+    if (khtd_giamsat_cfg($ws['schema'])) khtd_giamsat_log($studentId, $ws['WorksheetID'], 'stop', 'Giảng viên thu bài', $sub);
+    return (string) $sub['SubmissionID'];
+}
+
+/** SV của lớp theo MSSV → StudentID (đã kiểm tra đang học lớp). */
+function khtd_thi_student(string $classId, string $mssv): string
+{
+    $st = db()->prepare("SELECT s.StudentID FROM enrollments e JOIN students s ON s.StudentID = e.StudentID WHERE e.ClassID = :c AND e.Status = 'ACTIVE' AND s.MSSV = :m LIMIT 1");
+    $st->execute(['c' => $classId, 'm' => $mssv]);
+    $id = $st->fetchColumn();
+    if (!$id) throw new RuntimeException('Không tìm thấy sinh viên ' . $mssv . ' trong lớp.');
+    return (string) $id;
+}
+
+/**
+ * POST khtdThi {token, worksheetId, op, phut?, cho?, mssv?} — giảng viên điều khiển giờ thi:
+ *  start {phut, cho} · extend {phut} (cả lớp; cũng huỷ "thu chung" nếu đã thu nhầm) · extend_sv {mssv, phut}
+ *  · collect_all · collect_sv {mssv} · unlock_sv {mssv} · reset (xoá giờ thi, chưa bắt đầu lại).
+ * Trả {clock, collected: [SubmissionID…]} — trang quản lý chấm lần lượt các bài vừa thu bằng khtdRegrade.
+ */
+function action_khtd_thi(array $params): void
+{
+    $me = require_role((string) ($params['token'] ?? ''), ['LECTURER', 'ADMIN']);
+    $ws = khtd_worksheet((string) ($params['worksheetId'] ?? ''));
+    assert_class_access($me, (string) $ws['ClassID']);
+    $cfg = khtd_thi_cfg($ws['schema']);
+    $gs = khtd_giamsat_cfg($ws['schema']);
+    $op = (string) ($params['op'] ?? '');
+    $by = (string) ($me['userId'] ?? ($me['UserID'] ?? ''));
+    $wid = (string) $ws['WorksheetID'];
+    $s = khtd_thi_state($wid);
+    $collected = [];
+    $mssv = preg_replace('/\D/', '', (string) ($params['mssv'] ?? ''));
+    $phut = max(-60, min(120, (int) ($params['phut'] ?? 0)));
+
+    if (in_array($op, ['start', 'extend', 'extend_sv', 'collect_all', 'reset'], true) && !$cfg) { api_fail('Phiếu này chưa bật giờ thi (giam_sat.thoi_gian_phut).'); return; }
+    switch ($op) {
+        case 'start':
+            $p = max(1, min(300, (int) ($params['phut'] ?? $cfg['phut'])));
+            $c = max(0, min(30, (int) ($params['cho'] ?? $cfg['cho'])));
+            $s = ['startAt' => time() + $c * 60, 'choGiay' => $c * 60, 'phut' => $p, 'them' => 0, 'themSv' => (object) [], 'thuAt' => null];
+            if ($ws['Status'] !== 'OPEN') db()->prepare("UPDATE khtd_worksheets SET Status = 'OPEN' WHERE WorksheetID = :id")->execute(['id' => $wid]);
+            khtd_thi_save($wid, $s, $by, $op);
+            break;
+        case 'extend':
+            if (!$s) { api_fail('Chưa bắt đầu giờ thi.'); return; }
+            $s['them'] = max(-60, (int) ($s['them'] ?? 0) + $phut);
+            $s['thuAt'] = null;
+            khtd_thi_save($wid, $s, $by, $op . ':' . $phut);
+            break;
+        case 'extend_sv':
+            if (!$s) { api_fail('Chưa bắt đầu giờ thi.'); return; }
+            $sid = khtd_thi_student((string) $ws['ClassID'], $mssv);
+            $t = (array) ($s['themSv'] ?? []);
+            $t[$sid] = (int) ($t[$sid] ?? 0) + $phut;
+            $s['themSv'] = (object) $t;
+            khtd_thi_save($wid, $s, $by, $op . ':' . $mssv . ':' . $phut);
+            break;
+        case 'collect_all':
+            if ($s) { $s['thuAt'] = time(); khtd_thi_save($wid, $s, $by, $op); }
+            $st = db()->prepare("SELECT DISTINCT StudentID FROM khtd_submissions WHERE WorksheetID = :w AND Status = 'DRAFT'");
+            $st->execute(['w' => $wid]);
+            foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $sid) {
+                $id = khtd_thi_collect_one($ws, (string) $sid, $by);
+                if ($id) $collected[] = $id;
+            }
+            break;
+        case 'collect_sv':
+            $id = khtd_thi_collect_one($ws, khtd_thi_student((string) $ws['ClassID'], $mssv), $by);
+            if (!$id) { api_fail('Sinh viên ' . $mssv . ' không có bài đang làm (đã nộp hoặc chưa vào).'); return; }
+            $collected[] = $id;
+            break;
+        case 'unlock_sv':
+            if (!$gs) { api_fail('Phiếu này không bật giám sát.'); return; }
+            $sid = khtd_thi_student((string) $ws['ClassID'], $mssv);
+            $stt = khtd_giamsat_state($wid, $sid, $gs);
+            if (!$stt['locked']) { api_fail('Bài của ' . $mssv . ' không bị khoá.'); return; }
+            khtd_giamsat_log($sid, $wid, 'unlock', 'Giảng viên mở khoá từ bảng giám sát' . ($stt['netLocked'] ? ' (khoá do mất kết nối)' : '') . ' sau ' . $stt['violations'] . ' vi phạm', khtd_giamsat_latest($ws, $sid));
+            if (!empty($gs['netLockSec'])) khtd_giamsat_hb_touch($wid, $sid, true);
+            log_audit($by, 'LECTURER', 'khtdGsUnlockGv', 'worksheet', $wid, ['studentId' => $sid]);
+            break;
+        case 'reset':
+            db()->prepare("UPDATE audit_log SET `Data` = :d, `Time` = NOW() WHERE TargetType = 'khtd_thi' AND TargetID = :w")
+                ->execute(['d' => json_encode(['startAt' => null, 'reset' => true]), 'w' => $wid]);   // về "chưa bắt đầu"; nhật ký 'khtdThi' vẫn giữ
+            log_audit($by, 'LECTURER', 'khtdThi', 'worksheet', $wid, ['op' => 'reset']);
+            $s = null;
+            break;
+        default:
+            api_fail('Thao tác không hợp lệ.');
+            return;
+    }
+    api_ok(['clock' => khtd_thi_clock($ws, '', $s, $cfg), 'collected' => $collected]);
+}
