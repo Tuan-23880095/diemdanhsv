@@ -85,7 +85,24 @@
   document.title = 'Thi thực hành Đá và khoáng vật — Giảng viên';
   document.documentElement.classList.add('che-do-thi');
   document.addEventListener('DOMContentLoaded', function () {
-    var h = document.querySelector('header h1'); if (h) h.textContent = 'Thi thực hành Đá và khoáng vật — mở phòng, giám sát, thu bài';
+    var $ = function (id) { return document.getElementById(id); };
+    var h = document.querySelector('header h1'); if (h) h.textContent = 'Phòng thi thực hành — Đá và khoáng vật (LEC10001)';
+    var seed = $('btn-seed'); if (seed) seed.textContent = 'Tạo phiếu thi';
+    var box = $('code-box');
+    if (box) {
+      var t = box.querySelector('p'); if (t) t.textContent = 'Mã vào phòng thi';
+      var ss = $('code-session'); if (ss) ss.style.display = 'none';
+      var ob = $('btn-open-code'); if (ob) ob.textContent = 'Mở mã vào phòng thi';
+      var note = box.querySelector('p.mt-2.text-xs'); if (note) note.textContent = 'Sinh viên quét QR hoặc vào diemdanhsv.com/dkv/thi.html, nhập MSSV và mã vào phòng. Mở lại mã khi mã hết hạn mà còn sinh viên chưa vào phòng.';
+    }
+    var lm = $('lec-main');
+    if (lm) {
+      var info = document.createElement('section'); info.id = 'phong-thi-info';
+      info.className = 'mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm';
+      info.innerHTML = '<p class="text-sm text-slate-500">Chọn lớp để xem thông tin phòng thi.</p>';
+      var top = lm.firstElementChild; if (top && top.nextSibling) lm.insertBefore(info, top.nextSibling); else lm.appendChild(info);
+    }
+    var nav = document.querySelector('body > nav'); if (nav) nav.style.display = 'none';   // bỏ các nút sang trang khác cho gọn
   });
 } catch (e) {} })();
 </script>
@@ -96,10 +113,10 @@
 <script>window.KHTD_BO = 'dkv'; window.KHTD_CLASS_FILTER = 'LEC10001|(Đ|D)(á|a) v(à|a) kho(á|a)ng v(ậ|a)t|Đ&KV|DKV';</script>
 <script src="assets/qrcode-generator-1.4.4.js"></script>
 <script src="../js/config/config.js?v=20261031-ontap"></script>
-<script src="../js/services/APIService.js?v=20261201-motmay"></script>
-<script src="../js/views/KhtdView.js?v=20261201-xembai"></script>
+<script src="../js/services/APIService.js?v=20261201-phongthi2"></script>
+<script src="../js/views/KhtdView.js?v=20261201-phongthi2"></script>
 <script src="../js/views/KhtdExamView.js?v=20261031-ontap"></script>
-<script src="../js/controllers/KhtdController.js?v=20261201-xembai"></script>
+<script src="../js/controllers/KhtdController.js?v=20261201-phongthi2"></script>
 <script>
   document.addEventListener('DOMContentLoaded', () => {
     new KhtdController(new APIService(CONFIG.API_URL), new KhtdView(), 'lecturer').init();

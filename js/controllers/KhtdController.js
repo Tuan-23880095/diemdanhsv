@@ -337,6 +337,8 @@ class KhtdController {
       }
       this.view.renderLecturer(d);
       const w = only && d.worksheets[0];
+      this._onlyWs = w ? w.WorksheetID : null;
+      if (only) this.view.renderPhongThiInfo(w || null, d);
       if (w && w.GiamSat && this.gsBoardWs !== w.WorksheetID) this.startGsBoard(w.WorksheetID);
       if (only && !w) this.view.msg(`Lớp chưa có phiếu ${only} — bấm “Tạo / bổ sung phiếu”.`, 'err');
     }
@@ -451,6 +453,17 @@ class KhtdController {
   }
 
   async openCode() {
+    const only = Number(window.KHTD_ONLY_NO || 0);
+    if (only) {   // phòng thi: buổi thi theo ngày giờ hệ thống, không chọn buổi
+      if (!this._onlyWs) return this.view.msg(`Lớp chưa có phiếu thi — bấm “Tạo phiếu thi” trước.`, 'err');
+      try {
+        const p = await this.api.khtdMoPhongThi(this.token, this._onlyWs);
+        const info = await this.api.openAttendance(this.token, p.sessionId, { windowMinutes: p.windowMinutes, presentMinutes: p.windowMinutes });
+        this.view.msg(`Đã mở phòng thi — mã vào phòng: ${info.code}. Chiếu QR cho sinh viên quét.`, 'ok');
+        this.loadCode();
+      } catch (err) { this.view.msg(err.message, 'err'); }
+      return;
+    }
     const sid = document.getElementById('code-session').value;
     if (!sid) return this.view.msg('Chọn buổi học để mở mã.', 'err');
     try {
@@ -463,7 +476,13 @@ class KhtdController {
   async seed() {
     if (!this.classId) return this.view.msg('Chọn lớp trước.', 'err');
     try {
-      const d = await this.api.khtdSeedWorksheets(this.token, this.classId, window.KHTD_BO || '');
+      const only = Number(window.KHTD_ONLY_NO || 0);
+      const d = await this.api.khtdSeedWorksheets(this.token, this.classId, window.KHTD_BO || '', only || 0);
+      if (only) {   // trang phòng thi: chỉ phiếu thi
+        const c = d.created.length, u = (d.updated || []).length;
+        this.view.msg(c ? `Đã tạo phiếu thi (phiếu ${only}, ở trạng thái ẩn — sinh viên chưa thấy cho tới khi bấm “Bắt đầu thi”).` : u ? `Đã cập nhật cấu hình phiếu thi ${only}.` : `Lớp đã có phiếu thi ${only}, cấu hình đã mới nhất.`, 'ok');
+        return this.loadClass();
+      }
       const up = d.updated || [];   // bộ Đ&KV: phiếu chưa có bài làm được cập nhật nội dung mới
       const parts = [];
       if (d.created.length) parts.push(`Đã tạo ${d.created.length} phiếu mặc định (phiếu số ${d.created.map((x) => x.no).join(', ')}).`);
