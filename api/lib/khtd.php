@@ -394,6 +394,9 @@ function action_khtd_save_draft(array $params): void
     $sum = khtd_attempt_summary($ws, khtd_student_attempts($ws['WorksheetID'], $me['studentId']), khtd_extra_attempts($ws['WorksheetID'], $me['studentId']));
     $sub = $sum['latest'];
     if ($sub && $sub['Status'] !== 'DRAFT') { api_fail(khtd_already_submitted_msg($sum)); return; }
+    if (!$sub && khtd_giamsat_cfg($ws['schema']) && khtd_giamsat_last_type($ws['WorksheetID'], $me['studentId']) === 'reset' && !empty($params['answers']) && khtd_co_noi_dung($answers)) {
+        api_fail('Giám thị đã xoá bài cũ để em làm lại từ đầu — tải lại trang (F5).'); return;   // không để bản cũ còn trên màn hình ghi đè lại
+    }
     if (khtd_is_exam($ws['schema'])) {
         $answers = khtd_exam_keep_state($answers, khtd_latest_answers_json($sub));
         $clock = khtd_exam_clock($ws['schema'], $answers);
@@ -898,6 +901,18 @@ function khtd_clo_diem(array $schema, ?array $ai, $finalScore = null): ?array
         $out[] = ['code' => $code, 'mo_ta' => (string) ($cfg['mo_ta'][$code] ?? ''), 'diem' => round(min($m, $got[$code] * $k), 2), 'toi_da' => round($m, 2)];
     }
     return $out;
+}
+
+/** Bài làm có ô nào đã điền chưa (bỏ qua _meta, _photos). */
+function khtd_co_noi_dung(array $answers): bool
+{
+    $has = false;
+    array_walk_recursive($answers, static function ($v, $k) use (&$has) { if (!$has && is_string($v) && trim($v) !== '') $has = true; });
+    foreach (['_meta', '_photos'] as $k) unset($answers[$k]);
+    if (!$has) return false;
+    $has = false;
+    array_walk_recursive($answers, static function ($v) use (&$has) { if (is_string($v) && trim($v) !== '') $has = true; });
+    return $has;
 }
 
 /** Bước điểm của phiếu: SchemaJSON 'diem_buoc' (vd 0.1 cho bài thi thực hành Đ&KV phiếu 7), mặc định 0,25. */

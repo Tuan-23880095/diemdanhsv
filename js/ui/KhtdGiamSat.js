@@ -225,6 +225,7 @@ class KhtdGiamSat {
   _apply(d) {
     if (!this.on || !d || typeof d.violations !== 'number') return;   // đã tắt (rời phiếu / nộp) thì bỏ phản hồi về muộn
     if (d.thi) this._thiSet(d.thi);
+    if (d.reload) { this.stop(''); location.reload(); return; }   // giảng viên xoá bài → làm lại từ đầu
     if (d.submitted) { const h = this.hooks.onCollected; this.stop(''); if (h) h(); return; }   // giảng viên đã thu bài
     this.violations = d.violations; this.limit = Number(d.limit || d.max || 3); this.locked = !!d.locked; this.netLocked = !!d.netLocked;
     if (this.locked) { const o = document.getElementById('gs-lock'); if (o && o.dataset.net !== String(this.netLocked)) o.remove(); }
