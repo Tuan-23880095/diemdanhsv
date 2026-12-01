@@ -1421,3 +1421,26 @@ Trả `{classes[], sessions[{…, keys[{start, lateAfter, end}]}], rows[], gener
 `pages/admin.html` thêm `<style>[data-panel][hidden]{display:none !important}</style>`: class `grid` của Tailwind đè thuộc tính `hidden` khiến khung "Lớp học", "Môn học" hiện ở mọi tab.
 
 **Kiểm thử**: `php tools/smoke_checkin_audit.php --config=<CSDL thử>` (17 kiểm tra: quyền, phạm vi lớp/môn/buổi, thiết bị dùng chung, SV vắng, SV đã rút, chỉ đọc) → xuất mẫu JSON cho `node tools/test_checkin_audit.js` (22 kiểm tra xếp loại, cờ nghi vấn, ngưỡng, CSV).
+
+## 44. Nhập & xuất điểm theo môn / lớp / nhóm, tích hợp CLO (01/12/2026) — `api/lib/clo.php`, `pages/diem-clo.html`, `db/migrations/011-clo-groups.sql`
+
+**PHẢI chạy migration 011 trước khi dùng trang** (`php tools/migrate.php --yes` hoặc phpMyAdmin → SQL → dán file). Chưa chạy thì `archive.php` tự bỏ qua bảng CLO (lưu trữ cuối kỳ vẫn chạy), còn trang `diem-clo.html` sẽ báo "Lỗi máy chủ".
+
+**Mô hình**
+- `course_clos` (CLO thuộc **môn**, dùng chung mọi lớp) + `clo_settings` (PassPct: SV đạt khi điểm CLO ≥ PassPct% thang 10, mặc định 50; TargetPct: lớp/môn đạt khi ≥ TargetPct% SV đạt, mặc định 70).
+- `grade_columns.CloMode`: `NONE` · `MAP` (cả cột góp vào CLO theo % — `grade_column_clos.Share`, tổng 100) · `DIRECT` (cột chia phần theo CLO — Share = điểm tối đa phần, tổng 10; chấm từng phần ở `grade_clo_scores`, điểm cột = tổng phần đã chấm).
+- Điểm CLO của SV = trung bình có trọng số (thang 10) mọi phần đóng góp **đã chấm**; trọng số = trọng số cột × tỉ lệ phần. "Trọng số đánh giá" của CLO = Σ phần trăm điểm HP dùng đo CLO đó (CLO 0% = chưa có bài nào đánh giá).
+- Nhóm SV trong lớp: `student_groups` + `student_group_members` (một SV một nhóm/lớp). Điểm vẫn lưu theo từng SV; "nhập theo nhóm" chỉ chép nhanh điểm nhóm cho thành viên rồi sửa riêng được.
+- Nhóm lớp (N12, N13…) = các lớp cùng môn; báo cáo `courseId` gộp mọi lớp người gọi được xem.
+- Điểm HP = Σ điểm × trọng số (grading_total), làm tròn 0,1; quy đổi chữ/hệ 4 theo Quy chế đào tạo Trường ĐH KHTN 2021 (QĐ 1175/QĐ-KHTN) Điều 11: A+ ≥ 9 (4,0) · A ≥ 8 (3,5) · B+ ≥ 7 (3,0) · B ≥ 6 (2,5) · C ≥ 5 (2,0) · D+ ≥ 4 (1,5) · D ≥ 3 (1,0) · F.
+
+**Action** (LECTURER/ADMIN; lớp: `admin_load_class` D.9+L8; CLO của môn: đứng tên ≥ 1 lớp của môn; mọi lệnh ghi `log_audit` CLO_*):
+GET `cloCourseSetup` {courseId} · `cloClassSetup` {classId} · `cloScores` {classId, columnId} · `cloReport` {classId | courseId}.
+POST `cloSaveClo` {courseId, cloId?, code, description, ploCode, sortOrder, status} · `cloSaveSettings` {courseId, passPct, targetPct} · `cloSaveColumn` {classId, columnId?, name, weight, cloMode, shares[], status} (INACTIVE = ẩn, không xoá điểm) · `cloCopyStructure` {fromClassId, toClassId} (cùng môn, theo tên cột, không chép điểm) · `cloSaveGroups` {classId, assignments[{mssv, group}]} (thay toàn bộ; nhóm trống tự xoá) · `cloSaveScores` {classId, columnId, rows[{mssv, score | parts{cloId: điểm}}]} (ô rỗng = xoá điểm; một dòng sai → không lưu gì).
+
+**Trang** `pages/diem-clo.html` (link ở đầu admin.html và menu "Tất cả trang"): chọn Môn → Lớp; 5 tab: CLO của môn · Cấu trúc điểm (gán % / chấm theo CLO, tổng trọng số, trọng số từng CLO, chép sang lớp khác) · Nhóm SV (chia nhanh, dán từ Excel) · Nhập điểm (lưới, Enter/↓, dán cột từ Excel, nhập theo nhóm, ô vàng = chưa lưu, cảnh báo rời trang) · Bảng điểm & xuất.
+Xuất **không qua máy chủ**: `js/ui/XlsxWriter.js` (ghi .xlsx thuần JS) + `js/models/GradeBook.js`: Excel bảng điểm thành phần (mỗi lớp một trang, Quốc hiệu, họ/tên tách, điểm chữ, hệ 4, chữ ký) · Excel báo cáo CLO (Tổng hợp CLO, Điểm CLO theo SV, Ma trận đánh giá) · In A4/PDF có chữ ký (đầu trang, chữ ký sửa được, lưu localStorage). Nút "Mẫu Phòng Đào tạo" chờ file mẫu.
+
+`api/lib/archive.php`: gói lưu trữ + xoá cuối kỳ thêm `grade_column_clos`, `grade_clo_scores`, `student_groups`, `student_group_members` (xoá trước `grade_columns` để không vướng khoá ngoại); CLO của môn giữ lại.
+
+**Kiểm thử**: `php tools/smoke_clo.php --config=<CSDL thử>` (33 kiểm tra: quyền, CLO, ngưỡng, MAP/DIRECT, nhóm, nhập điểm, phép tính CLO đối chiếu tay, đạt lớp, chép cấu trúc, cả môn, đổi cấu trúc, gói + chuỗi xoá lưu trữ) → xuất mẫu cho `node tools/test_gradebook.js` (13 kiểm tra xuất Excel/in).

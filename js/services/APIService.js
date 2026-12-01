@@ -98,6 +98,17 @@ class APIService {
   }
   adminSessionAttendance(token, sessionId)  { return this.get('adminSessionAttendance', { token, sessionId }); }
   adminSetAttendance(token, sessionId, marks) { return this.post('adminSetAttendance', { token, sessionId, marks }); }
+  /* ---- Điểm & CLO (api/lib/clo.php) ---- */
+  cloCourseSetup(token, courseId)        { return this.get('cloCourseSetup', { token, courseId }); }
+  cloClassSetup(token, classId)          { return this.get('cloClassSetup', { token, classId }); }
+  cloScores(token, classId, columnId)    { return this.get('cloScores', { token, classId, columnId }); }
+  cloReport(token, scope)                { return this.get('cloReport', Object.assign({ token }, scope)); }
+  cloSaveClo(token, courseId, c)         { return this.post('cloSaveClo', Object.assign({ token, courseId }, c)); }
+  cloSaveSettings(token, courseId, s)    { return this.post('cloSaveSettings', Object.assign({ token, courseId }, s)); }
+  cloSaveColumn(token, classId, c)       { return this.post('cloSaveColumn', Object.assign({ token, classId }, c)); }
+  cloCopyStructure(token, fromClassId, toClassId) { return this.post('cloCopyStructure', { token, fromClassId, toClassId }); }
+  cloSaveGroups(token, classId, assignments) { return this.post('cloSaveGroups', { token, classId, assignments }); }
+  cloSaveScores(token, classId, columnId, rows) { return this.post('cloSaveScores', { token, classId, columnId, rows }); }
   adminCheckinAudit(token, scope)           { return this.get('adminCheckinAudit', Object.assign({ token }, scope)); }
 
   /* ---- GĐ11: phiếu học tập online KHTĐ (api/lib/khtd.php) ---- */

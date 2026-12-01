@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nhập & xuất điểm — CLO</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg?v=20261014-logo">
+<link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="../favicon.ico?v=20261014-logo">
+<meta name="theme-color" content="#0b4f9e">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../css/main.css?v=20261004-print">
+<script src="../js/ui/logo-fallback.js?v=20261004-print"></script>
+<script src="/js/ui/menu-he-thong.js?v=20261201-clo" defer></script>
+<style>
+  [data-panel][hidden], [hidden] { display: none !important; }
+  .grid-in { width: 4.5rem; text-align: center; }
+  .grid-in.chg { background: #fef9c3; border-color: #ca8a04; }
+  .grid-in.bad { background: #fee2e2; border-color: #dc2626; }
+  .tab-btn.on { font-weight: 600; border-bottom: 2px solid #0F6B55; color: #0F6B55; }
+  /* Bản in A4 — chỉ hiện vùng #print-area */
+  #print-area { display: none; }
+  @media print {
+    @page { size: A4; margin: 15mm 12mm 15mm 15mm; }
+    body > *:not(#print-area) { display: none !important; }
+    #print-area { display: block; font-family: "Times New Roman", serif; font-size: 12pt; color: #000; }
+    .a4 { page-break-after: always; }
+    .a4:last-child { page-break-after: auto; }
+    .qh { width: 100%; border-collapse: collapse; text-align: center; font-size: 12pt; }
+    .qh td { width: 50%; vertical-align: top; line-height: 1.35; }
+    .qh .rule { width: 35%; margin: 2px auto 4px; border-top: 1px solid #000; }
+    .a4 h1 { text-align: center; font-size: 15pt; margin: 14px 0 6px; }
+    .a4 .meta { text-align: center; margin: 0 0 8px; line-height: 1.5; }
+    .bd { width: 100%; border-collapse: collapse; font-size: 10.5pt; }
+    .bd th, .bd td { border: 1px solid #000; padding: 2px 4px; }
+    .bd th { background: #eee; }
+    .bd td.c { text-align: center; }
+    .bd td:nth-child(3) { white-space: nowrap; }
+    .bd td.kd { font-style: italic; text-decoration: underline; }
+    .bd.clo { margin-top: 10px; }
+    .sum { margin: 6px 0; font-style: italic; }
+    .sign { width: 100%; margin-top: 18px; text-align: center; page-break-inside: avoid; }
+    .sign td { vertical-align: top; padding-bottom: 70px; }
+    tr { page-break-inside: avoid; }
+    thead { display: table-header-group; }
+  }
+</style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+
+<header class="brand-bar text-white">
+  <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+    <div class="flex min-w-0 items-center gap-3">
+      <img src="https://firebasestorage.googleapis.com/v0/b/link-anh-web.firebasestorage.app/o/Logo-chinh-hcmus.png?alt=media&amp;token=9cf3a1de-75f1-493b-8711-fd22c7b98738"
+           alt="Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM" class="logo-img h-10 w-auto max-w-[110px] shrink-0 rounded bg-white/90 p-1 object-contain">
+      <a href="admin.html" class="text-white/80 hover:text-white">&larr;</a>
+      <h1 class="min-w-0 truncate text-base font-bold">Nhập &amp; xuất điểm — CLO</h1>
+    </div>
+    <div class="ml-auto flex shrink-0 flex-wrap items-center gap-3 text-sm">
+      <span id="who" class="opacity-90"></span>
+      <a href="admin.html" class="rounded bg-white/15 px-3 py-1 hover:bg-white/25">Quản trị</a>
+      <button id="logout-btn" class="rounded bg-white/15 px-3 py-1 hover:bg-white/25" hidden>Đăng xuất</button>
+    </div>
+    <div class="flex shrink-0 items-center text-slate-900"><span data-menu-he-thong></span></div>
+    <img src="../images/logo-sen.svg?v=20261014-logo" alt="Biểu tượng hệ thống: hoa sen đọng sương"
+         class="logo-img h-11 w-11 shrink-0 rounded-lg bg-white/90 p-1 object-contain sm:h-14 sm:w-14">
+  </div>
+</header>
+
+<main class="mx-auto max-w-6xl px-4 py-6">
+
+  <!-- ĐĂNG NHẬP (dùng chung phiên với admin.html / lecturer.html) -->
+  <section id="login-box" class="mx-auto max-w-sm rounded-2xl border border-slate-200 bg-white p-6" hidden>
+    <h2 class="text-lg font-semibold">Đăng nhập giảng viên</h2>
+    <form id="login-form" class="mt-4 space-y-3">
+      <input id="username" required placeholder="Tên đăng nhập" class="w-full rounded-lg border border-slate-300 px-3 py-2">
+      <input id="password" type="password" required placeholder="Mật khẩu" class="w-full rounded-lg border border-slate-300 px-3 py-2">
+      <p id="login-error" class="text-sm text-red-700" hidden></p>
+      <button class="w-full rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white hover:bg-blue-800">Đăng nhập</button>
+    </form>
+  </section>
+
+  <section id="app" hidden>
+    <!-- CHỌN MÔN / LỚP -->
+    <div class="rounded-2xl border border-slate-200 bg-white p-4">
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label class="text-sm font-medium text-slate-700">Môn học
+          <select id="sel-course" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal"><option value="">— Chọn môn học —</option></select></label>
+        <label class="text-sm font-medium text-slate-700">Lớp (nhóm lớp)
+          <select id="sel-class" disabled class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal"></select></label>
+      </div>
+      <p id="scope-note" class="mt-2 text-xs text-slate-500">Chọn môn trước. CLO khai báo theo môn, dùng chung cho mọi lớp của môn; cấu trúc điểm, nhóm sinh viên và điểm nhập theo từng lớp.</p>
+    </div>
+
+    <nav id="tabs" class="mt-4 flex flex-wrap gap-1 border-b border-slate-200 text-sm">
+      <button data-tab="clo"     class="tab-btn px-3 py-2">1. CLO của môn</button>
+      <button data-tab="struct"  class="tab-btn px-3 py-2">2. Cấu trúc điểm</button>
+      <button data-tab="groups"  class="tab-btn px-3 py-2">3. Nhóm sinh viên</button>
+      <button data-tab="entry"   class="tab-btn px-3 py-2">4. Nhập điểm</button>
+      <button data-tab="report"  class="tab-btn px-3 py-2">5. Bảng điểm &amp; xuất</button>
+    </nav>
+
+    <!-- 1. CLO -->
+    <div data-panel="clo" class="mt-4 grid gap-4 lg:grid-cols-5" hidden>
+      <div class="lg:col-span-3 rounded-2xl border border-slate-200 bg-white p-4">
+        <div class="flex items-center justify-between"><h2 class="font-semibold">Chuẩn đầu ra học phần (CLO)</h2>
+          <button id="clo-new" class="rounded-lg bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-800">+ CLO mới</button></div>
+        <div class="table-wrap mt-2"><table class="w-full text-left text-sm">
+          <thead class="text-xs uppercase text-slate-500"><tr><th class="px-2 py-2">Mã</th><th class="px-2 py-2">Mô tả</th><th class="px-2 py-2">PLO</th><th class="px-2 py-2">TT</th><th></th></tr></thead>
+          <tbody id="clo-table"></tbody></table></div>
+      </div>
+      <div class="lg:col-span-2 space-y-4">
+        <form id="clo-form" class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2" hidden>
+          <h3 id="clo-form-title" class="font-semibold">CLO mới</h3>
+          <input type="hidden" name="cloId">
+          <div class="grid grid-cols-3 gap-2">
+            <label class="text-sm">Mã *<input name="code" required placeholder="CLO1" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5"></label>
+            <label class="text-sm">Thứ tự<input name="sortOrder" type="number" min="0" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5"></label>
+            <label class="text-sm">PLO<input name="ploCode" placeholder="PLO2" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5"></label>
+          </div>
+          <label class="block text-sm">Mô tả<textarea name="description" rows="3" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5"></textarea></label>
+          <label class="block text-sm">Trạng thái<select name="status" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5">
+            <option value="ACTIVE">Đang dùng</option><option value="INACTIVE">Ngưng (không tính)</option></select></label>
+          <div class="flex gap-2"><button class="rounded-lg bg-blue-700 px-4 py-1.5 font-semibold text-white hover:bg-blue-800">Lưu</button>
+            <button type="button" id="clo-cancel" class="rounded-lg border border-slate-300 px-4 py-1.5 hover:bg-slate-100">Huỷ</button></div>
+        </form>
+        <form id="set-form" class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2">
+          <h3 class="font-semibold">Ngưỡng đạt CLO của môn</h3>
+          <label class="block text-sm">SV đạt CLO khi điểm CLO ≥ (% thang 10)
+            <input name="passPct" type="number" min="0" max="100" step="1" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5"></label>
+          <label class="block text-sm">Lớp/môn đạt CLO khi tỉ lệ SV đạt ≥ (%)
+            <input name="targetPct" type="number" min="0" max="100" step="1" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5"></label>
+          <p id="set-note" class="text-xs text-slate-500"></p>
+          <button class="rounded-lg bg-blue-700 px-4 py-1.5 font-semibold text-white hover:bg-blue-800">Lưu ngưỡng</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- 2. CẤU TRÚC ĐIỂM -->
+    <div data-panel="struct" class="mt-4 space-y-3" hidden>
+      <div class="rounded-2xl border border-slate-200 bg-white p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-semibold">Cấu trúc điểm của lớp <span class="cls-label text-slate-500"></span></h2>
+          <div class="flex flex-wrap gap-2">
+            <button id="col-new" class="rounded-lg bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-800">+ Cột điểm</button>
+            <select id="copy-to" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm"></select>
+            <button id="copy-btn" class="rounded-lg border border-blue-700 px-3 py-1.5 text-sm font-semibold text-blue-700 hover:bg-blue-50">Chép cấu trúc sang lớp</button>
+          </div>
+        </div>
+        <p class="mt-1 text-xs text-slate-500"><b>Gán tỉ lệ</b>: cả điểm cột góp vào các CLO theo % (tổng 100). <b>Chấm theo CLO</b>: cột chia thành phần cho từng CLO, nhập điểm tối đa từng phần (tổng 10) — điểm cột = tổng phần. <b>Không tính</b>: vd điểm cộng.</p>
+        <div class="table-wrap mt-3"><table class="w-full text-left text-sm">
+          <thead id="struct-head" class="text-xs uppercase text-slate-500"></thead><tbody id="struct-table"></tbody><tfoot id="struct-foot" class="text-xs"></tfoot></table></div>
+      </div>
+    </div>
+
+    <!-- 3. NHÓM -->
+    <div data-panel="groups" class="mt-4 grid gap-4 lg:grid-cols-5" hidden>
+      <div class="lg:col-span-3 rounded-2xl border border-slate-200 bg-white p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="font-semibold">Nhóm sinh viên — lớp <span class="cls-label text-slate-500"></span></h2>
+          <button id="grp-save" class="rounded-lg bg-blue-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-800">Lưu phân nhóm</button></div>
+        <p id="grp-summary" class="mt-1 text-xs text-slate-500"></p>
+        <datalist id="grp-names"></datalist>
+        <div class="table-wrap mt-2"><table class="w-full text-left text-sm">
+          <thead class="text-xs uppercase text-slate-500"><tr><th class="px-2 py-2">MSSV</th><th class="px-2 py-2">Họ tên</th><th class="px-2 py-2">Nhóm</th></tr></thead>
+          <tbody id="grp-table"></tbody></table></div>
+      </div>
+      <div class="lg:col-span-2 space-y-4">
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2">
+          <h3 class="font-semibold">Chia nhanh</h3>
+          <div class="flex items-end gap-2"><label class="text-sm">Số nhóm<input id="grp-n" type="number" min="1" max="50" value="5" class="mt-1 w-20 rounded-lg border border-slate-300 px-2 py-1.5"></label>
+            <select id="grp-how" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm"><option value="seq">Lần lượt theo MSSV</option><option value="rr">Xoay vòng (1,2,3,1,2,3…)</option><option value="rand">Ngẫu nhiên</option></select>
+            <button id="grp-auto" class="rounded-lg border border-blue-700 px-3 py-1.5 text-sm font-semibold text-blue-700 hover:bg-blue-50">Chia</button></div>
+          <p class="text-xs text-slate-500">Chỉ điền vào bảng bên trái — bấm "Lưu phân nhóm" mới ghi.</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2">
+          <h3 class="font-semibold">Dán từ Excel</h3>
+          <p class="text-xs text-slate-500">Hai cột <b>MSSV</b> và <b>Nhóm</b> (Tab hoặc dấu phẩy). Dòng tiêu đề được bỏ qua.</p>
+          <textarea id="grp-paste" rows="5" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 font-mono text-xs" placeholder="26160001	Nhóm 1&#10;26160002	Nhóm 1"></textarea>
+          <button id="grp-apply" class="rounded-lg border border-blue-700 px-3 py-1.5 text-sm font-semibold text-blue-700 hover:bg-blue-50">Điền vào bảng</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. NHẬP ĐIỂM -->
+    <div data-panel="entry" class="mt-4 space-y-3" hidden>
+      <div class="rounded-2xl border border-slate-200 bg-white p-4">
+        <div class="flex flex-wrap items-end gap-3">
+          <label class="text-sm font-medium text-slate-700">Cột điểm
+            <select id="ent-col" class="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal"></select></label>
+          <label class="flex items-center gap-2 text-sm"><input id="ent-bygroup" type="checkbox"> Nhập theo nhóm</label>
+          <span id="ent-info" class="text-xs text-slate-500"></span>
+          <div class="ml-auto flex gap-2">
+            <button id="ent-reload" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100">Tải lại</button>
+            <button id="ent-save" class="rounded-lg bg-blue-700 px-4 py-1.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:bg-slate-300" disabled>Lưu điểm</button>
+          </div>
+        </div>
+        <p class="mt-2 text-xs text-slate-500">Điểm 0–10, nhận cả dấu phẩy. Ô trống = chưa chấm (xoá điểm cũ nếu có). <b>Enter / ↓</b> sang dòng dưới. Dán một cột điểm từ Excel vào ô đầu tiên sẽ tự điền xuống. Ô vàng = đã sửa, chưa lưu.</p>
+        <div class="table-wrap mt-3"><table class="w-full text-left text-sm">
+          <thead id="ent-head" class="text-xs uppercase text-slate-500"></thead><tbody id="ent-table"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- 5. BẢNG ĐIỂM & XUẤT -->
+    <div data-panel="report" class="mt-4 space-y-3" hidden>
+      <div class="rounded-2xl border border-slate-200 bg-white p-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="rep-reload" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100">Tải lại</button>
+          <button id="xls-grade" class="rounded-lg bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-800">Excel bảng điểm thành phần</button>
+          <button id="xls-clo" class="rounded-lg bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-800">Excel báo cáo CLO</button>
+          <button id="print-btn" class="rounded-lg border border-slate-400 px-3 py-1.5 text-sm font-semibold hover:bg-slate-100">In A4 / PDF có chữ ký</button>
+          <button id="pdt-btn" class="rounded-lg border border-dashed border-slate-400 px-3 py-1.5 text-sm text-slate-500" title="Chưa có mẫu">Mẫu Phòng Đào tạo (chờ mẫu)</button>
+        </div>
+        <details class="mt-3 text-sm">
+          <summary class="cursor-pointer font-medium text-slate-700">Đầu trang &amp; chữ ký khi in / xuất Excel</summary>
+          <form id="hdr-form" class="mt-2 grid gap-2 sm:grid-cols-3">
+            <label class="text-xs">Dòng 1<input name="org1" class="mt-1 w-full rounded border border-slate-300 px-2 py-1"></label>
+            <label class="text-xs">Dòng 2<input name="org2" class="mt-1 w-full rounded border border-slate-300 px-2 py-1"></label>
+            <label class="text-xs">Đơn vị (Khoa/Bộ môn)<input name="unit" class="mt-1 w-full rounded border border-slate-300 px-2 py-1"></label>
+            <label class="text-xs">Nơi ký<input name="place" class="mt-1 w-full rounded border border-slate-300 px-2 py-1"></label>
+            <label class="text-xs">Chữ ký 1<input name="sign1" class="mt-1 w-full rounded border border-slate-300 px-2 py-1"></label>
+            <label class="text-xs">Chữ ký 2<input name="sign2" class="mt-1 w-full rounded border border-slate-300 px-2 py-1"></label>
+            <label class="text-xs">Chữ ký 3 (để trống nếu không cần)<input name="sign3" class="mt-1 w-full rounded border border-slate-300 px-2 py-1"></label>
+            <label class="flex items-center gap-2 text-xs"><input name="pGroups" type="checkbox"> In cột Nhóm</label>
+            <label class="flex items-center gap-2 text-xs"><input name="pClo" type="checkbox" checked> In điểm CLO + bảng đạt CLO</label>
+          </form>
+        </details>
+      </div>
+      <div id="rep-clo" class="rounded-2xl border border-slate-200 bg-white p-4"></div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="font-semibold">Bảng điểm</h2><span id="rep-count" class="text-sm text-slate-500"></span></div>
+        <div class="table-wrap mt-2"><table class="w-full text-left text-sm">
+          <thead id="rep-head" class="text-xs uppercase text-slate-500"></thead><tbody id="rep-table"></tbody></table></div>
+        <p class="mt-2 text-xs text-slate-500">Điểm HP = Σ điểm × trọng số, làm tròn 0,1. Quy đổi chữ/hệ 4 theo Quy chế đào tạo Trường ĐH KHTN 2021, Điều 11 (A+ ≥ 9,0 · A ≥ 8,0 · B+ ≥ 7,0 · B ≥ 6,0 · C ≥ 5,0 · D+ ≥ 4,0 · D ≥ 3,0). Điểm CLO đỏ = chưa đạt ngưỡng.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="border-t border-slate-200 bg-white">
+  <div class="mx-auto max-w-6xl px-4 py-4 text-center text-xs text-slate-400">© Bản quyền thuộc ThS. Đinh Quốc Tuấn - Mục đích phi lợi nhuận - Vì giáo dục.</div>
+</footer>
+
+<div id="print-area"></div>
+<div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2 text-sm text-white shadow-lg" hidden></div>
+
+<script src="../js/config/config.js?v=20261004-print"></script>
+<script src="../js/services/APIService.js?v=20261201-clo"></script>
+<script src="../js/ui/XlsxWriter.js?v=20261201-clo"></script>
+<script src="../js/models/GradeBook.js?v=20261201-clo"></script>
+<script src="../js/controllers/DiemCloController.js?v=20261201-clo"></script>
+<script>document.addEventListener('DOMContentLoaded', function () { new DiemCloController(new APIService(CONFIG.API_URL)).init(); });</script>
+</body>
+</html>
