@@ -291,6 +291,7 @@ class KhtdController {
     document.addEventListener('click', (e) => {
       const th = e.target.closest('#gs-board [data-thi-op]'); if (th) return this.thiOp(th);
       const xb = e.target.closest('#gs-board [data-xem-bai]'); if (xb) return this.openSubmission(xb.dataset.xemBai);
+      const tb = e.target.closest('#gs-board [data-tai]'); if (tb && this.gsBoardWs) return this.downloadPdf(`worksheetId=${encodeURIComponent(this.gsBoardWs)}&dang=${tb.dataset.tai}`, tb);
       if (e.target.closest('#gs-board-close')) this.stopGsBoard();
       if (e.target.closest('#btn-code-big')) this.view.showCodeBig(true);
       if (e.target.closest('#code-big-close')) this.view.showCodeBig(false);
@@ -375,7 +376,7 @@ class KhtdController {
   /* Tải PDF từ khtd/xuat-pdf.php (token qua header X-Token, không nằm trong URL). */
   async downloadPdf(query, btn) {
     const old = btn ? btn.textContent : '';
-    if (btn) { btn.disabled = true; btn.textContent = 'Đang tạo PDF…'; }
+    if (btn) { btn.disabled = true; btn.textContent = /dang=(zip|csv)/.test(query) ? 'Đang tạo tệp…' : 'Đang tạo PDF…'; }
     try {
       const r = await fetch('xuat-pdf.php?' + query, { headers: { 'X-Token': this.token } });
       if (!r.ok) throw new Error((await r.text()) || ('Lỗi ' + r.status));
@@ -384,7 +385,7 @@ class KhtdController {
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = m ? m[1] : 'phieu-diem.pdf';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
       this.view.msg('Đã tạo ' + a.download, 'ok');
-    } catch (err) { this.view.msg('Không tạo được PDF: ' + err.message, 'err'); }
+    } catch (err) { this.view.msg('Không tạo được tệp: ' + err.message, 'err'); }
     finally { if (btn) { btn.disabled = false; btn.textContent = old; } }
   }
 

@@ -613,7 +613,11 @@ class KhtdView {
     }).join('');
     box.innerHTML = `<div class="flex flex-wrap items-center gap-2"><h3 class="font-bold text-red-800">📺 Giám sát trực tiếp — ${this._esc(d.title)}</h3>
       <span class="text-xs text-slate-500">cập nhật ${this._esc(d.now)} · tự làm mới 10 giây</span>
-      <span class="ml-auto text-sm">PIN mở khoá: <b class="font-mono text-lg tracking-widest">${this._esc(d.pin)}</b></span>
+      <span class="ml-auto flex flex-wrap items-center gap-1 text-xs"><span class="font-semibold text-slate-600">Tải bài làm:</span>
+        <button data-tai="zip" class="rounded border border-slate-400 px-2 py-1 hover:bg-slate-50" title="Mỗi sinh viên một tệp PDF (MSSV_HoTen.pdf) + danh sách — lưu minh chứng bài thi">⬇ ZIP từng bài</button>
+        <button data-tai="pdf" class="rounded border border-slate-400 px-2 py-1 hover:bg-slate-50" title="Một tệp PDF: trang tổng hợp + bài của từng sinh viên">⬇ PDF gộp</button>
+        <button data-tai="csv" class="rounded border border-slate-400 px-2 py-1 hover:bg-slate-50" title="Bảng Excel (CSV): mỗi sinh viên một dòng, mỗi ô bài làm một cột">⬇ Excel bài làm</button></span>
+      <span class="text-sm">PIN mở khoá: <b class="font-mono text-lg tracking-widest">${this._esc(d.pin)}</b></span>
       <button id="gs-board-close" class="rounded border px-2 py-1 text-sm hover:bg-slate-50">Đóng</button></div>
       <div class="mt-2 flex flex-wrap gap-2 text-sm">
         <span class="rounded bg-slate-100 px-2 py-0.5">Sĩ số ${this._esc(s.total)}</span><span class="rounded bg-blue-50 px-2 py-0.5 text-blue-800">Đang làm ${this._esc(s.doing)}</span>
