@@ -11,7 +11,7 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="../css/main.css?v=20261031-ontap">
 <script src="../js/ui/logo-fallback.js?v=20261031-ontap"></script>
-<script src="/js/ui/menu-he-thong.js?v=20261119-baotang" defer></script>
+<script src="/js/ui/menu-he-thong.js?v=20261201-thith" defer></script>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900">
 <header class="brand-bar text-white">
@@ -37,7 +37,7 @@
       <button id="btn-reload" class="rounded border px-3 py-1.5 text-sm hover:bg-slate-50">Tải lại</button>
       <button id="btn-export" class="rounded bg-slate-800 px-3 py-1.5 text-sm text-white hover:bg-slate-900">Xuất CSV điểm phiếu</button>
       <button id="btn-aitest" class="rounded border border-amber-600 px-3 py-1.5 text-sm text-amber-700 hover:bg-amber-50">Kiểm tra hệ thống chấm điểm</button>
-      <p class="basis-full text-xs text-slate-500">Quy trình: chọn lớp → mở mã vào lớp ngay tại đây (hoặc ở Bảng điều khiển giảng viên) → sinh viên vào <code>dkv/online.html</code> bằng MSSV + mã → nộp → hệ thống chấm điểm chấm tạm, sinh viên xem và lưu phiếu báo điểm trên trang (không gửi email) → giảng viên duyệt điểm tại đây; email kèm PDF chỉ gửi khi duyệt (ô “Gửi email + PDF”). Mỗi phiếu chọn được <b>số lần nộp</b> (1 lần, nhiều lần, không giới hạn) và <b>điểm tính</b> (cao nhất / lần cuối); sinh viên bấm nhầm nộp thì bấm <b>Cho làm lại</b> ở dòng bài nộp.</p>
+      <p class="basis-full text-xs text-slate-500" data-an-khi-thi>Quy trình: chọn lớp → mở mã vào lớp ngay tại đây (hoặc ở Bảng điều khiển giảng viên) → sinh viên vào <code>dkv/online.html</code> bằng MSSV + mã → nộp → hệ thống chấm điểm chấm tạm, sinh viên xem và lưu phiếu báo điểm trên trang (không gửi email) → giảng viên duyệt điểm tại đây; email kèm PDF chỉ gửi khi duyệt (ô “Gửi email + PDF”). Mỗi phiếu chọn được <b>số lần nộp</b> (1 lần, nhiều lần, không giới hạn) và <b>điểm tính</b> (cao nhất / lần cuối); sinh viên bấm nhầm nộp thì bấm <b>Cho làm lại</b> ở dòng bài nộp.</p>
     </div>
     <!-- MÃ VÀO LỚP — cùng một mã với điểm danh; chiếu lên máy chiếu -->
     <div id="code-box" class="hidden mt-4 rounded-2xl border-2 border-blue-200 bg-blue-50 p-6 text-center">
@@ -66,7 +66,7 @@
     <h2 class="mt-5 mb-2 font-bold">Phiếu của lớp</h2>
     <div id="lec-ws" class="grid gap-2 sm:grid-cols-2"></div>
     <div id="lec-practice" class="hidden mt-4 rounded-2xl border-2 border-amber-200 bg-white p-4 shadow-sm"></div>
-    <div class="mt-5 mb-2 flex flex-wrap items-center gap-2"><h2 class="font-bold">Thống kê theo buổi (phiếu)</h2><span id="stats-time" class="text-xs text-slate-500"></span></div>
+    <div class="mt-5 mb-2 flex flex-wrap items-center gap-2" data-an-khi-thi><h2 class="font-bold">Thống kê theo buổi (phiếu)</h2><span id="stats-time" class="text-xs text-slate-500"></span></div>
     <div id="lec-stats" class="rounded-2xl border bg-white p-4 shadow-sm"><p class="text-sm text-slate-500">Chọn lớp để xem thống kê.</p></div>
     <h2 class="mt-5 mb-2 font-bold">Bài nộp</h2>
     <div class="table-wrap overflow-x-auto rounded-xl border bg-white">
@@ -77,13 +77,29 @@
     <div id="sub-detail" class="hidden mt-5 rounded-2xl border bg-white p-4 shadow-sm"></div>
   </div>
 </main>
+<script>
+/* quanly.html?thi=7 — chế độ phòng thi: chỉ phiếu 7, mã vào lớp + QR trỏ tới thi.html, bảng giám sát mở sẵn. */
+(function () { try {
+  var n = Number(new URLSearchParams(location.search).get('thi') || 0); if (!(n > 0)) return;
+  window.KHTD_ONLY_NO = n; window.KHTD_JOIN_PAGE = 'thi.html';
+  document.title = 'Thi thực hành Đá và khoáng vật — Giảng viên';
+  document.documentElement.classList.add('che-do-thi');
+  document.addEventListener('DOMContentLoaded', function () {
+    var h = document.querySelector('header h1'); if (h) h.textContent = 'Thi thực hành Đá và khoáng vật — mở phòng, giám sát, thu bài';
+  });
+} catch (e) {} })();
+</script>
+<style>
+  .che-do-thi #review-box, .che-do-thi #lec-stats, .che-do-thi #lec-practice, .che-do-thi #btn-aitest, .che-do-thi #btn-export,
+  .che-do-thi [data-an-khi-thi], .che-do-thi #ai-test { display: none !important; }
+</style>
 <script>window.KHTD_BO = 'dkv'; window.KHTD_CLASS_FILTER = 'LEC10001|(Đ|D)(á|a) v(à|a) kho(á|a)ng v(ậ|a)t|Đ&KV|DKV';</script>
 <script src="assets/qrcode-generator-1.4.4.js"></script>
 <script src="../js/config/config.js?v=20261031-ontap"></script>
 <script src="../js/services/APIService.js?v=20261201-giothi"></script>
-<script src="../js/views/KhtdView.js?v=20261201-giothi"></script>
+<script src="../js/views/KhtdView.js?v=20261201-phongthi"></script>
 <script src="../js/views/KhtdExamView.js?v=20261031-ontap"></script>
-<script src="../js/controllers/KhtdController.js?v=20261201-giothi"></script>
+<script src="../js/controllers/KhtdController.js?v=20261201-phongthi"></script>
 <script>
   document.addEventListener('DOMContentLoaded', () => {
     new KhtdController(new APIService(CONFIG.API_URL), new KhtdView(), 'lecturer').init();

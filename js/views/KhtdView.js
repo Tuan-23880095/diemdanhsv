@@ -116,6 +116,14 @@ class KhtdView {
     return `Đã nộp ${of} · tính điểm ${att.policy === 'LAST' ? 'lần cuối' : 'cao nhất'}`;
   }
 
+  /* Trang thi riêng: phiếu thi chưa mở → màn chờ (tự hỏi lại mỗi 10 giây). */
+  renderOnlyWaiting(no) {
+    const box = this.$('ws-list'); if (!box) return;
+    this.show('list', true);
+    box.innerHTML = `<div class="rounded-2xl border-2 border-blue-200 bg-blue-50 p-6 text-center text-blue-900"><div class="text-4xl">⏳</div>
+      <p class="mt-2 text-lg font-semibold">Phiếu thi chưa mở</p><p class="mt-1 text-sm">Giữ nguyên trang này — khi giám thị mở phiếu ${this._esc(no)}, bài thi tự hiện ra.</p></div>`;
+  }
+
   renderWorksheetList(list, forecast) {
     const box = this.$('ws-list'); if (!box) return;
     if (!list.length) { box.innerHTML = '<p class="text-slate-500">Môn này chưa có phiếu nào được mở cho bạn.</p>'; return; }
@@ -456,7 +464,7 @@ class KhtdView {
 
   /* QR trỏ tới trang làm phiếu, điền sẵn mã: online.html?ma=MÃ (cần qrcode-generator, trang dkv/quanly.html nạp sẵn). */
   joinUrl(code) {
-    const base = location.origin + location.pathname.replace(/[^/]*$/, '') + 'online.html';
+    const base = location.origin + location.pathname.replace(/[^/]*$/, '') + (window.KHTD_JOIN_PAGE || 'online.html');   // quanly.html?thi=7 → thi.html
     return code ? base + '?ma=' + encodeURIComponent(code) : base;
   }
 

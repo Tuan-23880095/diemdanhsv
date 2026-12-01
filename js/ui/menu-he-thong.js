@@ -31,6 +31,8 @@
     { ten: 'Kiểm tra trực tuyến', muc: [
       { ten: 'Vào phòng kiểm tra', url: D + 'kiemtra/', ai: 'SV' },
       { ten: 'Ra đề, mở phòng, giám sát', url: D + 'kiemtra/gv.html', ai: 'GV' },
+      { ten: 'Thi thực hành Đá và khoáng vật', url: D + 'dkv/thi.html', ai: 'SV', mo_ta: '10 mẫu, phiếu 7' },
+      { ten: 'Thi thực hành Đ&KV — mở phòng, giám sát', url: D + 'dkv/quanly.html?thi=7', ai: 'GV' },
     ] },
     { ten: 'Đá và Khoáng vật (LEC10001)', muc: [
       { ten: 'Trang học phần', url: D + 'dkv/index.html', ai: 'SV' },
