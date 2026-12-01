@@ -93,7 +93,8 @@ const KNOWN_ACTIONS = [
     'khtdGsUnlock'           => 'POST',
     'khtdGsBoard'            => 'GET',    // bảng giám sát trực tiếp (thi thực hành Đ&KV)
     'khtdThi'                => 'POST',
-    'khtdMoPhongThi'         => 'POST',   // buổi thi theo ngày giờ hệ thống + mã vào phòng (mục 39e)   // giờ thi: bắt đầu, cộng giờ, thu bài, mở khoá (mục 39c)
+    'khtdMoPhongThi'         => 'POST',
+    'khtdGuiEmailBai'        => 'POST',   // gửi email kết quả bài đã chốt điểm (mục 39f)   // buổi thi theo ngày giờ hệ thống + mã vào phòng (mục 39e)   // giờ thi: bắt đầu, cộng giờ, thu bài, mở khoá (mục 39c)
     'khtdReviewCode'         => 'POST',   // ôn tập ở nhà (docs/04 mục 40)
     'khtdReviewLogin'        => 'POST',
     'khtdStats'              => 'GET',
@@ -250,6 +251,7 @@ function api_dispatch(string $action, string $method, array $params): void
         case 'khtdGsBoard':            action_khtd_gs_board($params);             return;
         case 'khtdThi':                action_khtd_thi($params);                  return;
         case 'khtdMoPhongThi':         action_khtd_mo_phong_thi($params);         return;
+        case 'khtdGuiEmailBai':        action_khtd_gui_email_bai($params);        return;
         case 'khtdReviewCode':         action_khtd_review_code($params);          return;
         case 'khtdReviewLogin':        action_khtd_review_login($params);         return;
         case 'khtdGrantRetake':        action_khtd_grant_retake($params);         return;

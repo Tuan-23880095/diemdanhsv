@@ -192,6 +192,11 @@ class KhtdController {
     try {
       const d = await this.api.khtdSubmit(this.token, this.ws.id, answers);
       this._stopTimer();
+      if (d.anDiem) {   // phiếu thi ẩn điểm (mục 39f)
+        this.view.msg(`${auto === true ? 'Hết giờ — bài đã tự nộp' : 'Đã nộp bài'}${d.attemptNo > 1 ? ' (lần ' + d.attemptNo + ')' : ''}. Kết quả do giảng viên chấm và gửi qua email.`, 'ok');
+        await this.openWorksheet(this.ws.id);
+        return;
+      }
       let m = `${auto === true ? 'Hết giờ — bài đã tự nộp' : 'Đã nộp thành công'}${d.attemptNo > 1 ? ' lần ' + d.attemptNo : ''}.`;
       if (d.ai) m += d.ai.exam ? ` Dự báo điểm bài thi: ${d.ai.total}/10.` : ` Điểm tạm tính (hệ thống chấm điểm, giảng viên chưa chốt điểm): ${d.ai.total}/10.`;
       if (d.attempt && d.attempt.score != null && (d.attempt.allowed !== 1 || d.attempt.used > 1)) m += ` Điểm phiếu đang tính: ${d.attempt.score}/10.`;
@@ -418,7 +423,10 @@ class KhtdController {
   async thiOp(btn) {
     const wsId = this.gsBoardWs; if (!wsId) return;
     const op = btn.dataset.thiOp; const mssv = btn.dataset.mssv || ''; const phut = Number(btn.dataset.phut || 0);
-    const msg = (t, err) => { const el = document.getElementById('gs-thi-msg'); if (el) { el.textContent = t; el.className = 'mt-1 text-sm ' + (err ? 'text-red-700' : 'text-green-800'); } };
+    const msg = (t, err) => {   // giữ thông báo qua các lần bảng tự làm mới
+      this.view._gsMsg = { t, cls: 'mt-1 text-sm ' + (err ? 'text-red-700' : 'text-green-800') };
+      const el = document.getElementById('gs-thi-msg'); if (el) { el.textContent = t; el.className = this.view._gsMsg.cls; }
+    };
     const ask = {
       start: () => { const p = Number(document.getElementById('thi-phut').value); const c = Number(document.getElementById('thi-cho').value);
         return confirm(`Bắt đầu thi: chờ ${c} phút rồi tính ${p} phút làm bài?\nPhiếu sẽ được mở cho sinh viên.`) ? { phut: p, cho: c } : null; },
@@ -432,15 +440,36 @@ class KhtdController {
       reopen_sv: () => { const p = prompt(`Mở lại bài của ${mssv}: bài về trạng thái đang làm (điểm hệ thống cũ được sao lưu rồi xoá). Cho làm thêm bao nhiêu phút?`, '10'); const n = Number(p); return p !== null && n > 0 ? { mssv, phut: n } : null; },
       xoa_sv: () => confirm(`XOÁ toàn bộ bài của ${mssv} ở phiếu này để làm lại từ đầu?\nBản sao lưu đầy đủ được ghi vào nhật ký hệ thống; số vi phạm và gắn máy cũng được xoá.`) ? { mssv } : null,
     }[op];
+    if (op === 'cham_all' || op === 'email_all') return this.hauKy(op, btn, msg);
     const p = ask ? ask() : null; if (!p) return;
     btn.disabled = true;
     try {
       const r = await this.api.khtdThi(this.token, wsId, op, p);
       msg({ start: 'Đã bắt đầu giờ thi.', extend: `Đã cộng ${phut} phút cho cả lớp.`, extend_sv: `Đã cộng ${phut} phút cho ${mssv}.`,
-        collect_all: `Đã thu ${r.collected.length} bài.`, collect_sv: `Đã thu bài của ${mssv}.`, unlock_sv: `Đã mở khoá cho ${mssv}.`, doi_may: `${mssv} đổi máy được — cho sinh viên đăng nhập trên máy mới.`, reopen_sv: `Đã mở lại bài của ${mssv} — nhắc sinh viên tải lại trang (F5) để làm tiếp.`, xoa_sv: `Đã xoá bài của ${mssv} — sinh viên tải lại trang (F5) để làm lại từ đầu.`, reset: 'Đã đặt lại giờ thi.' }[op]);
+        collect_all: `Đã thu ${r.collected.length} bài.`, collect_sv: r.note || `Đã thu bài của ${mssv} — bài khoá hẳn.`, unlock_sv: `Đã mở khoá cho ${mssv}.`, doi_may: `${mssv} đổi máy được — cho sinh viên đăng nhập trên máy mới.`, reopen_sv: `Đã mở lại bài của ${mssv} — nhắc sinh viên tải lại trang (F5) để làm tiếp.`, xoa_sv: `Đã xoá bài của ${mssv} — sinh viên tải lại trang (F5) để làm lại từ đầu.`, reset: 'Đã đặt lại giờ thi.' }[op]);
       this.startGsBoard(wsId);
       if (r.collected && r.collected.length) this.gradeCollected(r.collected, msg);
     } catch (err) { msg(err.message, true); btn.disabled = false; }
+  }
+
+  /* Sau giờ thi (mục 39f): chấm các bài đã nộp chưa chấm, hoặc gửi email kết quả các bài đã chốt điểm. */
+  async hauKy(op, btn, msg) {
+    const d = await this.api.khtdGsBoard(this.token, this.gsBoardWs);
+    if (op === 'cham_all') {
+      const ids = d.rows.filter((r) => r.status === 'SUBMITTED' && r.cham === 'chua').map((r) => r.subId);
+      if (!ids.length || !confirm(`Chấm ${ids.length} bài theo rubric? Mỗi bài 10–30 giây — giữ trang mở. Sinh viên không thấy điểm cho tới khi thầy/cô duyệt và gửi email.`)) return;
+      btn.disabled = true; return this.gradeCollected(ids, msg);
+    }
+    const rows = d.rows.filter((r) => r.status === 'SUBMITTED' && r.cham === 'chot' && !r.email);
+    if (!rows.length || !confirm(`Gửi email kết quả (kèm phiếu đánh giá điểm PDF) cho ${rows.length} sinh viên đã chốt điểm?`)) return;
+    btn.disabled = true;
+    let ok = 0; const fail = [];
+    for (let i = 0; i < rows.length; i++) {
+      msg(`Đang gửi email ${i + 1}/${rows.length} (${rows[i].mssv})… giữ trang mở`);
+      try { await this.api.khtdGuiEmailBai(this.token, rows[i].subId); ok++; } catch (e) { fail.push(rows[i].mssv + ': ' + e.message); }
+    }
+    msg(`Đã gửi ${ok}/${rows.length} email.` + (fail.length ? ' Chưa gửi được: ' + fail.join('; ') : ''), fail.length > 0);
+    this.startGsBoard(this.gsBoardWs);
   }
 
   /* Chấm lần lượt các bài vừa thu (mỗi bài 10–30 giây); lỗi một bài không dừng cả lượt. */

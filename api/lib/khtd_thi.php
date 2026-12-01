@@ -110,6 +110,22 @@ function khtd_thi_collect_one(array $ws, string $studentId, string $by): ?string
     return (string) $sub['SubmissionID'];
 }
 
+/** Giám thị đã thu riêng bài của SV (collect_sv) mà chưa mở lại → không được "Làm lại" nộp thêm lần nữa. */
+function khtd_thi_bi_khoa(array $ws, string $studentId): bool
+{
+    $s = khtd_thi_state((string) $ws['WorksheetID']);
+    return $s && !empty(((array) ($s['khoaSv'] ?? []))[$studentId]);
+}
+
+function khtd_thi_set_khoa(string $wid, ?array &$s, string $sid, bool $on, string $by, string $op): void
+{
+    if (!$s) return;
+    $k = (array) ($s['khoaSv'] ?? []);
+    if ($on) $k[$sid] = time(); else unset($k[$sid]);
+    $s['khoaSv'] = (object) $k;
+    khtd_thi_save($wid, $s, $by, $op);
+}
+
 /** SV của lớp theo MSSV → StudentID (đã kiểm tra đang học lớp). */
 function khtd_thi_student(string $classId, string $mssv): string
 {
@@ -177,8 +193,10 @@ function action_khtd_thi(array $params): void
             }
             break;
         case 'collect_sv':
-            $id = khtd_thi_collect_one($ws, khtd_thi_student((string) $ws['ClassID'], $mssv), $by);
-            if (!$id) { api_fail('Sinh viên ' . $mssv . ' không có bài đang làm (đã nộp hoặc chưa vào).'); return; }
+            $sid = khtd_thi_student((string) $ws['ClassID'], $mssv);
+            $id = khtd_thi_collect_one($ws, $sid, $by);
+            khtd_thi_set_khoa($wid, $s, $sid, true, $by, $op . ':' . $mssv);   // thu bài = khoá hẳn (không "Làm lại" được nữa)
+            if (!$id) { api_ok(['clock' => khtd_thi_clock($ws, '', $s, $cfg), 'collected' => [], 'note' => 'Bài của ' . $mssv . ' đã nộp trước đó — đã khoá, không nộp lại được nữa.']); return; }
             $collected[] = $id;
             break;
         case 'unlock_sv':
@@ -213,6 +231,7 @@ function action_khtd_thi(array $params): void
                 ->execute(['id' => $sub['SubmissionID']]);
             $p = $phut > 0 ? $phut : 10;
             if ($s) {
+                $k = (array) ($s['khoaSv'] ?? []); unset($k[$sid]); $s['khoaSv'] = (object) $k;
                 $m = (array) ($s['moSv'] ?? []);
                 $m[$sid] = time() + $p * 60;
                 $s['moSv'] = (object) $m;
@@ -237,6 +256,7 @@ function action_khtd_thi(array $params): void
             if ($gs) khtd_giamsat_log($sid, $wid, 'reset', 'Giảng viên xoá bài — làm lại từ đầu, xoá số vi phạm', null);
             if ($s) {
                 $m = (array) ($s['moSv'] ?? []); unset($m[$sid]); $s['moSv'] = (object) $m;
+                $k = (array) ($s['khoaSv'] ?? []); unset($k[$sid]); $s['khoaSv'] = (object) $k;
                 $c = khtd_thi_clock($ws, $sid, $s, $cfg);
                 if ($c && $c['phase'] === 'het') { $m[$sid] = time() + 10 * 60; $s['moSv'] = (object) $m; }   // đã hết giờ chung: cho 10 phút, GV cộng thêm nếu cần
                 khtd_thi_save($wid, $s, $by, $op . ':' . $mssv);
