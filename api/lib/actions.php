@@ -91,6 +91,7 @@ const KNOWN_ACTIONS = [
     'khtdUploadPhoto'        => 'POST',
     'khtdLogEvent'           => 'POST',   // giám sát chống gian lận (docs/04 mục 39)
     'khtdGsUnlock'           => 'POST',
+    'khtdGsBoard'            => 'GET',    // bảng giám sát trực tiếp (thi thực hành Đ&KV)
     'khtdReviewCode'         => 'POST',   // ôn tập ở nhà (docs/04 mục 40)
     'khtdReviewLogin'        => 'POST',
     'khtdStats'              => 'GET',
@@ -244,6 +245,7 @@ function api_dispatch(string $action, string $method, array $params): void
         case 'khtdSetWorksheetPolicy': action_khtd_set_worksheet_policy($params); return;
         case 'khtdLogEvent':           action_khtd_log_event($params);            return;
         case 'khtdGsUnlock':           action_khtd_gs_unlock($params);            return;
+        case 'khtdGsBoard':            action_khtd_gs_board($params);             return;
         case 'khtdReviewCode':         action_khtd_review_code($params);          return;
         case 'khtdReviewLogin':        action_khtd_review_login($params);         return;
         case 'khtdGrantRetake':        action_khtd_grant_retake($params);         return;

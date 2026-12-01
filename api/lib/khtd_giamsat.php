@@ -11,12 +11,16 @@
  *    PIN = HMAC(WorksheetID) với khoá lấy từ config.php (không lưu, không có trong Git); GV xem ở trang Duyệt phiếu.
  *  - Sự kiện ghi vào audit_log (Action 'khtdGiamSat', TargetType 'khtd_gs', TargetID = WorksheetID, Actor = StudentID)
  *    → không thêm bảng, không migration, không đụng AnswersJSON (không tranh ghi với lưu nháp).
+ *  - Mất kết nối (thi thực hành Đ&KV phiếu 7): 'giam_sat' => [..., 'mat_ket_noi_giay' => 180]. Trình duyệt gửi nhịp 'hb'
+ *    mỗi ~15 giây; máy chủ giữ MỘT dòng 'khtd_gs_hb' / SV / phiếu (UPDATE, không phình audit_log). Hai nhịp cách nhau quá
+ *    ngưỡng (rớt mạng, tắt máy, đóng trình duyệt rồi mở lại) → ghi 'netlock' → KHOÁ, chỉ mở bằng PIN (như vi phạm).
+ *    Trình duyệt cũng tự hiện màn khoá khi tự đo mất kết nối quá ngưỡng (máy chủ không với tới được thì không chờ máy chủ).
  *  - Tín hiệu từ trình duyệt có thể bị tắt hoặc giả; đây là công cụ hỗ trợ giám thị, không phải bằng chứng duy nhất.
  */
 
 const KHTD_GS_COUNTED = ['hidden', 'blur', 'split', 'copy', 'cut', 'paste', 'devtools', 'printscreen'];
-const KHTD_GS_CLIENT_INFO = ['start', 'back', 'photo', 'offline', 'online', 'stop'];   // trình duyệt được báo
-const KHTD_GS_SERVER_INFO = ['unlock', 'pin_fail'];                                    // chỉ máy chủ ghi
+const KHTD_GS_CLIENT_INFO = ['start', 'back', 'photo', 'offline', 'online', 'stop', 'hb', 'netlock'];   // trình duyệt được báo
+const KHTD_GS_SERVER_INFO = ['unlock', 'pin_fail', 'netlock'];                         // máy chủ ghi (netlock: cả hai phía)
 const KHTD_GS_MAX_EVENTS = 400;      // chặn spam: tối đa số sự kiện / SV / phiếu
 const KHTD_GS_PIN_TRIES = 5;         // nhập sai PIN tối đa / 10 phút / SV / phiếu
 
@@ -28,6 +32,8 @@ function khtd_giamsat_cfg(array $schema): ?array
     return [
         'max'          => max(1, min(20, (int) ($g['max'] ?? 3))),
         'blurGraceSec' => max(0, min(30, (int) ($g['blur_grace_sec'] ?? 3))),
+        'netLockSec'   => isset($g['mat_ket_noi_giay']) ? max(30, min(1800, (int) $g['mat_ket_noi_giay'])) : 0,   // 0 = không khoá khi mất mạng
+        'noPhoto'      => !empty($g['khong_anh']),
     ];
 }
 
@@ -64,12 +70,42 @@ function khtd_giamsat_state(string $worksheetId, string $studentId, array $cfg, 
 {
     $ev = $events ?? khtd_giamsat_events($worksheetId, $studentId);
     // Mỗi lần mở khoá: ngưỡng mới = số vi phạm lúc mở + 1 (vi phạm phát sinh trong lúc đang khoá không cộng dồn).
-    $v = 0; $u = 0; $limit = $cfg['max'];
+    // 'netlock' (mất kết nối quá ngưỡng) khoá ngay, không cộng vào số vi phạm; mở bằng PIN như thường.
+    $v = 0; $u = 0; $limit = $cfg['max']; $net = false; $netN = 0;
     foreach ($ev as $e) {
         if ($e['counted']) $v++;
-        elseif ($e['type'] === 'unlock') { $u++; $limit = $v + 1; }
+        elseif ($e['type'] === 'netlock') { if (!$net) $netN++; $net = true; }
+        elseif ($e['type'] === 'unlock') { $u++; $limit = $v + 1; $net = false; }
     }
-    return ['violations' => $v, 'unlocks' => $u, 'limit' => $limit, 'max' => $cfg['max'], 'locked' => $v >= $limit];
+    $out = ['violations' => $v, 'unlocks' => $u, 'limit' => $limit, 'max' => $cfg['max'], 'locked' => $v >= $limit || $net,
+            'netLocked' => $net, 'netLocks' => $netN, 'netLockSec' => $cfg['netLockSec'] ?? 0];
+    if (!empty($cfg['netLockSec'])) $out['lastSeen'] = khtd_giamsat_hb_get($worksheetId, $studentId)['at'] ?? null;
+    return $out;
+}
+
+/** Nhịp kết nối cuối cùng của SV trên phiếu: ['at' => 'Y-m-d H:i:s', 'ago' => giây] hoặc []. */
+function khtd_giamsat_hb_get(string $worksheetId, string $studentId): array
+{
+    $st = db()->prepare("SELECT `Time`, TIMESTAMPDIFF(SECOND, `Time`, NOW()) AS ago FROM audit_log WHERE TargetType = 'khtd_gs_hb' AND TargetID = :w AND Actor = :s LIMIT 1");
+    $st->execute(['w' => $worksheetId, 's' => $studentId]);
+    $r = $st->fetch();
+    return $r ? ['at' => (string) $r['Time'], 'ago' => (int) $r['ago']] : [];
+}
+
+/**
+ * Ghi nhịp kết nối (một dòng / SV / phiếu, cập nhật tại chỗ). Trả số giây kể từ nhịp trước (null nếu nhịp đầu).
+ * Nhịp đầu tiên của một phiên làm bài ('start') thì không so khoảng cách (SV vừa mở phiếu).
+ */
+function khtd_giamsat_hb_touch(string $worksheetId, string $studentId, bool $fresh): ?int
+{
+    $prev = khtd_giamsat_hb_get($worksheetId, $studentId);
+    if ($prev) {
+        db()->prepare("UPDATE audit_log SET `Time` = NOW() WHERE TargetType = 'khtd_gs_hb' AND TargetID = :w AND Actor = :s")
+            ->execute(['w' => $worksheetId, 's' => $studentId]);
+    } else {
+        log_audit($studentId, 'STUDENT', 'khtdGiamSatHb', 'khtd_gs_hb', $worksheetId, ['type' => 'hb']);
+    }
+    return ($prev && !$fresh) ? $prev['ago'] : null;
 }
 
 /** Số vi phạm của cả lớp: khoá "WorksheetID|StudentID" → số lần. */
@@ -98,6 +134,7 @@ function khtd_giamsat_log(string $studentId, string $worksheetId, string $type, 
     $cnt = db()->prepare("SELECT COUNT(*) FROM audit_log WHERE TargetType = 'khtd_gs' AND TargetID = :w AND Actor = :s");
     $cnt->execute(['w' => $worksheetId, 's' => $studentId]);
     if ((int) $cnt->fetchColumn() >= KHTD_GS_MAX_EVENTS && !in_array($type, KHTD_GS_SERVER_INFO, true)) return;
+    if ($type === 'hb') return;   // nhịp kết nối ghi riêng (khtd_giamsat_hb_touch), không vào nhật ký
     log_audit($studentId, 'STUDENT', 'khtdGiamSat', 'khtd_gs', $worksheetId,
         ['type' => $type, 'detail' => $detail, 'attemptNo' => $latest ? (int) $latest['AttemptNo'] : 1, 'ts' => microtime(true)]);
 }
@@ -133,6 +170,16 @@ function action_khtd_log_event(array $params): void
         api_ok(khtd_giamsat_state($ws['WorksheetID'], $me['studentId'], $cfg) + ['ignored' => true]);
         return;
     }
+    if (!empty($cfg['netLockSec'])) {
+        // Mỗi sự kiện (kể cả nhịp 'hb') là một lần "còn kết nối". Khoảng lặng quá ngưỡng → khoá (chỉ khi chưa khoá vì mạng).
+        $gap = khtd_giamsat_hb_touch($ws['WorksheetID'], $me['studentId'], $type === 'start' && !$latest);
+        $st0 = khtd_giamsat_state($ws['WorksheetID'], $me['studentId'], $cfg);
+        if ($gap !== null && $gap > $cfg['netLockSec'] && !$st0['netLocked']) {
+            khtd_giamsat_log($me['studentId'], $ws['WorksheetID'], 'netlock', 'Mất kết nối ' . gmdate($gap >= 3600 ? 'G:i:s' : 'i:s', $gap) . ' (máy chủ đo) — quá ' . $cfg['netLockSec'] . ' giây', $latest);
+        }
+        if ($type === 'netlock' && $st0['netLocked']) $type = 'hb';   // đã khoá rồi thì không ghi trùng
+    }
+    if ($type === 'netlock' && empty($cfg['netLockSec'])) $type = 'offline';
     khtd_giamsat_log($me['studentId'], $ws['WorksheetID'], $type, $detail, $latest);
     api_ok(khtd_giamsat_state($ws['WorksheetID'], $me['studentId'], $cfg));
 }
@@ -158,6 +205,70 @@ function action_khtd_gs_unlock(array $params): void
         api_fail('Mã PIN không đúng.');
         return;
     }
-    khtd_giamsat_log($me['studentId'], $ws['WorksheetID'], 'unlock', 'Giảng viên mở khoá bằng PIN sau ' . $st['violations'] . ' vi phạm', $latest);
+    khtd_giamsat_log($me['studentId'], $ws['WorksheetID'], 'unlock', 'Giảng viên mở khoá bằng PIN' . ($st['netLocked'] ? ' (khoá do mất kết nối)' : '') . ' sau ' . $st['violations'] . ' vi phạm', $latest);
+    if (!empty($cfg['netLockSec'])) khtd_giamsat_hb_touch($ws['WorksheetID'], $me['studentId'], true);   // tính lại nhịp từ lúc mở khoá
     api_ok(khtd_giamsat_state($ws['WorksheetID'], $me['studentId'], $cfg));
+}
+
+/**
+ * GET khtdGsBoard {token, worksheetId} — bảng giám sát trực tiếp cho giảng viên (thi thực hành Đ&KV phiếu 7):
+ * mỗi SV của lớp một dòng: chưa vào / đang làm / đã nộp, số vi phạm, có đang khoá (vi phạm hay mất kết nối),
+ * nhịp kết nối cuối cách đây bao nhiêu giây. Trang quản lý gọi lại mỗi 10 giây.
+ */
+function action_khtd_gs_board(array $params): void
+{
+    $me = require_role((string) ($params['token'] ?? ''), ['LECTURER', 'ADMIN']);
+    $ws = khtd_worksheet((string) ($params['worksheetId'] ?? ''));
+    assert_class_access($me, (string) $ws['ClassID']);
+    $cfg = khtd_giamsat_cfg($ws['schema']);
+    if (!$cfg) { api_fail('Phiếu này không bật giám sát.'); return; }
+    $wid = $ws['WorksheetID'];
+
+    $st = db()->prepare("SELECT s.StudentID, s.MSSV, s.FullName FROM enrollments e JOIN students s ON s.StudentID = e.StudentID WHERE e.ClassID = :c AND e.Status = 'ACTIVE' ORDER BY s.MSSV");
+    $st->execute(['c' => $ws['ClassID']]);
+    $students = $st->fetchAll();
+
+    $ev = [];
+    $q = db()->prepare("SELECT Actor, `Time`, `Data` FROM audit_log WHERE TargetType = 'khtd_gs' AND TargetID = :w");
+    $q->execute(['w' => $wid]);
+    foreach ($q->fetchAll() as $r) {
+        $d = json_decode((string) $r['Data'], true) ?: [];
+        $ev[$r['Actor']][] = ['at' => (string) $r['Time'], 'ts' => (float) ($d['ts'] ?? 0), 'type' => (string) ($d['type'] ?? ''), 'detail' => (string) ($d['detail'] ?? ''),
+                              'counted' => in_array($d['type'] ?? '', KHTD_GS_COUNTED, true)];
+    }
+    $hb = [];
+    $q = db()->prepare("SELECT Actor, TIMESTAMPDIFF(SECOND, `Time`, NOW()) AS ago FROM audit_log WHERE TargetType = 'khtd_gs_hb' AND TargetID = :w");
+    $q->execute(['w' => $wid]);
+    foreach ($q->fetchAll() as $r) $hb[$r['Actor']] = (int) $r['ago'];
+    $sub = [];
+    $q = db()->prepare('SELECT StudentID, Status, AttemptNo FROM khtd_submissions WHERE WorksheetID = :w ORDER BY AttemptNo');
+    $q->execute(['w' => $wid]);
+    foreach ($q->fetchAll() as $r) $sub[$r['StudentID']] = $r;   // lần mới nhất ghi đè
+
+    $cfgNoHb = ['netLockSec' => 0] + $cfg;
+    $rows = []; $sum = ['total' => count($students), 'doing' => 0, 'submitted' => 0, 'locked' => 0, 'netWarn' => 0, 'notIn' => 0];
+    foreach ($students as $s) {
+        $sid = $s['StudentID'];
+        $e = $ev[$sid] ?? [];
+        usort($e, static fn ($a, $b) => [$a['at'], $a['ts']] <=> [$b['at'], $b['ts']]);
+        $state = khtd_giamsat_state($wid, $sid, $cfgNoHb, $e);
+        $status = !isset($sub[$sid]) ? 'NOT_IN' : ($sub[$sid]['Status'] === 'DRAFT' ? 'DOING' : 'SUBMITTED');
+        $ago = $hb[$sid] ?? null;
+        $last = $e ? end($e) : null;
+        $lastViol = null;
+        foreach (array_reverse($e) as $x) if ($x['counted'] || $x['type'] === 'netlock') { $lastViol = $x['detail'] . ' (' . substr($x['at'], 11, 8) . ')'; break; }
+        $rows[] = ['mssv' => $s['MSSV'], 'name' => $s['FullName'], 'status' => $status,
+                   'violations' => $state['violations'], 'limit' => $state['limit'], 'locked' => $state['locked'] && $status === 'DOING',
+                   'netLocked' => $state['netLocked'] && $status === 'DOING', 'unlocks' => $state['unlocks'],
+                   'ago' => $ago, 'lastViolation' => $lastViol, 'lastEvent' => $last ? $last['detail'] : null];
+        if ($status === 'NOT_IN') $sum['notIn']++;
+        elseif ($status === 'SUBMITTED') $sum['submitted']++;
+        else {
+            $sum['doing']++;
+            if ($state['locked']) $sum['locked']++;
+            elseif ($cfg['netLockSec'] && $ago !== null && $ago > 45) $sum['netWarn']++;
+        }
+    }
+    api_ok(['worksheetId' => $wid, 'title' => $ws['Title'], 'pin' => khtd_giamsat_pin($wid), 'max' => $cfg['max'],
+            'netLockSec' => $cfg['netLockSec'], 'summary' => $sum, 'rows' => $rows, 'now' => date('H:i:s')]);
 }

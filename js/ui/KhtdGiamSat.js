@@ -5,6 +5,9 @@
  *    phiếu, máy chủ từ chối lưu / nộp / tải ảnh; giảng viên nhập PIN 6 số trên máy SV để mở (+1 lượt, vi phạm tiếp lại khoá);
  *  - bấm "Chụp ảnh" / "Chọn ảnh" mẫu ([data-photo-input]) thì tạm ngưng theo dõi tới khi quay lại trang (+3 giây),
  *    vì mở camera / thư viện ảnh là rời trang hợp lệ.
+ * Mất kết nối (schema.giam_sat.mat_ket_noi_giay, vd 180 ở thi thực hành Đ&KV phiếu 7): gửi nhịp 'hb' mỗi 15 giây, đo
+ * thời gian kể từ lần cuối máy chủ trả lời; quá ngưỡng → màn khoá ngay tại máy (không chờ máy chủ), báo 'netlock' khi
+ * có mạng lại; máy chủ cũng tự khoá khi hai nhịp cách nhau quá ngưỡng. Mở bằng PIN giám thị như khoá vi phạm.
  * send(type, detail) / unlock(pin) → Promise<{violations, limit, max, locked}> do KhtdController cung cấp
  * (gọi khtdLogEvent / khtdGsUnlock). Trạng thái máy chủ trả về là chuẩn; trình duyệt chỉ hiển thị. */
 class KhtdGiamSat {
@@ -12,6 +15,7 @@ class KhtdGiamSat {
     this.send = send; this.unlock = unlock; this.on = false; this.cfg = null; this.limit = 3; this.locked = false;
     this.violations = 0; this.lastAt = {}; this.pause = 0; this.blurTimer = null; this.hiddenAt = 0;
     this.base = {}; this.smallSince = 0; this.splitReported = false;
+    this.netLockSec = 0; this.lastOk = Date.now(); this.netLocked = false; this.netTimer = null; this.hbTimer = null; this.rtt = null;
     this.h = {
       vis: () => this._vis(), blur: () => this._blur(), focus: () => this._focus(), resize: () => this._resize(),
       copy: (e) => { e.preventDefault(); this._report('copy', 'Sao chép'); },
@@ -34,14 +38,32 @@ class KhtdGiamSat {
     document.addEventListener('keydown', this.h.key);
     document.addEventListener('click', this.h.photo, true);
     window.addEventListener('offline', this.h.offline); window.addEventListener('online', this.h.online);
+    this.netLockSec = Number(cfg.netLockSec || 0); this.lastOk = Date.now();
+    if (this.netLockSec) {
+      this.hbTimer = setInterval(() => this._send('hb', ''), 15000);
+      this.netTimer = setInterval(() => this._netTick(), 1000);
+    }
     this._banner();
     this._send('start', 'Mở phiếu có giám sát');
+  }
+
+  /* ---------- kết nối ---------- */
+  _netTick() {
+    if (!this.on || !this.netLockSec) return;
+    const gap = (Date.now() - this.lastOk) / 1000;
+    if (gap > this.netLockSec && !this.netLocked) {
+      this.netLocked = true; this.locked = true;
+      this._warn('Mất kết nối quá ' + Math.round(this.netLockSec / 60) + ' phút — bài bị khoá');
+      this._lockUi();
+      this._send('netlock', 'Mất kết nối ' + Math.round(gap) + ' giây (máy SV đo)');
+    }
+    this._banner();
   }
 
   stop(reason) {
     if (!this.on) return;
     if (reason) this._send('stop', reason);
-    this.on = false; clearTimeout(this.blurTimer);
+    this.on = false; clearTimeout(this.blurTimer); clearInterval(this.hbTimer); clearInterval(this.netTimer);
     document.removeEventListener('visibilitychange', this.h.vis);
     window.removeEventListener('blur', this.h.blur); window.removeEventListener('focus', this.h.focus);
     window.removeEventListener('resize', this.h.resize);
@@ -123,13 +145,22 @@ class KhtdGiamSat {
   }
 
   _send(type, detail) {
-    Promise.resolve(this.send(type, detail)).then((d) => this._apply(d)).catch(() => {});
+    const t0 = Date.now();
+    Promise.resolve(this.send(type, detail)).then((d) => {
+      this.lastOk = Date.now(); this.rtt = this.lastOk - t0;
+      this._apply(d);
+    }).catch((e) => {
+      // Máy chủ trả lỗi nghiệp vụ (có thông điệp) vẫn là còn kết nối; chỉ lỗi mạng mới tính là mất kết nối.
+      if (e && e.message && !/fetch|network|load failed|kết nối|đọc được|timeout/i.test(e.message)) this.lastOk = Date.now();
+      this._banner();
+    });
   }
 
   /* Áp trạng thái máy chủ trả về. */
   _apply(d) {
     if (!this.on || !d || typeof d.violations !== 'number') return;   // đã tắt (rời phiếu / nộp) thì bỏ phản hồi về muộn
-    this.violations = d.violations; this.limit = Number(d.limit || d.max || 3); this.locked = !!d.locked;
+    this.violations = d.violations; this.limit = Number(d.limit || d.max || 3); this.locked = !!d.locked; this.netLocked = !!d.netLocked;
+    if (this.locked) { const o = document.getElementById('gs-lock'); if (o && o.dataset.net !== String(this.netLocked)) o.remove(); }
     this._banner(); this._lockUi();
   }
 
@@ -138,12 +169,14 @@ class KhtdGiamSat {
     let o = document.getElementById('gs-lock');
     if (!this.locked) { if (o) o.remove(); return; }
     if (o) return;
-    o = document.createElement('div'); o.id = 'gs-lock';
+    o = document.createElement('div'); o.id = 'gs-lock'; o.dataset.net = String(this.netLocked);
     o.style.cssText = 'position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(127,29,29,.94);color:#fff;font:15px/1.5 system-ui,sans-serif';
     o.innerHTML = `<div style="max-width:420px;width:100%;text-align:center">
       <div style="font-size:44px">🔒</div>
       <h2 style="margin:4px 0 6px;font-size:22px">Bài đang bị khoá</h2>
-      <p style="margin:0 0 14px">Em đã vi phạm giám sát <b id="gs-lock-n"></b> lần. Giơ tay gọi giảng viên đến nhập <b>mã PIN</b> để mở khoá. Bài làm và ảnh đã lưu vẫn còn nguyên.</p>
+      <p style="margin:0 0 14px">${this.netLocked
+        ? `Mất kết nối mạng quá ${Math.round(this.netLockSec / 60) || 3} phút. Kiểm tra Wi-Fi / 4G, rồi giơ tay gọi giám thị đến nhập <b>mã PIN</b> để mở khoá (cần có mạng lại mới mở được).`
+        : 'Em đã vi phạm giám sát <b id="gs-lock-n"></b> lần. Giơ tay gọi giảng viên đến nhập <b>mã PIN</b> để mở khoá.'} Bài làm đã lưu vẫn còn nguyên.</p>
       <input id="gs-pin" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="Mã PIN 6 số" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:0;font-size:24px;letter-spacing:6px;text-align:center;color:#111">
       <button id="gs-pin-ok" style="margin-top:10px;width:100%;padding:12px;border:0;border-radius:10px;background:#fff;color:#7f1d1d;font-weight:700;font-size:16px;cursor:pointer">Mở khoá</button>
       <p id="gs-pin-msg" style="margin:8px 0 0;min-height:1.5em;color:#fecaca"></p></div>`;
@@ -152,7 +185,7 @@ class KhtdGiamSat {
       const pin = o.querySelector('#gs-pin').value.replace(/\D/g, ''); const msg = o.querySelector('#gs-pin-msg');
       if (pin.length !== 6) { msg.textContent = 'Nhập đủ 6 số.'; return; }
       msg.textContent = 'Đang kiểm tra…';
-      Promise.resolve(this.unlock(pin)).then((d) => { this._apply(d); if (this.locked) msg.textContent = 'Chưa mở được.'; })
+      Promise.resolve(this.unlock(pin)).then((d) => { this.lastOk = Date.now(); this._apply(d); if (this.locked) msg.textContent = 'Chưa mở được.'; })
         .catch((e) => { msg.textContent = (e && e.message) || 'Không mở được.'; o.querySelector('#gs-pin').value = ''; });
     };
     o.querySelector('#gs-pin-ok').addEventListener('click', go);
@@ -171,7 +204,16 @@ class KhtdGiamSat {
     }
     const lim = this.limit || 3; const v = this.violations;
     b.style.background = this.locked ? '#b91c1c' : v > 0 ? '#b45309' : '#0b4f9e';
-    b.textContent = `👁 Phiếu có giám sát · vi phạm ${v}/${lim}` + (this.locked ? ' — bài đang khoá' : ` · đủ ${lim} lần bài sẽ bị khoá · chụp ảnh mẫu không tính`);
+    let net = '';
+    if (this.netLockSec) {
+      const gap = Math.round((Date.now() - this.lastOk) / 1000);
+      const mmss = (x) => Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0');
+      net = gap <= 35 ? ` · 🟢 kết nối tốt${this.rtt != null ? ' (' + this.rtt + ' ms)' : ''}`
+        : ` · 🔴 mất kết nối ${mmss(gap)} / ${mmss(this.netLockSec)} — quá hạn bài bị khoá`;
+      if (gap > 35 && !this.locked) b.style.background = '#b45309';
+    }
+    const photo = this.cfg && this.cfg.noPhoto ? '' : ' · chụp ảnh mẫu không tính';
+    b.textContent = `👁 Bài có giám sát · vi phạm ${v}/${lim}` + (this.locked ? (this.netLocked ? ' — bài đang khoá (mất kết nối)' : ' — bài đang khoá') : ` · đủ ${lim} lần bài sẽ bị khoá${photo}`) + net;
     this._lockCount();
   }
 

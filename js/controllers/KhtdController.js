@@ -16,6 +16,12 @@ class KhtdController {
     const saved = sessionStorage.getItem('khtd_token');
     // online.html?phieu=7 — mở thẳng phiếu số 7 sau khi vào danh sách (vd từ trang tham quan Bảo tàng).
     try { const n = Number(new URLSearchParams(location.search).get('phieu')); this._autoNo = n > 0 ? n : null; } catch (e) { this._autoNo = null; }
+    // online.html?ma=ABCD — quét QR giảng viên chiếu: điền sẵn mã vào lớp, SV chỉ nhập MSSV.
+    try {
+      const ma = (new URLSearchParams(location.search).get('ma') || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase().slice(0, 6);
+      const ci = document.getElementById('code'); if (ma && ci) ci.value = ma;
+      const mi = document.getElementById('mssv'); if (ma && mi && !saved) setTimeout(() => mi.focus(), 50);
+    } catch (e) { /* bỏ qua */ }
     document.getElementById('login-form').addEventListener('submit', (e) => { e.preventDefault(); this.login(); });
     document.getElementById('btn-logout').addEventListener('click', () => { sessionStorage.removeItem('khtd_token'); location.reload(); });
     document.getElementById('ws-list').addEventListener('click', (e) => { const b = e.target.closest('.ws-item'); if (b) this.openWorksheet(b.dataset.ws); });
@@ -260,6 +266,12 @@ class KhtdController {
       const b = e.target.closest('[data-ws-toggle]'); if (b) return this.toggleWs(b.dataset.wsToggle, b.dataset.next);
       const k = e.target.closest('[data-exam-key-save]'); if (k) return this.saveExamKey(k);
       const p = e.target.closest('[data-practice]'); if (p) return this.loadPractice(p.dataset.practice);
+      const gb = e.target.closest('[data-gs-board]'); if (gb) return this.startGsBoard(gb.dataset.gsBoard);
+    });
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('#gs-board-close')) this.stopGsBoard();
+      if (e.target.closest('#btn-code-big')) this.view.showCodeBig(true);
+      if (e.target.closest('#code-big-close')) this.view.showCodeBig(false);
     });
     const pr = document.getElementById('lec-practice');
     if (pr) pr.addEventListener('click', (e) => { if (e.target.id === 'practice-close') pr.classList.add('hidden'); });
@@ -349,6 +361,24 @@ class KhtdController {
       this.view.renderCode(d);
       if (d.key) this._codeTimer = setTimeout(() => this.loadCode(), 60000);   // tự cập nhật khi mã hết hạn
     } catch (err) { this.view.msg(err.message, 'err'); }
+  }
+
+  /* ---------- Bảng giám sát trực tiếp (thi thực hành có giám sát, api khtdGsBoard) ---------- */
+  async startGsBoard(wsId) {
+    this.stopGsBoard(true);
+    this.gsBoardWs = wsId;
+    const tick = async () => {
+      if (this.gsBoardWs !== wsId) return;
+      try { this.view.renderGsBoard(await this.api.khtdGsBoard(this.token, wsId)); }
+      catch (err) { this.view.renderGsBoard({ error: err.message }); }
+      if (this.gsBoardWs === wsId) this._gsBoardTimer = setTimeout(tick, 10000);
+    };
+    tick();
+  }
+
+  stopGsBoard(keep) {
+    clearTimeout(this._gsBoardTimer); this.gsBoardWs = null;
+    if (!keep) this.view.renderGsBoard(null);
   }
 
   async openCode() {

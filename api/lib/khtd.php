@@ -842,6 +842,19 @@ function khtd_clean_list($raw, int $max): array
 }
 
 /** Chấm một bài: phiếu luyện thi → rubric nhận diện mẫu (luôn có điểm); phiếu thường → Gemini theo rubric. */
+/** Bước điểm của phiếu: SchemaJSON 'diem_buoc' (vd 0.1 cho bài thi thực hành Đ&KV phiếu 7), mặc định 0,25. */
+function khtd_buoc(array $schema): float
+{
+    $b = (float) ($schema['diem_buoc'] ?? 0.25);
+    return ($b >= 0.05 && $b <= 1) ? $b : 0.25;
+}
+
+/** Làm tròn điểm theo bước của phiếu (0,25 hoặc 0,1…). */
+function khtd_lam_tron(float $x, float $buoc): float
+{
+    return round(round($x / $buoc) * $buoc, 2);
+}
+
 function khtd_grade(array $ws, array $answers, array $student): ?array
 {
     return khtd_is_exam($ws['schema']) ? khtd_exam_grade($ws, $answers, $student) : khtd_gemini_grade($ws, $answers, $student);
@@ -868,6 +881,8 @@ function khtd_grade_system(array $schema): string
             . "Chỉ trả về JSON hợp lệ theo mẫu: {\"doi_chieu\":[{\"muc\":\"...\",\"bai_lam\":\"...\",\"dap_an\":\"...\",\"ket_qua\":\"đúng|đúng một phần|thiếu|sai|trống\"}],"
             . "\"criteria\":[{\"id\":\"...\",\"score\":0,\"comment\":\"...\"}],\"sua_bai\":[{\"muc\":\"...\",\"van_de\":\"...\",\"cach_sua\":\"...\"}],\"feedback\":\"...\",\"flags\":[\"...\"],"
             . "\"phan_bien\":[\"...\"],\"nguy_co_ai\":{\"muc\":0,\"dau_hieu\":[\"...\"]}}";
+    $buoc = khtd_buoc($schema);
+    if ($buoc != 0.25) $system = str_replace('4. Điểm từng tiêu chí là bội số của 0,25', '4. Điểm từng tiêu chí là bội số của ' . str_replace('.', ',', (string) $buoc), $system);
     $ch = is_array($schema['cham'] ?? null) ? $schema['cham'] : [];
     if (!$ch) return $system;
     $lines = explode("\n", $system);
@@ -927,14 +942,14 @@ function khtd_gemini_grade(array $ws, array $answers, array $student): ?array
     foreach ($out['criteria'] as $c) {
         $id = (string) ($c['id'] ?? ''); if (!isset($byId[$id])) continue;
         $mx = (float) $byId[$id]['max'];
-        $sc = round(max(0, min($mx, (float) ($c['score'] ?? 0))) * 4) / 4;
+        $sc = khtd_lam_tron(max(0, min($mx, (float) ($c['score'] ?? 0))), khtd_buoc($schema));
         $crit[] = ['id' => $id, 'name' => $byId[$id]['name'], 'max' => $mx, 'score' => $sc, 'comment' => mb_substr((string) ($c['comment'] ?? ''), 0, 600)];
         $total += $sc;
     }
     foreach ($byId as $id => $c) {          // tiêu chí AI bỏ sót → 0 điểm, ghi chú
         if (!in_array($id, array_column($crit, 'id'), true)) $crit[] = ['id' => $id, 'name' => $c['name'], 'max' => (float) $c['max'], 'score' => 0, 'comment' => 'Chưa chấm được — GV xem lại.'];
     }
-    $total10 = $max > 0 ? round($total / $max * 10 * 4) / 4 : 0;
+    $total10 = $max > 0 ? khtd_lam_tron($total / $max * 10, khtd_buoc($schema)) : 0;
     $dc = [];
     foreach ((array) ($out['doi_chieu'] ?? []) as $x) {
         if (!is_array($x)) continue;
@@ -1214,14 +1229,15 @@ function action_khtd_lecturer_submission(array $params): void
 function action_khtd_lecturer_grade(array $params): void
 {
     $me = require_role((string) ($params['token'] ?? ''), ['LECTURER', 'ADMIN']);
-    $stmt = db()->prepare('SELECT sub.*, s.MSSV, s.FullName, s.Email, w.ClassID, w.No, w.Title FROM khtd_submissions sub JOIN students s ON s.StudentID = sub.StudentID JOIN khtd_worksheets w ON w.WorksheetID = sub.WorksheetID WHERE sub.SubmissionID = :id LIMIT 1');
+    $stmt = db()->prepare('SELECT sub.*, s.MSSV, s.FullName, s.Email, w.ClassID, w.No, w.Title, w.SchemaJSON AS WsSchema FROM khtd_submissions sub JOIN students s ON s.StudentID = sub.StudentID JOIN khtd_worksheets w ON w.WorksheetID = sub.WorksheetID WHERE sub.SubmissionID = :id LIMIT 1');
     $stmt->execute(['id' => trim((string) ($params['submissionId'] ?? ''))]);
     $row = $stmt->fetch();
     if (!$row) { api_fail('Không tìm thấy bài nộp.'); return; }
     assert_class_access($me, (string) $row['ClassID']);
     $score = (float) ($params['finalScore'] ?? 0);
     if ($score < 0 || $score > 10) { api_fail('Điểm phải trong 0–10.'); return; }
-    $score = round($score * 4) / 4;
+    $score = khtd_lam_tron($score, khtd_buoc(json_decode((string) ($row['WsSchema'] ?? ''), true) ?: []));   // bước 0,25 hoặc 0,1 theo phiếu
+    unset($row['WsSchema']);
     $note = mb_substr(trim((string) ($params['note'] ?? '')), 0, 2000);
     $uid = (string) ($me['userId'] ?? ($me['UserID'] ?? ''));
     db()->prepare("UPDATE khtd_submissions SET Status = 'FINAL', FinalScore = :sc, FinalNote = :n, GradedBy = :by, GradedAt = NOW() WHERE SubmissionID = :id")
