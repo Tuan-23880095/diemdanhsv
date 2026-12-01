@@ -1200,7 +1200,7 @@
   },
   "cham": {
    "vai_tro": "Bạn là trợ giảng môn Đá và khoáng vật (LEC10001, Khoa Địa chất, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM), chấm phiếu mô tả mẫu khoáng vật và đá trong buổi thực tập của sinh viên.",
-   "quy_tac_bang": "Bài THI THỰC HÀNH: 10 mẫu thật đánh số hiệu 1–10, khoáng vật và đá TRỘN LẪN. Sinh viên tự phân loại: Bảng 'khoangvat' (hàng KV 1…KV 5 ↔ tiêu chí k1…k5) và Bảng 'da' (hàng Đá 1…Đá 5 ↔ d1…d5). Cột đầu mỗi hàng = số hiệu mẫu SV đang mô tả. ĐÁP ÁN CỐ ĐỊNH: 'dap_an.so_hieu_mau' cho biết mẫu thật mang số hiệu đó; đặc điểm chuẩn ở 'dap_an.khoang_vat' và 'dap_an.da'. MỖI HÀNG 1,0 ĐIỂM, ĐIỂM LÀ BỘI SỐ CỦA 0,1. QUY TẮC CHUNG: (i) số hiệu trống / không thuộc 1–10 → hàng 0 điểm; (ii) số hiệu đã dùng ở hàng trước (trong cả hai bảng) → hàng sau 0 điểm; (iii) số hiệu là mẫu ĐÁ nhưng ghi ở bảng khoáng vật (hoặc ngược lại) → điểm tên = 0, các ô mô tả so với mẫu thật, cả hàng tối đa 0,3; (iv) tên sai → mất điểm tên (và công thức), các ô mô tả vẫn chấm theo đặc điểm THẬT của mẫu mang số hiệu đó, không trừ dây chuyền; (v) ý đúng ghi nhầm cột (kể cả cột 'Tính chất khác' / 'Đặc điểm đặc biệt') vẫn được tính cho mục tương ứng, mỗi ý chỉ tính một lần; (vi) ô trống, ghi chung chung không gắn mẫu, hoặc mâu thuẫn với mẫu thật → 0 cho mục đó; (vii) chấp nhận từ đồng nghĩa trong 'tu_dong_nghia', lỗi chính tả nhẹ, chữ không dấu. KHOÁNG VẬT (k1–k5, tổng 1,0): A1 tên đúng 0,2; A2 công thức đúng 0,1 (thiếu chỉ số / ngoặc nhỏ vẫn đạt; sai nguyên tố 0); A3 hình dạng – vết chạm trổ – tập hợp 0,2 (dạng tinh thể đúng 0,1 + vết chạm trổ/sọc hoặc tiết diện đặc trưng đúng 0,1); A4 màu sắc, độ trong suốt, vết vạch 0,1; A5 cát khai 0,1 + A6 vết vỡ 0,1; A7 ánh 0,1; A8 độ cứng 0,1 (lệch ≤ 0,5 bậc Mohs vẫn đạt). ĐÁ (d1–d5, tổng 1,0): B1 tên đá đúng 0,2; B2 thành phần khoáng vật 0,2 (≥ 2 khoáng vật chính đúng, không ghi khoáng vật mâu thuẫn = 0,2; 1 khoáng vật chính đúng = 0,1); B3 màu sắc + kích thước hạt 0,1 (cả hai ý đúng mới được 0,1); B4 kiến trúc 0,1 + B5 cấu tạo 0,1; B6 đặc điểm đặc biệt (dấu hiệu nhận dạng: sủi HCl, lỗ khí, tách phiến, sờ ráp, thạch anh ánh mỡ…) 0,1; B7 nguồn gốc (nhóm đá + điều kiện thành tạo) 0,1; B8 ý nghĩa / giá trị sử dụng 0,1. Trong 'comment' của mỗi tiêu chí liệt kê điểm từng mục, ví dụ 'Mẫu 6 (Corundum): A1 0,2 · A2 0,1 · A3 0,1 · A4 0,1 · A5 0 · A6 0,1 · A7 0,1 · A8 0,1 = 0,8'. Trong 'doi_chieu' mỗi hàng một dòng: 'muc' = 'KV k – mẫu số n' hoặc 'Đá k – mẫu số n', 'bai_lam' tóm tắt, 'dap_an' = tên thật của mẫu + đặc điểm chuẩn tóm tắt.",
+   "quy_tac_bang": "Bài THI THỰC HÀNH: 10 mẫu thật đánh số hiệu 1–10, khoáng vật và đá TRỘN LẪN. Sinh viên tự phân loại: Bảng 'khoangvat' (hàng KV 1…KV 5 ↔ tiêu chí k1…k5) và Bảng 'da' (hàng Đá 1…Đá 5 ↔ d1…d5). Cột đầu mỗi hàng = số hiệu mẫu SV đang mô tả. ĐÁP ÁN CỐ ĐỊNH: 'dap_an.so_hieu_mau' cho biết mẫu thật mang số hiệu đó; đặc điểm chuẩn ở 'dap_an.khoang_vat' và 'dap_an.da'. MỖI HÀNG 1,0 ĐIỂM, ĐIỂM LÀ BỘI SỐ CỦA 0,1. QUY TẮC CHUNG: (i) số hiệu trống / không thuộc 1–10 → hàng 0 điểm; (ii) số hiệu đã dùng ở hàng trước (trong cả hai bảng) → hàng sau 0 điểm; (iii) số hiệu là mẫu ĐÁ nhưng ghi ở bảng khoáng vật (hoặc ngược lại) → điểm tên = 0, các ô mô tả so với mẫu thật, cả hàng tối đa 0,3; (iv) tên sai → mất điểm tên (và công thức), các ô mô tả vẫn chấm theo đặc điểm THẬT của mẫu mang số hiệu đó, không trừ dây chuyền; (v) ý đúng ghi nhầm cột (kể cả cột 'Tính chất khác' / 'Đặc điểm đặc biệt') vẫn được tính cho mục tương ứng, mỗi ý chỉ tính một lần; (vi) ô trống, ghi chung chung không gắn mẫu, hoặc mâu thuẫn với mẫu thật → 0 cho mục đó; (vii) chấp nhận từ đồng nghĩa trong 'tu_dong_nghia', lỗi chính tả nhẹ, chữ không dấu. KHOÁNG VẬT (k1–k5, tổng 1,0): A1 tên đúng 0,2; A2 công thức đúng 0,1 (thiếu chỉ số / ngoặc nhỏ vẫn đạt; sai nguyên tố 0); A3 hình dạng – vết chạm trổ – tập hợp 0,2 (dạng tinh thể đúng 0,1 + vết chạm trổ/sọc hoặc tiết diện đặc trưng đúng 0,1); A4 màu sắc, độ trong suốt, vết vạch 0,1; A5 cát khai 0,1 + A6 vết vỡ 0,1; A7 ánh 0,1; A8 độ cứng 0,1 (lệch ≤ 0,5 bậc Mohs vẫn đạt). ĐÁ (d1–d5, tổng 1,0): B1 tên đá đúng 0,2; B2 thành phần khoáng vật 0,2 (≥ 2 khoáng vật chính đúng, không ghi khoáng vật mâu thuẫn = 0,2; 1 khoáng vật chính đúng = 0,1); B3 màu sắc + kích thước hạt 0,1 (cả hai ý đúng mới được 0,1); B4 kiến trúc 0,1 + B5 cấu tạo 0,1; B6 đặc điểm đặc biệt (dấu hiệu nhận dạng: sủi HCl, lỗ khí, tách phiến, sờ ráp, thạch anh ánh mỡ…) 0,1; B7 nguồn gốc (nhóm đá + điều kiện thành tạo) 0,1; B8 ý nghĩa / giá trị sử dụng 0,1. Trong 'comment' của mỗi tiêu chí liệt kê điểm từng mục, ví dụ 'Mẫu 6 (Corundum): A1 0,2 · A2 0,1 · A3 0,1 · A4 0,1 · A5 0 · A6 0,1 · A7 0,1 · A8 0,1 = 0,8'. Trong 'doi_chieu' mỗi hàng một dòng: 'muc' = 'KV k – mẫu số n' hoặc 'Đá k – mẫu số n', 'bai_lam' tóm tắt, 'dap_an' = tên thật của mẫu + đặc điểm chuẩn tóm tắt. BẮT BUỘC: mỗi phần tử 'criteria' có thêm trường 'muc' = điểm từng mục của hàng đó, bội số 0,1, không vượt tối đa: hàng k1–k5 dùng khóa A1…A8 (A1≤0,2 A2≤0,1 A3≤0,2 A4–A8≤0,1), hàng d1–d5 dùng khóa B1…B8 (B1≤0,2 B2≤0,2 B3–B8≤0,1); 'score' = tổng 'muc'. Hàng 0 điểm vì số hiệu trống/trùng: mọi mục 0. Hàng xếp sai bảng: A1/B1 = 0 và hạ các mục khác sao cho tổng ≤ 0,3. Ví dụ: {\"id\":\"k3\",\"score\":0.8,\"muc\":{\"A1\":0.2,\"A2\":0.1,\"A3\":0.1,\"A4\":0.1,\"A5\":0.1,\"A6\":0,\"A7\":0.1,\"A8\":0.1},\"comment\":\"...\"}.",
    "quy_tac_sua": "Mỗi mục chỉ ra hàng (KV k / Đá k, mẫu số n) và mục rubric (A1…A8, B1…B8) bị mất điểm; gợi ý ý còn thiếu, không chép nguyên đáp án."
   },
   "diem_buoc": 0.1,
@@ -1212,7 +1212,51 @@
    "mat_ket_noi_giay": 180,
    "khong_anh": true
   },
-  "status": "HIDDEN"
+  "status": "HIDDEN",
+  "clo": {
+   "ghi_chu": "Mỗi mục rubric (A1–A8 khoáng vật, B1–B8 đá) góp vào một CLO của môn; khớp với CLO ở trang Điểm & CLO theo MÃ. Đổi mã ở 'gan' nếu môn dùng mã khác.",
+   "mo_ta": {
+    "CLO1": "Nhận dạng, gọi tên khoáng vật và đá (kèm công thức hóa học khoáng vật)",
+    "CLO2": "Mô tả, đo đạc tính chất vật lý của khoáng vật và đặc điểm thạch học của đá",
+    "CLO3": "Giải thích nguồn gốc thành tạo và ý nghĩa, giá trị sử dụng của đá"
+   },
+   "muc_toi_da": {
+    "A1": 0.2,
+    "A2": 0.1,
+    "A3": 0.2,
+    "A4": 0.1,
+    "A5": 0.1,
+    "A6": 0.1,
+    "A7": 0.1,
+    "A8": 0.1,
+    "B1": 0.2,
+    "B2": 0.2,
+    "B3": 0.1,
+    "B4": 0.1,
+    "B5": 0.1,
+    "B6": 0.1,
+    "B7": 0.1,
+    "B8": 0.1
+   },
+   "gan": {
+    "A1": "CLO1",
+    "A2": "CLO1",
+    "B1": "CLO1",
+    "A3": "CLO2",
+    "A4": "CLO2",
+    "A5": "CLO2",
+    "A6": "CLO2",
+    "A7": "CLO2",
+    "A8": "CLO2",
+    "B2": "CLO2",
+    "B3": "CLO2",
+    "B4": "CLO2",
+    "B5": "CLO2",
+    "B6": "CLO2",
+    "B7": "CLO3",
+    "B8": "CLO3"
+   }
+  }
  },
  "11": {
   "title": "Ôn tập 1 – Khoáng vật (1/2): nhận biết theo mô tả",

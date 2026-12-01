@@ -760,19 +760,21 @@ function action_clo_kt_exams(array $params): void
     clo_require_schema();
     $classId = trim((string) ($params['classId'] ?? ''));
     admin_load_class($me, $classId);
+    $sheets = clo_khtd_sheets($classId);   // phiếu online có gắn CLO (vd thi thực hành Đ&KV phiếu 7)
     if (!clo_kt_available()) {
-        api_ok(['available' => false, 'exams' => []]);
+        api_ok(['available' => (bool) $sheets, 'exams' => $sheets]);
         return;
     }
     $st = db()->prepare("SELECT e.ExamID, e.Title, e.Status, e.StartedAt, e.ClosedAt, " .
         "(SELECT COUNT(*) FROM kt_attempts a WHERE a.ExamID = e.ExamID AND a.Status = 'SUBMITTED') AS Submitted " .
         "FROM kt_exams e WHERE e.ClassID = :c ORDER BY COALESCE(e.StartedAt, e.CreatedAt) DESC");
     $st->execute(['c' => $classId]);
-    api_ok(['available' => true, 'exams' => array_map(static fn ($e) => [
+    $exams = array_map(static fn ($e) => [
         'examId' => (string) $e['ExamID'], 'title' => (string) $e['Title'], 'status' => (string) $e['Status'],
         'startedAt' => $e['StartedAt'] ? db_stamp_to_iso((string) $e['StartedAt']) : '',
         'closedAt' => $e['ClosedAt'] ? db_stamp_to_iso((string) $e['ClosedAt']) : '', 'submitted' => (int) $e['Submitted'],
-    ], $st->fetchAll())]);
+    ], $st->fetchAll());
+    api_ok(['available' => true, 'exams' => array_merge($sheets, $exams)]);
 }
 
 /**
@@ -786,6 +788,8 @@ function action_clo_kt_scores(array $params): void
     clo_require_schema();
     $classId = trim((string) ($params['classId'] ?? ''));
     $cls = admin_load_class($me, $classId);
+    $examId = trim((string) ($params['examId'] ?? ''));
+    if (str_starts_with($examId, 'khtd:')) { clo_khtd_scores($cls, substr($examId, 5)); return; }   // phiếu online gắn CLO
     if (!clo_kt_available()) {
         throw new RuntimeException('Hệ thống Kiểm tra online chưa được cài trên CSDL này.');
     }
@@ -878,4 +882,82 @@ function action_clo_import_kt_clos(array $params): void
         log_audit($me['userId'], $me['role'], 'CLO_IMPORT_KT', 'COURSE', $courseId, ['added' => $added]);
     }
     api_ok(['added' => $added, 'found' => count($src), 'clos' => clo_list($courseId, false)]);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Lấy điểm theo CLO từ phiếu online (module khtd, vd Đ&KV phiếu 7)  */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Phiếu online của lớp có gắn CLO (SchemaJSON 'clo'), trả cùng khuôn cloKtExams; examId = 'khtd:<WorksheetID>'.
+ * status 'CLOSED' khi phiếu không còn mở (đã thi xong) — trang Điểm & CLO chỉ cho chọn đề CLOSED.
+ */
+function clo_khtd_sheets(string $classId): array
+{
+    try {
+        $st = db()->prepare("SELECT w.WorksheetID, w.No, w.Title, w.Status, w.SchemaJSON, w.CreatedAt, " .
+            "(SELECT COUNT(DISTINCT s.StudentID) FROM khtd_submissions s WHERE s.WorksheetID = w.WorksheetID AND s.Status <> 'DRAFT') AS Submitted " .
+            "FROM khtd_worksheets w WHERE w.ClassID = :c ORDER BY w.No");
+        $st->execute(['c' => $classId]);
+    } catch (Throwable $e) {
+        return [];   // CSDL chưa có module phiếu
+    }
+    $out = [];
+    foreach ($st->fetchAll() as $w) {
+        $sc = json_decode((string) $w['SchemaJSON'], true) ?: [];
+        if (!is_array($sc['clo'] ?? null)) continue;
+        $out[] = ['examId' => 'khtd:' . $w['WorksheetID'], 'title' => 'Phiếu ' . $w['No'] . ' – ' . $w['Title'] . ' (phiếu online)',
+            'status' => $w['Status'] === 'OPEN' ? 'OPEN' : 'CLOSED', 'startedAt' => '', 'closedAt' => '', 'submitted' => (int) $w['Submitted']];
+    }
+    return $out;
+}
+
+/**
+ * Điểm thang 10 + điểm theo CLO của mọi SV đã nộp một phiếu online gắn CLO (cùng khuôn trả về của cloKtScores).
+ * Điểm bài = điểm chính thức (GV đã chốt) hoặc điểm hệ thống; phần CLO = cộng điểm từng mục rubric theo
+ * bảng 'clo.gan' (khtd_clo_diem), nhân tỉ lệ nếu GV đã chốt điểm khác. Mã CLO ghép với CLO của môn theo MÃ.
+ */
+function clo_khtd_scores(array $cls, string $worksheetId): void
+{
+    $ws = khtd_worksheet($worksheetId);
+    if ((string) $ws['ClassID'] !== (string) $cls['ClassID']) throw new RuntimeException('Phiếu này không thuộc lớp đang chọn.');
+    $schema = $ws['schema'];
+    if (!is_array($schema['clo'] ?? null)) throw new RuntimeException('Phiếu này chưa gắn CLO.');
+    $course = [];
+    foreach (clo_list((string) $cls['CourseID']) as $c) $course[mb_strtoupper($c['code'])] = $c['cloId'];
+
+    $st = db()->prepare("SELECT sub.StudentID, sub.AttemptNo, sub.Status, sub.AiScore, sub.FinalScore, sub.AiJSON, s.MSSV, s.FullName " .
+        "FROM khtd_submissions sub JOIN students s ON s.StudentID = sub.StudentID WHERE sub.WorksheetID = :w AND sub.Status <> 'DRAFT' ORDER BY s.MSSV, sub.AttemptNo");
+    $st->execute(['w' => $worksheetId]);
+    $last = [];
+    foreach ($st->fetchAll() as $r) $last[$r['StudentID']] = $r;   // lần nộp mới nhất (phiếu thi chỉ 1 lần)
+
+    $gs = function_exists('khtd_giamsat_class_counts') ? khtd_giamsat_class_counts((string) $cls['ClassID']) : [];
+    $maxByCode = []; $rows = []; $noClo = [];
+    foreach ($last as $sid => $r) {
+        $ai = $r['AiJSON'] ? json_decode((string) $r['AiJSON'], true) : null;
+        $final = $r['FinalScore'] !== null ? (float) $r['FinalScore'] : null;
+        $clo = khtd_clo_diem($schema, is_array($ai) ? $ai : null, $final);
+        $got = [];
+        if ($clo) foreach ($clo as $c) { $got[$c['code']] = $c['diem']; $maxByCode[$c['code']] = $c['toi_da']; }
+        else { $noClo[] = (string) $r['MSSV']; continue; }   // bài chấm trước khi có điểm từng mục → không điền (GV bấm "Chấm lại")
+        $score = $final ?? ($r['AiScore'] !== null ? (float) $r['AiScore'] : null);
+        $rows[] = ['mssv' => (string) $r['MSSV'], 'fullName' => (string) $r['FullName'], 'score10' => $score,
+            'violations' => (int) ($gs[$worksheetId . '|' . $sid] ?? 0), 'clo' => (object) $got, 'final' => $final !== null];
+    }
+    if (!$maxByCode) {   // chưa bài nào có điểm từng mục → lấy tối đa từ cấu hình
+        $fake = ['criteria' => array_map(static fn ($c) => ['id' => $c['id'], 'muc' => []], $schema['rubric']['criteria'] ?? [])];
+        foreach ((array) khtd_clo_diem($schema, $fake) as $c) $maxByCode[$c['code']] = $c['toi_da'];
+    }
+    ksort($maxByCode, SORT_NATURAL);
+    $total = array_sum($maxByCode);
+    $clos = [];
+    foreach ($maxByCode as $code => $m) {
+        $clos[] = ['code' => $code, 'cloId' => $course[mb_strtoupper($code)] ?? null, 'maxPoints' => $m, 'weightPct' => $total > 0 ? round($m / $total * 100, 1) : 0];
+    }
+    $taken = array_flip(array_keys($last));
+    $notTaken = array_values(array_map(static fn ($r) => $r['mssv'], array_filter(clo_roster((string) $cls['ClassID']), static fn ($r) => !isset($taken[$r['studentId']]))));
+    foreach ($noClo as $m) $notTaken[] = $m . ' (chưa có điểm từng mục — mở bài, bấm Chấm lại)';
+    api_ok(['exam' => ['examId' => 'khtd:' . $worksheetId, 'title' => 'Phiếu ' . $ws['No'] . ' – ' . $ws['Title'], 'startedAt' => '', 'maxPoints' => round($total, 2)],
+        'clos' => $clos, 'rows' => $rows, 'notTaken' => $notTaken, 'noClo' => $noClo]);
 }
