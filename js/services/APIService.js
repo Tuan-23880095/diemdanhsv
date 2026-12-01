@@ -108,6 +108,9 @@ class APIService {
   cloSaveColumn(token, classId, c)       { return this.post('cloSaveColumn', Object.assign({ token, classId }, c)); }
   cloCopyStructure(token, fromClassId, toClassId) { return this.post('cloCopyStructure', { token, fromClassId, toClassId }); }
   cloSaveGroups(token, classId, assignments) { return this.post('cloSaveGroups', { token, classId, assignments }); }
+  cloKtExams(token, classId)             { return this.get('cloKtExams', { token, classId }); }
+  cloKtScores(token, classId, examId)    { return this.get('cloKtScores', { token, classId, examId }); }
+  cloImportKtClos(token, courseId)       { return this.post('cloImportKtClos', { token, courseId }); }
   cloSaveScores(token, classId, columnId, rows) { return this.post('cloSaveScores', { token, classId, columnId, rows }); }
   adminCheckinAudit(token, scope)           { return this.get('adminCheckinAudit', Object.assign({ token }, scope)); }
 

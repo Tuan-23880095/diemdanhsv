@@ -1444,3 +1444,12 @@ Xuất **không qua máy chủ**: `js/ui/XlsxWriter.js` (ghi .xlsx thuần JS) +
 `api/lib/archive.php`: gói lưu trữ + xoá cuối kỳ thêm `grade_column_clos`, `grade_clo_scores`, `student_groups`, `student_group_members` (xoá trước `grade_columns` để không vướng khoá ngoại); CLO của môn giữ lại.
 
 **Kiểm thử**: `php tools/smoke_clo.php --config=<CSDL thử>` (33 kiểm tra: quyền, CLO, ngưỡng, MAP/DIRECT, nhóm, nhập điểm, phép tính CLO đối chiếu tay, đạt lớp, chép cấu trúc, cả môn, đổi cấu trúc, gói + chuỗi xoá lưu trữ) → xuất mẫu cho `node tools/test_gradebook.js` (13 kiểm tra xuất Excel/in).
+
+**Bổ sung 01/12/2026 — nhập điểm từ CSV / Excel / Kiểm tra online** (`js/models/ScoreImport.js`, tab 4 "Nhập điểm"):
+- *Tải file CSV* (Excel: Lưu thành → CSV UTF-8; file "CSV" thường mã Windows-1258 cũng đọc được) hoặc *Dán bảng từ Excel*: tự nhận dấu phân cách (, ; tab), dòng tiêu đề, cột MSSV, cột điểm (theo tên cột điểm) hoặc cột từng CLO (tiêu đề chứa mã, vd "CLO1", "Điểm CLO2"); chọn lại được; thang 100 → chia 10; tuỳ chọn không ghi đè ô đã có điểm. Báo MSSV lạ, MSSV trùng, ô không phải số, điểm vượt tối đa.
+- *Lấy từ Kiểm tra online* (`kiemtra/`, chỉ ĐỌC bảng `kt_*`): GET `cloKtExams` {classId} (đề của lớp; chỉ đề CLOSED lấy được) · GET `cloKtScores` {classId, examId} (Score10 + điểm đạt/tối đa theo từng CLO, tính từ CLO gắn trong câu hỏi — `kt_exam_items.SnapshotJSON.cloId`, dự phòng `kt_questions.CloID` — CLO kiemtra ghép CLO môn theo **mã**; kèm số vi phạm giám sát, SV chưa thi). Cột thường/gán tỉ lệ nhận điểm thang 10; cột chấm theo CLO: phần = điểm đạt ở câu của CLO ÷ điểm tối đa các câu đó × điểm tối đa của phần.
+- POST `cloImportKtClos` {courseId}: chép CLO đang dùng ở kiemtra (`kt_clos`) sang CLO của môn, mã đã có thì bỏ qua (nút "Lấy CLO từ Kiểm tra online" ở tab 1).
+- Mọi cách nhập chỉ ĐIỀN vào lưới (ô vàng), GV soát rồi bấm Lưu → `cloSaveScores` như nhập tay.
+- `grade_column_clos` trả theo thứ tự CLO của môn (CLO1, CLO2…).
+- Kiểm thử: `tools/smoke_clo.php` thêm 10 kiểm tra kiemtra (43 tổng); `tools/test_score_import.js` (14).
+

@@ -66,6 +66,9 @@ const KNOWN_ACTIONS = [
     'cloCopyStructure'        => 'POST',
     'cloSaveGroups'           => 'POST',
     'cloSaveScores'           => 'POST',
+    'cloKtExams'              => 'GET',
+    'cloKtScores'             => 'GET',
+    'cloImportKtClos'         => 'POST',
 
     // GĐ11 — Phiếu học tập online thực tập KHTĐ (api/lib/khtd.php, docs/04 mục 26).
     'khtdLogin'              => 'POST',
@@ -218,6 +221,9 @@ function api_dispatch(string $action, string $method, array $params): void
         case 'cloSaveColumn':           action_clo_save_column($params);        return;
         case 'cloCopyStructure':        action_clo_copy_structure($params);     return;
         case 'cloSaveGroups':           action_clo_save_groups($params);        return;
+        case 'cloKtExams':              action_clo_kt_exams($params);           return;
+        case 'cloKtScores':             action_clo_kt_scores($params);          return;
+        case 'cloImportKtClos':         action_clo_import_kt_clos($params);     return;
         case 'cloSaveScores':           action_clo_save_scores($params);        return;
 
         case 'khtdLogin':              action_khtd_login($params);                return;

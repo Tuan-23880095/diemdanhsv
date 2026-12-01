@@ -56,6 +56,18 @@ class DiemCloController {
     $('ent-table').addEventListener('paste', ev => this.entryPaste(ev));
     $('ent-table').addEventListener('click', ev => { const b = ev.target.closest('[data-gapply]'); if (b) this.groupApply(b.dataset.gapply); });
 
+    $('imp-file').addEventListener('change', ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f) this.impFile(f); });
+    $('imp-paste-btn').addEventListener('click', () => this.impOpen('paste'));
+    $('imp-paste').addEventListener('input', () => this.impParse($('imp-paste').value, 'Dán từ Excel'));
+    $('imp-kt-btn').addEventListener('click', () => this.impKtOpen());
+    $('imp-exam').addEventListener('change', () => this.impKtLoad());
+    $('imp-close').addEventListener('click', () => { $('imp-box').hidden = true; this.imp = null; });
+    $('imp-map').addEventListener('change', () => this.impPreview());
+    $('imp-scale').addEventListener('change', () => this.impPreview());
+    $('imp-keep').addEventListener('change', () => this.impPreview());
+    $('imp-apply').addEventListener('click', () => this.impApply());
+    $('clo-kt').addEventListener('click', () => this.importKtClos());
+
     $('rep-reload').addEventListener('click', () => this.loadReport());
     $('xls-grade').addEventListener('click', () => this.exportGrades());
     $('xls-clo').addEventListener('click', () => this.exportClo());
@@ -344,13 +356,21 @@ class DiemCloController {
   }
   async loadEntry(skipConfirm) {
     const id = this.$('ent-col').value;
+    if (this.imp) { this.$('imp-box').hidden = true; this.imp = null; }
     if (!id) { this.$('ent-table').innerHTML = ''; this.$('ent-head').innerHTML = ''; return; }
     if (!skipConfirm && !this.confirmLeave()) return;
     this.dirty.clear();
     try { this.entry = await this.api.cloScores(this.token, this.classId, id); this.drawEntry(); }
     catch (err) { this.fail(err); }
   }
-  entryParts() { const c = this.entry.column; return c.cloMode === 'DIRECT' ? c.shares.map(s => ({ cloId: s.cloId, max: s.share, code: (this.setup.clos.find(x => x.cloId === s.cloId) || {}).code || '?' })) : []; }
+  /** Các phần CLO của cột DIRECT, xếp theo thứ tự CLO của môn (CLO1, CLO2…). */
+  entryParts() {
+    const c = this.entry.column, clos = this.setup.clos;
+    if (c.cloMode !== 'DIRECT') return [];
+    const idx = id => { const i = clos.findIndex(x => x.cloId === id); return i === -1 ? 999 : i; };
+    return c.shares.slice().sort((a, b) => idx(a.cloId) - idx(b.cloId))
+      .map(s => ({ cloId: s.cloId, max: s.share, code: (clos.find(x => x.cloId === s.cloId) || {}).code || '?' }));
+  }
   drawEntry() {
     if (!this.entry) return;
     const $ = this.$, parts = this.entryParts(), byGroup = $('ent-bygroup').checked, col = this.entry.column;
@@ -456,6 +476,151 @@ class DiemCloController {
       const r = await this.api.cloSaveScores(this.token, this.classId, this.entry.column.columnId, rows);
       this.toast('Đã lưu điểm ' + r.saved + ' SV.');
       this.dirty.clear(); await this.loadEntry(true);
+    } catch (err) { this.fail(err); }
+  }
+
+  /* ================= Nhập từ CSV / Excel / Kiểm tra online ================= */
+  impOpen(kind, title) {
+    const $ = this.$;
+    if (!this.entry) { this.toast('Chọn cột điểm trước.', 'error'); return; }
+    this.imp = { kind };
+    $('imp-box').hidden = false;
+    $('imp-title').textContent = title || (kind === 'paste' ? 'Dán bảng từ Excel' : kind === 'kt' ? 'Lấy từ Kiểm tra online' : 'Tải file CSV');
+    $('imp-paste').hidden = kind !== 'paste';
+    $('imp-exam-wrap').hidden = kind !== 'kt';
+    $('imp-scale-wrap').hidden = kind === 'kt';
+    $('imp-map').innerHTML = ''; $('imp-preview').innerHTML = ''; $('imp-apply').disabled = true;
+    if (kind === 'paste') { $('imp-paste').value = ''; $('imp-paste').focus(); }
+    $('imp-box').scrollIntoView({ block: 'nearest' });
+  }
+  impFile(file) {
+    const rd = new FileReader();
+    rd.onload = () => {
+      const buf = new Uint8Array(rd.result);
+      let text = new TextDecoder('utf-8').decode(buf);
+      // "CSV" thường (không phải CSV UTF-8) của Excel tiếng Việt → giải mã lại bằng bảng mã Windows tiếng Việt
+      if (/\uFFFD/.test(text)) { try { text = new TextDecoder('windows-1258').decode(buf); } catch (e) { /* giữ bản UTF-8 */ } }
+      this.impOpen('csv', 'Tải file: ' + file.name);
+      this.impParse(text, file.name);
+    };
+    rd.onerror = () => this.toast('Không đọc được file.', 'error');
+    rd.readAsArrayBuffer(file);
+  }
+  impParse(text, label) {
+    const $ = this.$, parts = this.entryParts(), col = this.entry.column;
+    const a = ScoreImport.analyze(ScoreImport.parseCsv(text));
+    this.imp.a = a;
+    if (!a.data.length || a.mssvCol < 0) {
+      $('imp-map').innerHTML = ''; $('imp-apply').disabled = true;
+      $('imp-preview').innerHTML = text.trim() ? '<span class="text-red-700">Không tìm thấy cột MSSV (6–12 chữ số) trong ' + this.e(label) + '.</span>' : '';
+      return;
+    }
+    const opt = (sel, allowNone, mark) => (allowNone ? '<option value="-1">— bỏ qua —</option>' : '') +
+      a.header.map((h, i) => '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + this.e(h) + (!mark || a.numCols.includes(i) ? '' : ' (không phải số)') + '</option>').join('');
+    const sel = (id, label2, cur, none) => '<label class="text-xs font-medium">' + this.e(label2) + '<select data-imp="' + this.e(id) + '" class="mt-1 block rounded border border-slate-300 bg-white px-2 py-1 text-sm">' + opt(cur, none, id !== 'mssv') + '</select></label>';
+    let html = sel('mssv', 'Cột MSSV', a.mssvCol, false);
+    if (parts.length) {
+      const g = ScoreImport.guessPartCols(a, parts);
+      html += parts.map(p => sel('p:' + p.cloId, 'Cột ' + p.code + ' (tối đa ' + this.f(p.max, 2).replace(/,00$/, '') + ')', g[p.cloId], true)).join('');
+    } else {
+      html += sel('score', 'Cột điểm "' + col.name + '"', ScoreImport.guessScoreCol(a, col.name), false);
+    }
+    $('imp-map').innerHTML = html;
+    this.impPreview();
+  }
+  impMap() {
+    const m = { partCols: null };
+    this.$('imp-map').querySelectorAll('select[data-imp]').forEach(s => {
+      const k = s.dataset.imp, v = +s.value;
+      if (k === 'mssv') m.mssvCol = v; else if (k === 'score') m.scoreCol = v; else { m.partCols = m.partCols || {}; m.partCols[k.slice(2)] = v; }
+    });
+    return m;
+  }
+  /** Danh sách {mssv, score|parts} từ nguồn hiện tại. */
+  impRows() {
+    const imp = this.imp;
+    if (!imp) return null;
+    if (imp.kind === 'kt') return imp.kt ? ScoreImport.fromKt(imp.kt, this.entryParts()) : null;
+    if (!imp.a || !imp.a.data.length) return null;
+    const m = this.impMap();
+    if (!m.partCols) delete m.partCols;
+    return ScoreImport.fromTable(imp.a, m, +this.$('imp-scale').value);
+  }
+  impPreview() {
+    const $ = this.$, res = this.impRows();
+    if (!res) { $('imp-apply').disabled = true; return; }
+    const inClass = new Set(this.entry.rows.map(r => r.mssv));
+    const got = res.rows.filter(r => inClass.has(r.mssv));
+    const unknown = res.rows.filter(r => !inClass.has(r.mssv)).map(r => r.mssv);
+    const has = new Set(res.rows.map(r => r.mssv));
+    const missing = this.entry.rows.filter(r => !has.has(r.mssv)).map(r => r.mssv);
+    const vals = got.flatMap(r => r.parts ? Object.values(r.parts) : [r.score]).filter(v => v !== undefined);
+    const bad = vals.filter(v => typeof v === 'string').length;
+    const parts = this.entryParts();
+    const over = got.filter(r => r.parts ? parts.some(p => typeof r.parts[p.cloId] === 'number' && r.parts[p.cloId] > p.max + 1e-9) : (typeof r.score === 'number' && r.score > 10)).length;
+    let h = '<b>' + got.length + '</b> SV trong lớp có dữ liệu';
+    if (this.imp.kind === 'kt') {
+      const kt = this.imp.kt;
+      h += ' · đề ' + this.f(kt.exam.maxPoints, 2).replace(/,00$/, '') + ' điểm: ' + kt.clos.map(c => this.e(c.code) + ' ' + this.f(c.weightPct, 0) + '%' + (c.cloId ? '' : ' <span class="text-red-700">(môn không có mã này)</span>')).join(', ');
+      if (parts.length) h += '<br>Phần CLO = (điểm SV đạt ở các câu của CLO ÷ điểm tối đa các câu đó) × điểm tối đa của phần.' + (res.missing.length ? ' <span class="text-red-700">Đề không có câu nào cho ' + this.e(res.missing.join(', ')) + ' → để trống.</span>' : '');
+      if (kt.notTaken.length) h += '<br><span class="text-amber-700">' + kt.notTaken.length + ' SV chưa làm bài (không điền): ' + this.e(kt.notTaken.slice(0, 15).join(', ')) + (kt.notTaken.length > 15 ? '…' : '') + '</span>';
+      const viol = kt.rows.filter(r => r.violations > 0);
+      if (viol.length) h += '<br><span class="text-amber-700">' + viol.length + ' bài có vi phạm giám sát: ' + this.e(viol.map(r => r.mssv + ' (' + r.violations + ')').join(', ')) + ' — xem lại ở trang Kiểm tra online.</span>';
+    } else {
+      if (missing.length) h += '<br><span class="text-amber-700">' + missing.length + ' SV của lớp không có trong file (giữ nguyên ô).</span>';
+    }
+    if (unknown.length) h += '<br><span class="text-red-700">' + unknown.length + ' MSSV không có trong lớp (bỏ qua): ' + this.e(unknown.slice(0, 15).join(', ')) + (unknown.length > 15 ? '…' : '') + '</span>';
+    if (res.dupes && res.dupes.length) h += '<br><span class="text-red-700">MSSV lặp trong file (lấy dòng sau cùng): ' + this.e(res.dupes.join(', ')) + '</span>';
+    if (bad) h += '<br><span class="text-red-700">' + bad + ' ô không phải số — sẽ hiện đỏ trong lưới.</span>';
+    if (over) h += '<br><span class="text-red-700">' + over + ' SV có điểm vượt mức tối đa' + (this.imp.kind === 'kt' ? '' : ' — kiểm tra lại "Thang điểm trong file"') + '.</span>';
+    if (parts.length && res.rows.length && parts.every(p => res.rows.every(r => r.parts[p.cloId] === undefined))) h += '<br><span class="text-red-700">Chưa chọn cột nào cho các phần CLO.</span>';
+    $('imp-preview').innerHTML = h;
+    $('imp-apply').disabled = !got.length;
+  }
+  impApply() {
+    const res = this.impRows(); if (!res) return;
+    const tb = this.$('ent-table'), keep = this.$('imp-keep').checked;
+    let n = 0, cells = 0;
+    res.rows.forEach(r => {
+      const tr = tb.querySelector('tr[data-row="' + CSS.escape(r.mssv) + '"]'); if (!tr) return;
+      const set = (inp, v) => {
+        if (!inp || v === undefined) return false;
+        if (keep && inp.dataset.orig !== '') return false;
+        inp.value = v === null ? '' : String(v).replace('.', ',');
+        this.entryInput(inp); return true;
+      };
+      let any = false;
+      if (r.parts) Object.keys(r.parts).forEach(id => { if (set(tr.querySelector('input[data-part="' + CSS.escape(id) + '"]'), r.parts[id])) { any = true; cells++; } });
+      else if (set(tr.querySelector('input[data-score]'), r.score)) { any = true; cells++; }
+      if (any) n++;
+    });
+    this.$('imp-box').hidden = true; this.imp = null;
+    this.toast('Đã điền ' + cells + ' ô cho ' + n + ' SV. Ô vàng = thay đổi, ô đỏ = sai — soát rồi bấm "' + this.$('ent-save').textContent + '".');
+  }
+  async impKtOpen() {
+    const $ = this.$;
+    this.impOpen('kt');
+    $('imp-exam').innerHTML = '<option value="">Đang tải…</option>';
+    try {
+      const r = await this.api.cloKtExams(this.token, this.classId);
+      if (!r.available) { $('imp-exam').innerHTML = '<option value="">(chưa cài Kiểm tra online)</option>'; return; }
+      $('imp-exam').innerHTML = r.exams.length ? '<option value="">— Chọn bài kiểm tra —</option>' + r.exams.map(x => '<option value="' + this.e(x.examId) + '"' + (x.status === 'CLOSED' ? '' : ' disabled') + '>' +
+        this.e(x.title + (x.startedAt ? ' · ' + x.startedAt.slice(0, 10).split('-').reverse().join('/') : '') + ' · ' + x.submitted + ' bài' + (x.status === 'CLOSED' ? '' : ' (chưa thu bài)')) + '</option>').join('')
+        : '<option value="">(lớp chưa có bài kiểm tra online)</option>';
+    } catch (err) { this.fail(err); }
+  }
+  async impKtLoad() {
+    const id = this.$('imp-exam').value;
+    if (!id || !this.imp) return;
+    try { this.imp.kt = await this.api.cloKtScores(this.token, this.classId, id); this.impPreview(); }
+    catch (err) { this.fail(err); }
+  }
+  async importKtClos() {
+    try {
+      const r = await this.api.cloImportKtClos(this.token, this.courseId);
+      this.course.clos = r.clos; this.drawClo();
+      if (this.classId) this.setup = await this.api.cloClassSetup(this.token, this.classId);
+      this.toast(r.found ? (r.added.length ? 'Đã thêm ' + r.added.join(', ') + ' từ Kiểm tra online.' : 'Các CLO ở Kiểm tra online (' + r.found + ') đều đã có.') : 'Môn này chưa khai báo CLO ở trang Kiểm tra online.');
     } catch (err) { this.fail(err); }
   }
 
