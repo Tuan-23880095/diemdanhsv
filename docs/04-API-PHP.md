@@ -1424,7 +1424,7 @@ Trả `{classes[], sessions[{…, keys[{start, lateAfter, end}]}], rows[], gener
 
 ## 44. Nhập & xuất điểm theo môn / lớp / nhóm, tích hợp CLO (01/12/2026) — `api/lib/clo.php`, `pages/diem-clo.html`, `db/migrations/011-clo-groups.sql`
 
-**PHẢI chạy migration 011 trước khi dùng trang** (`php tools/migrate.php --yes` hoặc phpMyAdmin → SQL → dán file). Chưa chạy thì `archive.php` tự bỏ qua bảng CLO (lưu trữ cuối kỳ vẫn chạy), còn trang `diem-clo.html` sẽ báo "Lỗi máy chủ".
+**PHẢI chạy migration 011 trước khi dùng trang**: SSH `php tools/migrate.php --yes`, hoặc phpMyAdmin → tab SQL → dán **`db/phpmyadmin/011-clo-groups.sql`** (bản không dùng CREATE PROCEDURE — dán file gốc trong `db/migrations/` vào phpMyAdmin sẽ hỏng giữa chừng vì phpMyAdmin cắt câu ở dấu `;` trong BEGIN…END). Mọi action `clo*` gọi `clo_require_schema()`: thiếu bảng/cột thì báo rõ cách sửa thay vì "Lỗi máy chủ". Chưa chạy thì `archive.php` tự bỏ qua bảng CLO (lưu trữ cuối kỳ vẫn chạy), còn trang `diem-clo.html` sẽ báo "Lỗi máy chủ".
 
 **Mô hình**
 - `course_clos` (CLO thuộc **môn**, dùng chung mọi lớp) + `clo_settings` (PassPct: SV đạt khi điểm CLO ≥ PassPct% thang 10, mặc định 50; TargetPct: lớp/môn đạt khi ≥ TargetPct% SV đạt, mặc định 70).

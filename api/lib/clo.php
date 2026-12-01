@@ -43,6 +43,24 @@ function clo_letter(?float $score): array
     return ['letter' => 'F', 'gpa4' => 0.0];
 }
 
+/**
+ * CSDL đã chạy migration 011 chưa — nếu chưa, báo rõ cách sửa thay vì "Lỗi máy chủ"
+ * (lỗi PDO "Unknown column CloMode" bị index.php giấu đi vì lý do bảo mật).
+ */
+function clo_require_schema(): void
+{
+    static $ok = false;
+    if ($ok) return;
+    $col = (int) db()->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'grade_columns' AND COLUMN_NAME = 'CloMode'")->fetchColumn();
+    $tab = (int) db()->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('course_clos','clo_settings','grade_column_clos','grade_clo_scores','student_groups','student_group_members')")->fetchColumn();
+    if ($col < 1 || $tab < 6) {
+        throw new RuntimeException('CSDL chưa được cập nhật cho trang Điểm & CLO (thiếu ' . ($col < 1 ? 'cột grade_columns.CloMode' : '') .
+            ($col < 1 && $tab < 6 ? ' và ' : '') . ($tab < 6 ? (6 - $tab) . ' bảng CLO/nhóm' : '') .
+            '). Vào hPanel → phpMyAdmin → chọn CSDL → tab SQL → dán toàn bộ file db/phpmyadmin/011-clo-groups.sql → Go, rồi tải lại trang.');
+    }
+    $ok = true;
+}
+
 /* ------------------------------------------------------------------ */
 /*  Quyền & nạp dữ liệu                                                 */
 /* ------------------------------------------------------------------ */
@@ -168,6 +186,7 @@ function clo_num($v, float $min, float $max, string $what): ?float
 function action_clo_course_setup(array $params): void
 {
     $me = require_role((string) ($params['token'] ?? ''), ['LECTURER', 'ADMIN']);
+    clo_require_schema();
     $courseId = trim((string) ($params['courseId'] ?? ''));
     $course = clo_course_access($me, $courseId);
     api_ok([
@@ -183,6 +202,7 @@ function action_clo_course_setup(array $params): void
 function action_clo_class_setup(array $params): void
 {
     $me = require_role((string) ($params['token'] ?? ''), ['LECTURER', 'ADMIN']);
+    clo_require_schema();
     $classId = trim((string) ($params['classId'] ?? ''));
     $cls = admin_load_class($me, $classId);
     api_ok([
@@ -201,6 +221,7 @@ function action_clo_class_setup(array $params): void
 function action_clo_scores(array $params): void
 {
     $me = require_role((string) ($params['token'] ?? ''), ['LECTURER', 'ADMIN']);
+    clo_require_schema();
     $classId = trim((string) ($params['classId'] ?? ''));
     admin_load_class($me, $classId);
     $col = clo_find_column($classId, trim((string) ($params['columnId'] ?? '')));
@@ -366,6 +387,7 @@ function clo_merge_stats(array $reports, array $clos, array $settings): array
 function action_clo_report(array $params): void
 {
     $me = require_role((string) ($params['token'] ?? ''), ['LECTURER', 'ADMIN']);
+    clo_require_schema();
     $classId = trim((string) ($params['classId'] ?? ''));
     $courseId = trim((string) ($params['courseId'] ?? ''));
     if ($classId !== '') {
@@ -413,6 +435,7 @@ function action_clo_report(array $params): void
 function action_clo_save_clo(array $params): void
 {
     $me = require_role((string) ($params['token'] ?? ''), ['LECTURER', 'ADMIN']);
+    clo_require_schema();
     $courseId = trim((string) ($params['courseId'] ?? ''));
     clo_course_access($me, $courseId);
     $cloId = trim((string) ($params['cloId'] ?? ''));
@@ -451,6 +474,7 @@ function action_clo_save_clo(array $params): void
 function action_clo_save_settings(array $params): void
 {
     $me = require_role((string) ($params['token'] ?? ''), ['LECTURER', 'ADMIN']);
+    clo_require_schema();
     $courseId = trim((string) ($params['courseId'] ?? ''));
     clo_course_access($me, $courseId);
     $pass = clo_num($params['passPct'] ?? 50, 0, 100, 'Ngưỡng đạt của SV (%)') ?? 50.0;
@@ -468,6 +492,7 @@ function action_clo_save_settings(array $params): void
 function action_clo_save_column(array $params): void
 {
     $me = require_role((string) ($params['token'] ?? ''), ['LECTURER', 'ADMIN']);
+    clo_require_schema();
     $classId = trim((string) ($params['classId'] ?? ''));
     $cls = admin_load_class($me, $classId);
     $result = db_transaction(static fn (PDO $pdo): array => clo_write_column($pdo, $cls, $params, $me));
@@ -577,6 +602,7 @@ function clo_set_grade(PDO $pdo, string $classId, string $studentId, string $col
 function action_clo_copy_structure(array $params): void
 {
     $me = require_role((string) ($params['token'] ?? ''), ['LECTURER', 'ADMIN']);
+    clo_require_schema();
     $from = admin_load_class($me, trim((string) ($params['fromClassId'] ?? '')));
     $to = admin_load_class($me, trim((string) ($params['toClassId'] ?? '')));
     if ($from['CourseID'] !== $to['CourseID'] || $from['ClassID'] === $to['ClassID']) {
@@ -602,6 +628,7 @@ function action_clo_copy_structure(array $params): void
 function action_clo_save_groups(array $params): void
 {
     $me = require_role((string) ($params['token'] ?? ''), ['LECTURER', 'ADMIN']);
+    clo_require_schema();
     $classId = trim((string) ($params['classId'] ?? ''));
     admin_load_class($me, $classId);
     $roster = [];
@@ -658,6 +685,7 @@ function action_clo_save_groups(array $params): void
 function action_clo_save_scores(array $params): void
 {
     $me = require_role((string) ($params['token'] ?? ''), ['LECTURER', 'ADMIN']);
+    clo_require_schema();
     $classId = trim((string) ($params['classId'] ?? ''));
     admin_load_class($me, $classId);
     $col = clo_find_column($classId, trim((string) ($params['columnId'] ?? '')));
