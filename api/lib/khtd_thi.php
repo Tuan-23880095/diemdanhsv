@@ -280,3 +280,38 @@ function khtd_may_guard(array $me, array $ws, array $params): bool
     api_fail('Bài thi của MSSV này đang làm trên một máy khác (' . $cur['ua'] . '). Mỗi sinh viên chỉ làm trên một máy. Cần đổi máy thì giơ tay để giám thị bấm “Đổi máy”.');
     return false;
 }
+
+/**
+ * POST khtdMoPhongThi {token, worksheetId} — chuẩn bị buổi thi cho mã vào phòng (mục 39e):
+ * dùng lại buổi "Thi thực hành …" của lớp trong NGÀY HÔM NAY nếu đã có, nếu chưa thì tạo buổi mới ghi ngày, giờ hệ thống
+ * (SessionNo = lớn nhất hiện có + 1, tối thiểu 99 để không lẫn với các buổi thực tập). Trang quản lý gọi tiếp
+ * openAttendance trên buổi này để sinh mã 4 ký tự (cùng cơ chế điểm danh; SV đăng nhập phòng thi bằng mã đó).
+ */
+function action_khtd_mo_phong_thi(array $params): void
+{
+    $me = require_role((string) ($params['token'] ?? ''), ['LECTURER', 'ADMIN']);
+    $ws = khtd_worksheet((string) ($params['worksheetId'] ?? ''));
+    $classId = (string) $ws['ClassID'];
+    assert_class_access($me, $classId);
+    $now = new DateTimeImmutable(db_now());
+    $today = $now->format('Y-m-d');
+    $prefix = 'Thi thực hành';
+    $st = db()->prepare("SELECT SessionID, SessionNo, Content FROM sessions WHERE ClassID = :c AND `Date` = :d AND Content LIKE :p AND Status = 'ACTIVE' ORDER BY SessionNo DESC LIMIT 1");
+    $st->execute(['c' => $classId, 'd' => $today, 'p' => $prefix . '%']);
+    $ses = $st->fetch();
+    if (!$ses) {
+        $mx = db()->prepare('SELECT COALESCE(MAX(SessionNo), 0) FROM sessions WHERE ClassID = :c');
+        $mx->execute(['c' => $classId]);
+        $no = max(99, (int) $mx->fetchColumn() + 1);
+        $content = $prefix . ' – ' . $ws['Title'] . ' (phiếu ' . $ws['No'] . ') – ' . $now->format('d/m/Y H:i');
+        $id = new_id('SES');
+        $thu = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][(int) $now->format('w')];
+        db()->prepare('INSERT INTO sessions (SessionID, ClassID, SessionNo, `Date`, DayOfWeek, StartTime, EndTime, Content, Status) ' .
+            "VALUES (:id, :c, :no, :d, :dow, :st, NULL, :ct, 'ACTIVE')")
+            ->execute(['id' => $id, 'c' => $classId, 'no' => $no, 'd' => $today, 'dow' => $thu, 'st' => $now->format('H:i'), 'ct' => mb_substr($content, 0, 250)]);
+        log_audit((string) ($me['userId'] ?? ''), (string) ($me['role'] ?? 'LECTURER'), 'KHTD_PHONG_THI_SESSION', 'SESSION', $id, ['worksheetId' => $ws['WorksheetID'], 'sessionNo' => $no]);
+        $ses = ['SessionID' => $id, 'SessionNo' => $no, 'Content' => $content];
+    }
+    api_ok(['sessionId' => (string) $ses['SessionID'], 'sessionNo' => (int) $ses['SessionNo'], 'content' => (string) $ses['Content'],
+            'windowMinutes' => (int) ((app_config()['app']['max_window_minutes'] ?? 60) ?: 60)]);
+}

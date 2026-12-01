@@ -1091,6 +1091,8 @@ function action_khtd_seed_worksheets(array $params): void
     $created = []; $updated = [];
     $bo = strtolower(trim((string) ($params['bo'] ?? 'khtd')));
     $defs = $bo === 'chd' ? chd_default_worksheets() : ($bo === 'dkv' ? dkv_default_worksheets() : ($bo === 'gtn' ? gtn_default_worksheets() : khtd_default_worksheets()));
+    $chiSo = (int) ($params['chiSo'] ?? 0);   // trang phòng thi (quanly.html?thi=7): chỉ tạo / cập nhật đúng phiếu thi
+    if ($chiSo > 0) $defs = array_intersect_key($defs, [$chiSo => 1]);
     foreach ($defs as $no => $def) {
         $stmt = db()->prepare('SELECT WorksheetID, SchemaJSON FROM khtd_worksheets WHERE ClassID = :c AND No = :n LIMIT 1');
         $stmt->execute(['c' => $classId, 'n' => $no]);

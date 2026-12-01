@@ -116,6 +116,24 @@ class KhtdView {
     return `Đã nộp ${of} · tính điểm ${att.policy === 'LAST' ? 'lần cuối' : 'cao nhất'}`;
   }
 
+  /* quanly.html?thi=7 — thẻ thông tin phòng thi (học phần, hình thức, thời lượng, thang điểm, CLO, trạng thái phiếu). */
+  renderPhongThiInfo(w, d) {
+    const box = this.$('phong-thi-info'); if (!box) return;
+    const sel = this.$('class-select'); const lop = sel && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent.replace(/\s+–\s*$/, '') : '';
+    const gs = w && w.GiamSat;
+    const tt = !w ? '<span class="font-semibold text-red-700">Chưa tạo phiếu thi — bấm “Tạo phiếu thi”.</span>'
+      : w.Status === 'OPEN' ? '<span class="font-semibold text-green-700">Đang mở</span>' : w.Status === 'HIDDEN' ? '<span class="font-semibold text-slate-600">Đã tạo, đang ẩn (chờ bắt đầu thi)</span>' : '<span class="font-semibold text-slate-600">Đã đóng</span>';
+    const nop = w ? (d.submissions || []).filter((x) => x.Status !== 'DRAFT').length : 0;
+    box.innerHTML = `<div class="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+      <p><span class="text-slate-500">Học phần:</span> <b>Đá và khoáng vật (LEC10001)</b></p><p><span class="text-slate-500">Lớp:</span> <b>${this._esc(lop)}</b></p>
+      <p><span class="text-slate-500">Hình thức:</span> thi thực hành cá nhân — nhận dạng, mô tả 10 mẫu (5 khoáng vật, 5 đá, xếp trộn lẫn)</p>
+      <p><span class="text-slate-500">Thời gian:</span> 5 phút chuẩn bị + 60 phút làm bài · nộp 1 lần</p>
+      <p><span class="text-slate-500">Thang điểm:</span> 10 điểm, mỗi mẫu 1,0 · chấm chi tiết đến 0,1 điểm theo rubric A1–A8, B1–B8</p>
+      <p><span class="text-slate-500">Chuẩn đầu ra:</span> CLO1 nhận dạng 2,5 · CLO2 mô tả 6,5 · CLO3 nguồn gốc – ứng dụng 1,0</p>
+      <p><span class="text-slate-500">Giám sát:</span> ${gs ? `khoá khi đủ ${this._esc(gs.max)} vi phạm hoặc mất kết nối quá ${Math.round((gs.netLockSec || 180) / 60)} phút · một sinh viên một máy` : '—'}</p>
+      <p><span class="text-slate-500">Phiếu thi:</span> ${w ? 'Phiếu ' + this._esc(w.No) + ' · ' : ''}${tt}${w ? ' · đã nộp ' + nop + ' bài' : ''}</p></div>`;
+  }
+
   /* Trang thi riêng: phiếu thi chưa mở → màn chờ (tự hỏi lại mỗi 10 giây). */
   renderOnlyWaiting(no) {
     const box = this.$('ws-list'); if (!box) return;
@@ -453,9 +471,12 @@ class KhtdView {
     box.classList.remove('hidden');
     const k = d.key;
     this.$('code-text').textContent = k ? k.Code : '----';
-    this.$('code-until').textContent = k
-      ? `Buổi ${this._esc(k.SessionNo)} · đóng lúc ${String(k.EndTime).substring(11, 16)} · tính trễ sau ${String(k.LateAfter).substring(11, 16)}`
-      : 'Lớp chưa có mã đang mở. Chọn buổi học rồi bấm “Mở mã vào lớp”.';
+    const vn = (t) => { const x = String(t || ''); return x.substring(11, 16) + ' ngày ' + x.substring(8, 10) + '/' + x.substring(5, 7) + '/' + x.substring(0, 4); };
+    this.$('code-until').textContent = window.KHTD_ONLY_NO
+      ? (k ? `Phòng thi mở lúc ${vn(k.StartTime)} · mã nhận đăng nhập đến ${String(k.EndTime).substring(11, 16)} (sinh viên đã vào phòng làm bài bình thường sau giờ này)`
+           : 'Phòng thi chưa mở. Bấm “Mở mã vào phòng thi” — buổi thi được ghi theo ngày, giờ hệ thống.')
+      : k ? `Buổi ${this._esc(k.SessionNo)} · đóng lúc ${String(k.EndTime).substring(11, 16)} · tính trễ sau ${String(k.LateAfter).substring(11, 16)}`
+        : 'Lớp chưa có mã đang mở. Chọn buổi học rồi bấm “Mở mã vào lớp”.';
     this.$('code-text').classList.toggle('text-slate-400', !k);
     this.renderCodeQr(k ? k.Code : '');
     const opts = (d.sessions || []).map((s) => `<option value="${this._esc(s.SessionID)}">Buổi ${this._esc(s.SessionNo)}${s.Date ? ' – ' + this._esc(s.Date) : ''}${s.Content ? ' – ' + this._esc(String(s.Content).substring(0, 40)) : ''}</option>`).join('');

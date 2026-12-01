@@ -132,7 +132,8 @@ class APIService {
   khtdGetWorksheet(token, worksheetId)        { return this.get('khtdGetWorksheet', { token, worksheetId }); }
   khtdSaveDraft(token, worksheetId, answers)  { return this.post('khtdSaveDraft', { token, worksheetId, answers }); }
   khtdSubmit(token, worksheetId, answers)     { return this.post('khtdSubmit', { token, worksheetId, answers }); }
-  khtdSeedWorksheets(token, classId, bo)      { return this.post('khtdSeedWorksheets', bo ? { token, classId, bo } : { token, classId }); }
+  khtdSeedWorksheets(token, classId, bo, chiSo) { return this.post('khtdSeedWorksheets', Object.assign({ token, classId }, bo ? { bo } : {}, chiSo ? { chiSo } : {})); }
+  khtdMoPhongThi(token, worksheetId)          { return this.post('khtdMoPhongThi', { token, worksheetId }); }
   khtdSetWorksheetStatus(token, worksheetId, status, closeAt) { return this.post('khtdSetWorksheetStatus', { token, worksheetId, status, closeAt }); }
   khtdLecturerList(token, classId)            { return this.get('khtdLecturerList', { token, classId }); }
   khtdLecturerSubmission(token, submissionId) { return this.get('khtdLecturerSubmission', { token, submissionId }); }
