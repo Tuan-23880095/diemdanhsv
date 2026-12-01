@@ -449,8 +449,88 @@ class KhtdView {
       ? `Buổi ${this._esc(k.SessionNo)} · đóng lúc ${String(k.EndTime).substring(11, 16)} · tính trễ sau ${String(k.LateAfter).substring(11, 16)}`
       : 'Lớp chưa có mã đang mở. Chọn buổi học rồi bấm “Mở mã vào lớp”.';
     this.$('code-text').classList.toggle('text-slate-400', !k);
+    this.renderCodeQr(k ? k.Code : '');
     const opts = (d.sessions || []).map((s) => `<option value="${this._esc(s.SessionID)}">Buổi ${this._esc(s.SessionNo)}${s.Date ? ' – ' + this._esc(s.Date) : ''}${s.Content ? ' – ' + this._esc(String(s.Content).substring(0, 40)) : ''}</option>`).join('');
     if (sel) sel.innerHTML = '<option value="">— Chọn buổi —</option>' + opts;
+  }
+
+  /* QR trỏ tới trang làm phiếu, điền sẵn mã: online.html?ma=MÃ (cần qrcode-generator, trang dkv/quanly.html nạp sẵn). */
+  joinUrl(code) {
+    const base = location.origin + location.pathname.replace(/[^/]*$/, '') + 'online.html';
+    return code ? base + '?ma=' + encodeURIComponent(code) : base;
+  }
+
+  qrSvg(text, cell) {
+    if (!text || typeof window.qrcode !== 'function') return '';
+    try { const q = window.qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: cell || 6, margin: 2, scalable: true }); }
+    catch (e) { return ''; }
+  }
+
+  renderCodeQr(code) {
+    this.codeNow = code;
+    const box = this.$('code-qr'); if (!box) return;
+    const svg = this.qrSvg(code ? this.joinUrl(code) : '', 5);
+    box.innerHTML = svg ? `<div class="mx-auto w-44 rounded-xl border bg-white p-2">${svg}</div><p class="mt-1 break-all text-xs text-blue-700">${this._esc(this.joinUrl(code))}</p>` : '';
+    const big = this.$('btn-code-big'); if (big) big.classList.toggle('hidden', !svg);
+    if (this.$('code-big')) this.showCodeBig(!this.$('code-big').classList.contains('hidden'));
+  }
+
+  /* Chiếu toàn màn hình: QR + mã lớn (không hiện PIN). */
+  showCodeBig(on) {
+    let o = this.$('code-big');
+    if (!on) { if (o) o.classList.add('hidden'); return; }
+    if (!o) {
+      o = document.createElement('div'); o.id = 'code-big';
+      o.className = 'fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-blue-950 p-6 text-white';
+      document.body.appendChild(o);
+    }
+    const code = this.codeNow || '';
+    o.innerHTML = `<button id="code-big-close" class="absolute right-4 top-4 rounded-lg bg-white/15 px-3 py-1.5 text-sm hover:bg-white/25">✕ Đóng (Esc)</button>
+      <p class="text-xl font-semibold uppercase tracking-wide text-blue-200">Quét QR để vào bài — rồi nhập MSSV</p>
+      <div class="rounded-3xl bg-white p-4" style="width:min(62vh,82vw)">${this.qrSvg(this.joinUrl(code), 10)}</div>
+      <p class="font-mono font-black tracking-[0.3em]" style="font-size:min(14vh,18vw);line-height:1">${this._esc(code || '----')}</p>
+      <p class="text-lg text-blue-200">${this._esc(this.joinUrl('').replace(/^https?:\/\//, ''))} · mã vào lớp ${this._esc(code)}</p>`;
+    o.classList.remove('hidden');
+    if (!this._escBound) { this._escBound = true; document.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.showCodeBig(false); }); }
+  }
+
+  /* Bảng giám sát trực tiếp (gọi lại mỗi 10 giây). d = null → ẩn. */
+  renderGsBoard(d) {
+    let box = this.$('gs-board');
+    if (!d) { if (box) box.remove(); return; }
+    if (!box) {
+      box = document.createElement('div'); box.id = 'gs-board';
+      box.className = 'mt-4 rounded-2xl border-2 border-red-200 bg-white p-4 shadow-sm';
+      const anchor = this.$('lec-ws'); anchor.parentNode.insertBefore(box, anchor.nextSibling);
+    }
+    if (d.error) { box.innerHTML = `<p class="text-sm text-red-700">Không tải được bảng giám sát: ${this._esc(d.error)}</p><button id="gs-board-close" class="mt-2 rounded border px-2 py-1 text-sm">Đóng</button>`; return; }
+    const s = d.summary || {};
+    const mmss = (x) => x == null ? '—' : (x >= 3600 ? '>1 giờ' : Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'));
+    const order = { DOING: 0, NOT_IN: 1, SUBMITTED: 2 };
+    const rows = (d.rows || []).slice().sort((a, b) => (b.locked - a.locked) || (order[a.status] - order[b.status]) || (b.violations - a.violations) || String(a.mssv).localeCompare(String(b.mssv)));
+    const tr = rows.map((r) => {
+      const doing = r.status === 'DOING';
+      const net = !doing ? '<span class="text-slate-400">—</span>'
+        : r.ago == null ? '<span class="text-slate-500">chưa có nhịp</span>'
+        : r.ago <= 35 ? `<span class="text-green-700">🟢 ${mmss(r.ago)}</span>`
+        : `<span class="font-semibold ${d.netLockSec && r.ago > d.netLockSec ? 'text-red-700' : 'text-amber-700'}">🔴 mất ${mmss(r.ago)}</span>`;
+      const st = r.status === 'SUBMITTED' ? '<span class="text-slate-600">✓ đã nộp</span>' : r.status === 'NOT_IN' ? '<span class="text-slate-400">chưa vào</span>'
+        : r.locked ? `<span class="font-bold text-red-700">🔒 khoá${r.netLocked ? ' (mất kết nối)' : ''}</span>` : '<span class="text-blue-700">đang làm</span>';
+      const bg = doing && r.locked ? 'bg-red-50' : doing && r.violations ? 'bg-amber-50' : '';
+      return `<tr class="${bg}"><td class="px-2 py-1 font-mono">${this._esc(r.mssv)}</td><td class="px-2 py-1">${this._esc(r.name)}</td><td class="px-2 py-1">${st}</td>
+        <td class="px-2 py-1 text-center ${r.violations ? 'font-semibold text-red-700' : ''}">${this._esc(r.violations)}/${this._esc(r.limit)}${r.unlocks ? ` <span class="text-xs text-slate-500">(mở ${this._esc(r.unlocks)})</span>` : ''}</td>
+        <td class="px-2 py-1">${net}</td><td class="px-2 py-1 text-xs text-slate-600">${this._esc(r.lastViolation || '')}</td></tr>`;
+    }).join('');
+    box.innerHTML = `<div class="flex flex-wrap items-center gap-2"><h3 class="font-bold text-red-800">📺 Giám sát trực tiếp — ${this._esc(d.title)}</h3>
+      <span class="text-xs text-slate-500">cập nhật ${this._esc(d.now)} · tự làm mới 10 giây</span>
+      <span class="ml-auto text-sm">PIN mở khoá: <b class="font-mono text-lg tracking-widest">${this._esc(d.pin)}</b></span>
+      <button id="gs-board-close" class="rounded border px-2 py-1 text-sm hover:bg-slate-50">Đóng</button></div>
+      <div class="mt-2 flex flex-wrap gap-2 text-sm">
+        <span class="rounded bg-slate-100 px-2 py-0.5">Sĩ số ${this._esc(s.total)}</span><span class="rounded bg-blue-50 px-2 py-0.5 text-blue-800">Đang làm ${this._esc(s.doing)}</span>
+        <span class="rounded bg-red-50 px-2 py-0.5 text-red-800">Đang khoá ${this._esc(s.locked)}</span><span class="rounded bg-amber-50 px-2 py-0.5 text-amber-800">Chập chờn mạng ${this._esc(s.netWarn)}</span>
+        <span class="rounded bg-slate-50 px-2 py-0.5">Đã nộp ${this._esc(s.submitted)}</span><span class="rounded bg-slate-50 px-2 py-0.5 text-slate-500">Chưa vào ${this._esc(s.notIn)}</span></div>
+      <p class="mt-1 text-xs text-slate-500">Khoá khi đủ ${this._esc(d.max)} vi phạm (rời trang, chuyển tab, chia đôi màn hình, sao chép / dán)${d.netLockSec ? ` hoặc mất kết nối quá ${Math.round(d.netLockSec / 60)} phút` : ''}. Mở khoá: đến bàn SV nhập PIN trên máy SV.</p>
+      <div class="mt-2 max-h-[60vh] overflow-auto"><table class="w-full text-sm"><thead class="sticky top-0 bg-slate-100"><tr><th class="px-2 py-1 text-left">MSSV</th><th class="px-2 py-1 text-left">Họ tên</th><th class="px-2 py-1 text-left">Trạng thái</th><th class="px-2 py-1">Vi phạm</th><th class="px-2 py-1 text-left" title="Thời gian kể từ nhịp kết nối cuối">Kết nối</th><th class="px-2 py-1 text-left">Vi phạm gần nhất</th></tr></thead><tbody>${tr}</tbody></table></div>`;
   }
 
   renderLecturer(data) {
@@ -470,7 +550,7 @@ class KhtdView {
         <label>Số lần nộp <select data-policy="max" class="rounded border px-1 py-0.5">${maxOpts(max)}</select></label>
         <label>Điểm tính <select data-policy="score" class="rounded border px-1 py-0.5" ${max === 1 ? 'title="Chỉ có tác dụng khi sinh viên nộp từ 2 lần (cho làm nhiều lần hoặc được cấp thêm lượt)"' : ''}>
           <option value="BEST" ${w.ScorePolicy !== 'LAST' ? 'selected' : ''}>cao nhất các lần</option><option value="LAST" ${w.ScorePolicy === 'LAST' ? 'selected' : ''}>lần nộp cuối</option></select></label>
-      </div>${w.GiamSat ? `<p class="mt-1 text-xs"><span class="font-semibold text-red-800">👁 Có giám sát</span> · khoá bài khi đủ ${this._esc(w.GiamSat.max)} vi phạm · <span title="Nhập trên máy sinh viên để mở khoá; mỗi lần mở cho thêm 1 lượt">mã PIN mở khoá: <b class="font-mono text-base tracking-widest">${this._esc(w.GiamSat.pin)}</b></span></p>` : ''}${w.IsExam ? '<p class="mt-1 text-xs font-semibold text-amber-800">Luyện thi — không tính điểm tổng (xuất CSV thành cột dự báo / điểm cộng đề xuất / thái độ).</p>' + this.examKeyHtml(w) : ''}</div>`;
+      </div>${w.GiamSat ? `<p class="mt-1 text-xs"><span class="font-semibold text-red-800">👁 Có giám sát</span> · khoá bài khi đủ ${this._esc(w.GiamSat.max)} vi phạm · <span title="Nhập trên máy sinh viên để mở khoá; mỗi lần mở cho thêm 1 lượt">mã PIN mở khoá: <b class="font-mono text-base tracking-widest">${this._esc(w.GiamSat.pin)}</b></span>${w.GiamSat.netLockSec ? ` · khoá khi mất kết nối quá ${Math.round(w.GiamSat.netLockSec / 60)} phút` : ''} · <button type="button" data-gs-board="${this._esc(w.WorksheetID)}" class="rounded border border-red-300 px-2 py-0.5 font-semibold text-red-800 hover:bg-red-50">📺 Giám sát trực tiếp</button></p>` : ''}${w.IsExam ? '<p class="mt-1 text-xs font-semibold text-amber-800">Luyện thi — không tính điểm tổng (xuất CSV thành cột dự báo / điểm cộng đề xuất / thái độ).</p>' + this.examKeyHtml(w) : ''}</div>`;
     }).join('')
       : '<p class="text-sm text-slate-500">Lớp chưa có phiếu — bấm "Tạo / bổ sung phiếu mặc định".</p>';
     const subs = data.submissions;
@@ -513,7 +593,7 @@ class KhtdView {
     box.innerHTML = `<div class="flex items-start justify-between"><h3 class="text-lg font-bold">Phiếu ${this._esc(row.No)}${multi ? ' · lần ' + this._esc(row.AttemptNo) : ''} · ${this._esc(row.FullName)} (${this._esc(row.MSSV)})</h3><button id="sub-close" class="text-slate-500 hover:text-slate-900">✕</button></div>
       <p class="text-xs text-slate-500">Nộp: ${this._esc(row.SubmittedAt || '')} · Email: ${this._esc(row.Email || '(chưa có)')} · Trạng thái: ${this._esc(row.Status)}${canGrant ? ` · <button type="button" id="btn-grant" data-grant-id="${this._esc(row.SubmissionID)}" class="text-blue-700 underline">Cho làm lại (+1 lượt)</button>` : ''}${row.Status !== 'DRAFT' ? ` · <button type="button" data-pdf-sub="${this._esc(row.SubmissionID)}" class="text-blue-700 underline">Tải phiếu điểm PDF</button>` : ''}</p>${nav}${this.giamSatHtml(row.giamSat)}${body}${aiH}${aiErrH}
       <form id="grade-form" class="mt-4 grid gap-2 rounded-lg border p-3 sm:grid-cols-[120px_1fr_auto]">
-        <label class="text-sm">Điểm chính thức<input id="grade-score" type="number" min="0" max="10" step="0.25" value="${row.FinalScore != null ? this._esc(row.FinalScore) : (ai ? this._esc(ai.total) : '')}" class="mt-1 w-full rounded border px-2 py-1" required/></label>
+        <label class="text-sm">Điểm chính thức<input id="grade-score" type="number" min="0" max="10" step="${row.schema && row.schema.diem_buoc ? this._esc(row.schema.diem_buoc) : '0.25'}" value="${row.FinalScore != null ? this._esc(row.FinalScore) : (ai ? this._esc(ai.total) : '')}" class="mt-1 w-full rounded border px-2 py-1" required/></label>
         <label class="text-sm">Nhận xét của GV (kèm vào email)<textarea id="grade-note" rows="2" class="mt-1 w-full rounded border px-2 py-1">${this._esc(row.FinalNote || '')}</textarea></label>
         <div class="flex flex-col justify-end gap-1 text-sm"><label title="Thư kèm phiếu đánh giá điểm PDF"><input id="grade-mail" type="checkbox" checked ${row.Email ? '' : 'disabled'}/> Gửi email + PDF</label><button class="rounded bg-blue-700 px-3 py-1.5 text-white hover:bg-blue-800">Duyệt điểm</button><button type="button" id="btn-regrade" class="rounded border px-3 py-1 text-xs hover:bg-slate-50">Chấm lại bằng hệ thống</button></div>
       </form>`;

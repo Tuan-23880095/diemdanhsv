@@ -1359,6 +1359,14 @@ Tuỳ chọn **mã điểm danh đang OPEN** (`attendance_keys`) khi mở phòng
 
 **Giới hạn.** Tín hiệu từ trình duyệt: không thấy điện thoại thứ hai, trao đổi bài, chụp màn hình bằng phím cứng; iPhone không có toàn màn hình. Dùng kèm giám sát trực tiếp.
 
+### 39b. Thi thực hành Đ&KV phiếu 7 (01/12/2026) — 10 mẫu trộn lẫn, chấm 0,1 điểm, khoá khi mất kết nối
+
+- `api/lib/dkv_phieu.json` số 7: Bảng A (5 khoáng vật) + Bảng B (5 đá), cột đầu = số hiệu mẫu 1–10; đáp án cố định `answer_key.so_hieu_mau` (đổi đánh số mẫu thật thì sửa ở đây trước buổi thi); rubric k1–k5, d1–d5 mỗi hàng 1,0; `diem_buoc: 0.1`; tạo ở trạng thái HIDDEN, 1 lần nộp. Không chụp ảnh (`photos: false`, `giam_sat.khong_anh`).
+- `diem_buoc` (mọi phiếu khtd): bước làm tròn điểm hệ thống chấm và điểm GV duyệt (`khtd_buoc`, `khtd_lam_tron`); mặc định 0,25.
+- `giam_sat.mat_ket_noi_giay` (180): trình duyệt gửi nhịp `hb` mỗi 15 giây qua `khtdLogEvent`; máy chủ giữ một dòng `audit_log` TargetType `khtd_gs_hb` / SV / phiếu (UPDATE tại chỗ). Hai nhịp cách nhau quá ngưỡng → ghi `netlock` → khoá (không cộng số vi phạm); máy SV cũng tự khoá khi tự đo mất kết nối quá ngưỡng. Mở bằng PIN như mục 39; mở khoá đặt lại nhịp.
+- `GET khtdGsBoard {token, worksheetId}` (GV): bảng giám sát trực tiếp — mỗi SV: chưa vào / đang làm / đã nộp, vi phạm, khoá, giây kể từ nhịp cuối, vi phạm gần nhất; `dkv/quanly.html` gọi lại 10 giây/lần (nút “📺 Giám sát trực tiếp” ở thẻ phiếu có giám sát).
+- QR vào lớp: `dkv/quanly.html` vẽ QR `online.html?ma=MÃ` (qrcode-generator), nút chiếu toàn màn hình (không hiện PIN); `online.html?ma=` điền sẵn mã.
+
 ## 40. Ôn bài ở nhà: mã ôn tập, chế độ xem lại, phiếu ôn tập Đ&KV 11–15 (31/10/2026) — `api/lib/khtd_ontap.php`
 
 **Vấn đề.** SV chỉ đăng nhập phiếu bằng mã buổi học đang mở (token KHTD 3 giờ) → về nhà không xem lại được bài đã làm.

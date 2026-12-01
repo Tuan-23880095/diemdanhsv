@@ -894,6 +894,326 @@
    "blur_grace_sec": 3
   }
  },
+ "7": {
+  "title": "Thi thực hành – nhận dạng và mô tả 10 mẫu khoáng vật, đá (trộn lẫn)",
+  "tuan": 6,
+  "ngay": "",
+  "sections": [
+   {
+    "id": "quyche",
+    "type": "info",
+    "title": "Quy định bài thi thực hành",
+    "lines": [
+     "Trên bàn có 10 mẫu đánh số hiệu 1–10: 5 khoáng vật và 5 đá được TRỘN LẪN. Em tự xác định mẫu nào là khoáng vật, mẫu nào là đá.",
+     "Bảng A: mô tả 5 mẫu khoáng vật. Bảng B: mô tả 5 mẫu đá. Cột đầu mỗi dòng ghi SỐ HIỆU MẪU (1–10) em đang mô tả; mỗi số hiệu chỉ dùng một lần.",
+     "Mỗi mẫu 1,0 điểm, chấm chi tiết đến 0,1 điểm theo từng cột. Tổng 10 điểm. Không cần chụp ảnh mẫu.",
+     "Được dùng: kính lúp, dao thép, mảnh kính, đồng xu, tấm sứ vạch, HCl loãng (khi giám thị cho phép). Không dùng tài liệu, không trao đổi.",
+     "Bài có giám sát: rời trang, chuyển tab / ứng dụng, chia đôi màn hình, sao chép / dán đều bị ghi nhận; đủ 3 lần bài bị khoá. Mất kết nối mạng quá 3 phút bài cũng bị khoá. Bài khoá chỉ mở được khi giám thị nhập mã PIN; nội dung đã lưu vẫn còn nguyên.",
+     "Bài tự lưu nháp; chỉ nộp MỘT lần. Kiểm tra kỹ số hiệu mẫu trước khi bấm Nộp."
+    ]
+   },
+   {
+    "id": "khoangvat",
+    "type": "table",
+    "title": "Bảng A – Mô tả 5 mẫu khoáng vật",
+    "columns": [
+     "Số hiệu mẫu (1–10)",
+     "Tên khoáng vật (công thức)",
+     "Hình dạng – vết chạm trổ – dạng tập hợp",
+     "Màu sắc, vết vạch",
+     "Cát khai, mặt vỡ, vết nứt",
+     "Ánh, độ cứng",
+     "Tính chất khác"
+    ],
+    "rows": [
+     "KV 1",
+     "KV 2",
+     "KV 3",
+     "KV 4",
+     "KV 5"
+    ],
+    "photos": false
+   },
+   {
+    "id": "da",
+    "type": "table",
+    "title": "Bảng B – Mô tả 5 mẫu đá",
+    "columns": [
+     "Số hiệu mẫu (1–10)",
+     "Tên đá",
+     "Thành phần khoáng vật",
+     "Màu sắc, kích thước hạt",
+     "Kiến trúc, cấu tạo",
+     "Đặc điểm đặc biệt",
+     "Nguồn gốc hình thành; ý nghĩa, giá trị sử dụng"
+    ],
+    "rows": [
+     "Đá 1",
+     "Đá 2",
+     "Đá 3",
+     "Đá 4",
+     "Đá 5"
+    ],
+    "photos": false
+   }
+  ],
+  "rubric": {
+   "criteria": [
+    {
+     "id": "k1",
+     "name": "Bảng A – dòng 1: số hiệu, tên, công thức và mô tả khoáng vật",
+     "max": 1
+    },
+    {
+     "id": "k2",
+     "name": "Bảng A – dòng 2: số hiệu, tên, công thức và mô tả khoáng vật",
+     "max": 1
+    },
+    {
+     "id": "k3",
+     "name": "Bảng A – dòng 3: số hiệu, tên, công thức và mô tả khoáng vật",
+     "max": 1
+    },
+    {
+     "id": "k4",
+     "name": "Bảng A – dòng 4: số hiệu, tên, công thức và mô tả khoáng vật",
+     "max": 1
+    },
+    {
+     "id": "k5",
+     "name": "Bảng A – dòng 5: số hiệu, tên, công thức và mô tả khoáng vật",
+     "max": 1
+    },
+    {
+     "id": "d1",
+     "name": "Bảng B – dòng 1: số hiệu, tên và mô tả đá",
+     "max": 1
+    },
+    {
+     "id": "d2",
+     "name": "Bảng B – dòng 2: số hiệu, tên và mô tả đá",
+     "max": 1
+    },
+    {
+     "id": "d3",
+     "name": "Bảng B – dòng 3: số hiệu, tên và mô tả đá",
+     "max": 1
+    },
+    {
+     "id": "d4",
+     "name": "Bảng B – dòng 4: số hiệu, tên và mô tả đá",
+     "max": 1
+    },
+    {
+     "id": "d5",
+     "name": "Bảng B – dòng 5: số hiệu, tên và mô tả đá",
+     "max": 1
+    }
+   ]
+  },
+  "answer_key": {
+   "so_hieu_mau": {
+    "1": "Granit",
+    "2": "Thạch anh",
+    "3": "Đá vôi",
+    "4": "Tourmaline",
+    "5": "Basalt",
+    "6": "Corundum",
+    "7": "Đá phiến",
+    "8": "Topaz",
+    "9": "Cát kết",
+    "10": "Granat"
+   },
+   "khoang_vat": {
+    "Thạch anh": {
+     "ten": "Thạch anh (quartz)",
+     "cong_thuc": "SiO₂",
+     "hinh_dang": "Tinh thể lăng trụ 6 mặt, đầu tháp; sọc ngang trên mặt lăng trụ; tập hợp đám tinh thể (druse) hoặc hạt",
+     "mau_vach": "Trong suốt, không màu (có thể trắng sữa, tím, ám khói); vết vạch trắng / không màu",
+     "cat_khai_vo": "Không cát khai; vết vỡ vỏ sò (mặt vỡ trơn ốc)",
+     "anh": "Ánh thủy tinh (mặt vỡ ánh mỡ)",
+     "do_cung": "7 (vạch được kính, dao thép không vạch được)",
+     "khac": "Sọc ngang trên mặt lăng trụ; tính áp điện",
+     "tu_dong_nghia": [
+      "thạch anh",
+      "quartz",
+      "quarzt",
+      "SiO2"
+     ]
+    },
+    "Topaz": {
+     "ten": "Topaz",
+     "cong_thuc": "Al₂(F,OH)₂[SiO₄]",
+     "hinh_dang": "Tinh thể lăng trụ (tiết diện thoi, lăng trụ 4 mặt), có sọc dọc trên mặt lăng trụ",
+     "mau_vach": "Trong suốt, không màu (có thể vàng nhạt, lam nhạt); vết vạch trắng / không màu",
+     "cat_khai_vo": "Cát khai hoàn toàn 1 phương theo mặt đáy (001); vết vỡ không phẳng đến vỏ sò",
+     "anh": "Ánh thủy tinh",
+     "do_cung": "8 (vạch được thạch anh)",
+     "khac": "Nặng (tỉ trọng ≈ 3,5); vạch được thạch anh — phân biệt với thạch anh bằng độ cứng và cát khai",
+     "tu_dong_nghia": [
+      "topaz",
+      "topa",
+      "topaze"
+     ]
+    },
+    "Tourmaline": {
+     "ten": "Tourmaline (turmalin, schorl)",
+     "cong_thuc": "(Na,Ca)(Mg,Fe,Al)₃Al₆[B₃Si₆O₂₇](O,OH,F)₄ — chấp nhận dạng rút gọn (Na,Ca)(Mg,Al)₆[B₃Al₃Si₆(O,OH)₃₀]",
+     "hinh_dang": "Tinh thể riêng lẻ kéo dài 1 phương, lăng trụ nhiều mặt; tiết diện tam giác cầu (3 cạnh vát góc); sọc dọc trên mặt lăng trụ; tập hợp song song hoặc tỏa tia",
+     "mau_vach": "Đen, không trong suốt; vết vạch trắng đến xám",
+     "cat_khai_vo": "Không cát khai; vết vỡ không bằng phẳng đến vỏ sò",
+     "anh": "Ánh thủy tinh",
+     "do_cung": "7–7,5",
+     "khac": "Sọc dọc + tiết diện tam giác cầu; tính áp điện, hỏa điện",
+     "tu_dong_nghia": [
+      "tourmaline",
+      "turmalin",
+      "tuamalin",
+      "schorl",
+      "sorlo"
+     ]
+    },
+    "Corundum": {
+     "ten": "Corundum (corindon, korund)",
+     "cong_thuc": "Al₂O₃",
+     "hinh_dang": "Tinh thể dạng thùng (hình trống), lăng trụ hoặc tháp đôi 6 phương; sọc chéo / sọc ngang trên mặt lăng trụ",
+     "mau_vach": "Xanh đen, xám xanh (có thể nâu, đỏ – ruby, lam – saphia); vết vạch trắng",
+     "cat_khai_vo": "Không cát khai; có tách (cát khai giả) theo nhiều hướng; vết vỡ vỏ sò đến không phẳng",
+     "anh": "Ánh thủy tinh đến ánh kim cương",
+     "do_cung": "9 (vạch được topaz và thạch anh)",
+     "khac": "Rất cứng, nặng (tỉ trọng ≈ 4,0); vật liệu mài, đá quý",
+     "tu_dong_nghia": [
+      "corundum",
+      "corindon",
+      "corindom",
+      "korund",
+      "Al2O3"
+     ]
+    },
+    "Granat": {
+     "ten": "Granat (garnet, almandin)",
+     "cong_thuc": "Fe₃Al₂[SiO₄]₃ (almandin) — chấp nhận công thức chung A₃B₂[SiO₄]₃",
+     "hinh_dang": "Tinh thể đẳng thước: 12 mặt thoi hoặc 24 mặt (tam bát diện); sọc song song với đường chéo dài của mặt thoi; dạng hạt rời trong đá",
+     "mau_vach": "Nâu đỏ, đỏ thẫm; vết vạch trắng",
+     "cat_khai_vo": "Không cát khai (thường không nhận thấy); vết vỡ không phẳng đến vỏ sò",
+     "anh": "Ánh thủy tinh (đến ánh nhựa)",
+     "do_cung": "6,5–7,5",
+     "khac": "Tinh thể đẳng thước 12 mặt đặc trưng; nặng (3,5–4,3); thường gặp trong đá biến chất",
+     "tu_dong_nghia": [
+      "granat",
+      "garnet",
+      "almandin",
+      "ngọc hồng lựu"
+     ]
+    }
+   },
+   "da": {
+    "Granit": {
+     "ten": "Granit",
+     "thanh_phan": "Thạch anh (20–40%), felspat kali (orthoclas, microclin), plagioclas axit; ít biotit, muscovit, có thể hornblend",
+     "mau_hat": "Sáng màu: xám trắng, hồng; hạt thô đến trung bình (1–5 mm), thấy rõ bằng mắt, khá đều",
+     "kien_truc": "Kiến trúc hạt toàn tinh (hạt nửa tự hình, hạt vừa–lớn), có thể porphyr; cấu tạo khối",
+     "dac_biet": "Thạch anh xám ánh mỡ, felspat trắng–hồng có mặt cát khai lấp lánh, mica đen; chỉ số màu thấp (< 15%); cứng, không sủi HCl",
+     "nguon_goc": "Magma xâm nhập (sâu) axit, SiO₂ > 65%, nguội chậm dưới sâu",
+     "y_nghia": "Đá xây dựng, ốp lát, đá dăm, đá mỹ nghệ; phong hóa cho đất cát pha, xám bạc màu, nghèo dinh dưỡng; nền móng công trình tốt",
+     "tu_dong_nghia": [
+      "granit",
+      "granite",
+      "đá hoa cương"
+     ]
+    },
+    "Basalt": {
+     "ten": "Basalt (bazan)",
+     "thanh_phan": "Plagioclas bazơ, pyroxen (augit), olivin; có thể có thủy tinh núi lửa, magnetit",
+     "mau_hat": "Sẫm màu: đen, xám đen, đen lục; hạt rất mịn, không thấy hạt bằng mắt (ẩn tinh)",
+     "kien_truc": "Kiến trúc ẩn tinh / vi tinh, có thể porphyr (ban tinh olivin, plagioclas); cấu tạo khối hoặc lỗ hổng (bọt), hạnh nhân",
+     "dac_biet": "Nặng (tỉ trọng ≈ 2,9–3,0); thường có lỗ khí; chỉ số màu cao; không sủi HCl",
+     "nguon_goc": "Magma phun trào bazơ, SiO₂ ≈ 45–52%, nguội nhanh trên mặt đất",
+     "y_nghia": "Đá dăm, đá lát, bông khoáng cách nhiệt; phong hóa tạo đất đỏ bazan màu mỡ (Tây Nguyên, Đông Nam Bộ) trồng cà phê, cao su, tiêu",
+     "tu_dong_nghia": [
+      "basalt",
+      "bazan",
+      "bazalt",
+      "basaltic"
+     ]
+    },
+    "Cát kết": {
+     "ten": "Cát kết (sa thạch)",
+     "thanh_phan": "Hạt vụn thạch anh là chủ yếu, felspat, mảnh đá, ít mica; xi măng gắn kết silic, carbonat, oxit sắt hoặc sét",
+     "mau_hat": "Vàng, xám, nâu đỏ, trắng; hạt cỡ cát 0,0625–2 mm, thấy được hạt, sờ ráp",
+     "kien_truc": "Kiến trúc vụn cát (psamit), hạt tròn cạnh đến bán góc cạnh; cấu tạo phân lớp (có thể lớp xiên)",
+     "dac_biet": "Mặt đá ráp như giấy nhám, cạo có thể rơi hạt cát; xi măng carbonat thì sủi nhẹ HCl",
+     "nguon_goc": "Đá trầm tích vụn cơ học: phong hóa – vận chuyển – lắng đọng – gắn kết (thành đá) hạt cát",
+     "y_nghia": "Vật liệu xây dựng, đá mài, nguyên liệu thủy tinh (cát kết thạch anh); tầng chứa nước, dầu khí; phong hóa cho đất cát nhẹ",
+     "tu_dong_nghia": [
+      "cát kết",
+      "cat ket",
+      "sa thạch",
+      "sandstone",
+      "cát sạn kết"
+     ]
+    },
+    "Đá vôi": {
+     "ten": "Đá vôi",
+     "thanh_phan": "Canxit (CaCO₃) chủ yếu > 90%; có thể dolomit, sét, thạch anh, vụn vỏ sinh vật, hóa thạch",
+     "mau_hat": "Xám, xám trắng, xám đen; hạt rất mịn (ẩn tinh, vi hạt)",
+     "kien_truc": "Kiến trúc hạt mịn / vi hạt, kiến trúc sinh vật (vụn vỏ, trứng cá); cấu tạo khối hoặc phân lớp",
+     "dac_biet": "Sủi bọt mạnh với HCl loãng nguội; mềm (≈ 3), dao thép rạch được; có thể chứa hóa thạch",
+     "nguon_goc": "Đá trầm tích hóa học – sinh hóa, thành tạo ở biển nông ấm",
+     "y_nghia": "Nguyên liệu xi măng, vôi, đá xây dựng, ốp lát; bột đá vôi cải tạo đất chua; địa hình karst (hang động, du lịch), tầng chứa nước",
+     "tu_dong_nghia": [
+      "đá vôi",
+      "da voi",
+      "limestone",
+      "đá vôi sinh vật"
+     ]
+    },
+    "Đá phiến": {
+     "ten": "Đá phiến (phiến kết tinh, phiến mica)",
+     "thanh_phan": "Mica (muscovit, sericit, biotit), thạch anh, chlorit; có thể có granat, felspat",
+     "mau_hat": "Xám, xám lục, xám đen, ánh lụa lấp lánh; hạt mịn đến trung bình (vảy mica thấy được)",
+     "kien_truc": "Kiến trúc biến tinh (vảy biến tinh, hạt vảy biến tinh); cấu tạo phân phiến (phiến) – khoáng vật dạng tấm xếp song song",
+     "dac_biet": "Tách được thành tấm mỏng theo mặt phiến; mặt phiến ánh lụa / lấp lánh mica; không sủi HCl",
+     "nguon_goc": "Đá biến chất khu vực (nhiệt độ, áp suất định hướng) từ đá sét, đá phiến sét",
+     "y_nghia": "Tấm lợp, tấm lát, ốp trang trí; trong địa chất công trình dễ trượt lở, thấm nước theo mặt phiến",
+     "tu_dong_nghia": [
+      "đá phiến",
+      "da phien",
+      "phiến",
+      "schist",
+      "phiến mica",
+      "phiến kết tinh",
+      "đá phiến sét"
+     ]
+    }
+   }
+  },
+  "reference": "BẢNG ĐỐI CHIẾU KHOÁNG VẬT của học phần (dùng chung cho mọi buổi khoáng vật; mẫu phát ở phòng thực tập lấy trong bảng này). Vật thử độ cứng: móng tay khoảng 2,5; đồng xu khoảng 3,5; dao thép, mảnh kính khoảng 5,5. Màu có thể đổi theo tạp chất và mức phong hóa; vết vạch ổn định hơn màu. — NGUYÊN TỐ TỰ SINH. Graphit C: đen chì, vạch đen xám, ánh kim loại đến mỡ, độ cứng 1, cát khai hoàn toàn 1 phương, vảy mềm trơn, bẩn tay, dẫn điện; ruột bút chì, vật liệu chịu lửa. Vàng Au: vàng kim, vạch vàng, ánh kim, độ cứng 2,5–3, không cát khai, dẻo, rất nặng; kim loại quý. — SULFUR VÀ TƯƠNG TỰ. Pyrit FeS₂: vàng đồng thau nhạt, vạch đen hơi lục, ánh kim, độ cứng 6–6,5, không cát khai, tinh thể lập phương có vết khía; phong hóa sinh axit sulfuric (liên quan đất phèn); nguyên liệu axit sulfuric. Chalcopyrit CuFeS₂: vàng đồng thau đậm, mặt thường xỉn sặc sỡ, vạch đen lục, ánh kim, độ cứng 3,5–4, không cát khai rõ; quặng đồng. Arsenopyrit FeAsS: trắng bạc đến xám thép, vạch đen xám, ánh kim, độ cứng 5,5–6, tinh thể trụ thoi, đập có mùi tỏi; quặng asen. Pyrotin Fe₁₋ₓS: vàng đồng thau ánh nâu đỏ, vạch xám đen, ánh kim, độ cứng 3,5–4,5, có từ tính yếu. Galenit PbS: xám chì, vạch xám chì đến đen, ánh kim mạnh, độ cứng 2,5–3, cát khai hoàn toàn 3 phương lập phương, rất nặng; quặng chì. Antimonit Sb₂S₃: xám chì, vạch xám chì, ánh kim, độ cứng 2, tinh thể que kim tỏa tia có vạch dọc, cát khai hoàn toàn 1 phương; quặng antimon. Molipdenit MoS₂: xám chì ánh lam, vạch xám lục, ánh kim, độ cứng 1–1,5, vảy mềm bẩn tay (khác graphit ở vết vạch ánh lục và nặng hơn); quặng molipden. Sphalerit ZnS: nâu, vàng nâu, đen, vạch nâu nhạt đến trắng vàng, ánh kim cương đến nhựa, độ cứng 3,5–4, cát khai hoàn toàn nhiều phương; quặng kẽm. Bornit Cu₅FeS₄: đỏ đồng trên mặt vỡ mới, mặt cũ xỉn tím xanh sặc sỡ, vạch xám đen, ánh kim, độ cứng 3; quặng đồng. — OXIT VÀ HYDROXIT. Magnetit Fe₃O₄: đen, vạch đen, ánh kim, độ cứng 5,5–6,5, không cát khai, có từ tính mạnh; quặng sắt. Hematit Fe₂O₃: đỏ nâu, xám thép, đen, vạch đỏ nâu (đỏ anh đào), ánh kim đến ánh đất, độ cứng 5–6,5, không cát khai; quặng sắt, tạo màu đỏ cho đất. Goethit FeO(OH): nâu đến nâu đen, vạch nâu vàng, ánh bán kim đến ánh đất, độ cứng 5–5,5; thành phần chính của limonit, tạo màu vàng nâu cho đất. Pyrolusit MnO₂: đen, vạch đen, ánh bán kim đến ánh đất, độ cứng 2–6 (dạng bột mềm, bẩn tay), dạng cành cây hoặc kết hạch; quặng mangan. Manganit MnO(OH): đen đến xám thép, vạch nâu đen, ánh bán kim, độ cứng 4, lăng trụ có khía dọc; quặng mangan. Psilomelan (Ba,Mn) oxit mangan ngậm nước: đen, vạch nâu đen, dạng thận, chùm nho, độ cứng 5–6; quặng mangan. Corindon Al₂O₃: xám, nâu, xanh, đỏ (ruby, saphia), ánh thủy tinh, độ cứng 9, lăng trụ hoặc tháp đôi sáu phương, không cát khai; vật liệu mài, đá quý. Diaspor AlO(OH): trắng, xám, ánh thủy tinh đến ngọc trai, độ cứng 6,5–7, cát khai hoàn toàn 1 phương; thành phần bauxit. Boehmit AlO(OH): trắng, độ cứng 3–3,5, thường ẩn tinh trong bauxit. Gibbsit (gipxit) Al(OH)₃: trắng, xám, ánh ngọc trai đến thủy tinh, độ cứng 2,5–3,5, cát khai hoàn toàn 1 phương; quặng nhôm chính của bauxit nhiệt đới. Thạch anh SiO₂: không màu, trắng, xám, tím, ánh thủy tinh, độ cứng 7, không cát khai, vết vỡ vỏ sò, vạch được kính; thành phần chính của cát và đất cát. Opal SiO₂·nH₂O: không màu, trắng, nhiều màu, ánh thủy tinh đến nhựa, vô định hình, độ cứng 5,5–6,5, vết vỡ vỏ sò. Chalcedon SiO₂ ẩn tinh: trắng, xám, nhiều màu, dạng thận, chùm nho, dải đồng tâm (agat), ánh sáp, độ cứng 6,5–7, vết vỡ vỏ sò. Quặng limonit: hỗn hợp hydroxit sắt (chủ yếu goethit), vàng nâu đến nâu đen, vạch nâu vàng, dạng đất, xốp, kết hạch; có trong laterit, tạo màu vàng nâu cho đất; quặng sắt nghèo. Quặng bauxit: hỗn hợp gibbsit, boehmit, diaspor cùng oxit sắt và kaolinit, dạng hạt đậu (pizolit) hoặc đất, đỏ nâu, trắng, xám; quặng nhôm, sản phẩm phong hóa laterit nhiệt đới. — SILICAT VÀ ALUMOSILICAT. Olivin (Mg,Fe)₂SiO₄: xanh lục, vàng lục, ánh thủy tinh, độ cứng 6,5–7, không cát khai rõ, dạng hạt; trong đá mafic và siêu mafic, phong hóa nhanh giải phóng Mg, Fe. Pyroxen (augit): đen lục, lục sẫm, ánh thủy tinh, độ cứng 5,5–6, 2 phương cát khai gần vuông góc (khoảng 87°), lăng trụ ngắn; trong đá mafic. Amfibol (hornblend): đen, lục đen, ánh thủy tinh, độ cứng 5,5–6, 2 phương cát khai giao nhau khoảng 124° và 56°, lăng trụ dài; trong đá trung tính, biến chất. Mica – muscovit: không màu, trắng bạc, vàng nhạt, ánh thủy tinh đến ngọc trai, độ cứng 2–2,5, cát khai hoàn toàn 1 phương, tách lá mỏng đàn hồi; góp phần hình thành khoáng vật sét. Mica – biotit: nâu sẫm, nâu đen, đen, độ cứng 2,5–3, cát khai hoàn toàn 1 phương, lá mỏng; phong hóa giải phóng K, Fe, Mg. Felspat – felspat kali (orthoclas, microclin): trắng, hồng, đỏ nhạt, ánh thủy tinh, độ cứng 6, 2 phương cát khai gần vuông góc, không có vạch song song; cung cấp kali khi phong hóa, tạo sét. Felspat – plagioclas: trắng, xám, độ cứng 6–6,5, 2 phương cát khai gần vuông góc, có vạch song song (song tinh) trên mặt cát khai; cung cấp Ca, Na khi phong hóa. Turmalin: đen (schorl), nâu, lục, hồng, ánh thủy tinh, độ cứng 7–7,5, không cát khai, lăng trụ có khía dọc, mặt cắt tam giác cầu; trong pegmatit, granit. Kaolinit: trắng, trắng ngà, xám nhạt, ánh đất, mờ, độ cứng 2–2,5, dạng đất mịn, dẻo khi ướt; khoáng vật sét, ảnh hưởng tính chất cơ lý và giữ nước của đất; nguyên liệu gốm sứ. Talc: trắng, xanh nhạt, xám lục, ánh ngọc trai đến mỡ, độ cứng 1, cát khai hoàn toàn 1 phương, trơn như xà phòng; khoáng sản công nghiệp. Serpentin: lục, lục vàng, lục đen, ánh mỡ đến sáp, độ cứng 2,5–4, sờ trơn, dạng khối hoặc sợi (chrysotil, amiăng); sản phẩm biến đổi olivin, pyroxen. Granat: đỏ, đỏ nâu, nâu, ánh thủy tinh đến nhựa, độ cứng 6,5–7,5, không cát khai, tinh thể 12 mặt thoi hoặc 24 mặt; trong đá biến chất; vật liệu mài, đá quý. — CARBONAT. Canxit CaCO₃: không màu, trắng, ánh thủy tinh, độ cứng 3, cát khai hoàn toàn 3 phương dạng thoi, sủi bọt mạnh với HCl loãng nguội; thành phần đá vôi, cải tạo đất chua. Aragonit CaCO₃: trắng, ánh thủy tinh, độ cứng 3,5–4, lăng trụ kim, tỏa tia, không có cát khai thoi rõ, sủi bọt HCl. Dolomit CaMg(CO₃)₂: trắng, xám, hồng nhạt, độ cứng 3,5–4, cát khai thoi, phản ứng yếu với HCl loãng nguội ở dạng khối (rõ hơn khi tán bột); cung cấp Ca, Mg. Magnezit MgCO₃: trắng, xám, độ cứng 3,5–4,5, dạng khối hạt mịn như sứ, chỉ sủi bọt với HCl nóng; vật liệu chịu lửa. Siderit FeCO₃: vàng nâu đến nâu, độ cứng 3,5–4, cát khai thoi, khá nặng, sủi bọt với HCl nóng; quặng sắt. Rodocrozit MnCO₃: hồng đến đỏ hồng, độ cứng 3,5–4, cát khai thoi, sủi bọt với HCl nóng; quặng mangan, đá trang trí. Malachit Cu₂CO₃(OH)₂: lục, vạch lục nhạt, dạng thận, dải đồng tâm, độ cứng 3,5–4, sủi bọt HCl; quặng đồng, đá trang trí. Azurit Cu₃(CO₃)₂(OH)₂: lam đậm, vạch lam nhạt, độ cứng 3,5–4, sủi bọt HCl; quặng đồng. — SULFAT. Barit BaSO₄: trắng, xám, hồng nhạt, ánh thủy tinh, độ cứng 3–3,5, cát khai 3 phương, nặng bất thường; dung dịch khoan, chất độn. Thạch cao CaSO₄·2H₂O: trắng, không màu, xám nhạt, ánh thủy tinh đến ngọc trai, độ cứng 2, cát khai hoàn toàn 1 phương, bị móng tay vạch; vật liệu xây dựng, cải tạo đất mặn kiềm. — WOLFRAMAT. Wolframit (Fe,Mn)WO₄: nâu đen đến đen, vạch nâu đen, ánh bán kim, độ cứng 4–4,5, cát khai hoàn toàn 1 phương, rất nặng; quặng vonfram. — HALOGENUA. Halit NaCl: không màu, trắng, ánh thủy tinh, độ cứng 2,5, cát khai 3 phương lập phương, tan trong nước, vị mặn (không nếm); liên quan đất mặn. Sylvin KCl: không màu, trắng, hồng, độ cứng 2, cát khai lập phương, tan trong nước, vị đắng (không nếm); phân kali. Fluorit CaF₂: tím, lục, vàng, không màu, ánh thủy tinh, độ cứng 4, cát khai hoàn toàn 4 phương (bát diện), thường phát quang; trợ dung luyện kim, sản xuất HF.",
+  "answer_hints": "Đáp án cố định theo số hiệu mẫu ('dap_an.so_hieu_mau'). Giảng viên đổi cách đánh số hiệu mẫu thật thì sửa 'so_hieu_mau' trong api/lib/dkv_phieu.json (phiếu 7) trước buổi thi.",
+  "mon": {
+   "ma": "Đ&KV",
+   "ten": "Thực tập Đá và Khoáng vật",
+   "hoc_phan": "Đá và khoáng vật (LEC10001)",
+   "rubric": "rubric của phiếu",
+   "url": "https://diemdanhsv.com/dkv/online.html",
+   "nhan_cham": "phần mềm chấm tự động, giảng viên chưa chốt điểm"
+  },
+  "cham": {
+   "vai_tro": "Bạn là trợ giảng môn Đá và khoáng vật (LEC10001, Khoa Địa chất, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM), chấm phiếu mô tả mẫu khoáng vật và đá trong buổi thực tập của sinh viên.",
+   "quy_tac_bang": "Bài THI THỰC HÀNH: 10 mẫu thật đánh số hiệu 1–10, khoáng vật và đá TRỘN LẪN. Sinh viên tự phân loại: Bảng 'khoangvat' (hàng KV 1…KV 5 ↔ tiêu chí k1…k5) và Bảng 'da' (hàng Đá 1…Đá 5 ↔ d1…d5). Cột đầu mỗi hàng = số hiệu mẫu SV đang mô tả. ĐÁP ÁN CỐ ĐỊNH: 'dap_an.so_hieu_mau' cho biết mẫu thật mang số hiệu đó; đặc điểm chuẩn ở 'dap_an.khoang_vat' và 'dap_an.da'. MỖI HÀNG 1,0 ĐIỂM, ĐIỂM LÀ BỘI SỐ CỦA 0,1. QUY TẮC CHUNG: (i) số hiệu trống / không thuộc 1–10 → hàng 0 điểm; (ii) số hiệu đã dùng ở hàng trước (trong cả hai bảng) → hàng sau 0 điểm; (iii) số hiệu là mẫu ĐÁ nhưng ghi ở bảng khoáng vật (hoặc ngược lại) → điểm tên = 0, các ô mô tả so với mẫu thật, cả hàng tối đa 0,3; (iv) tên sai → mất điểm tên (và công thức), các ô mô tả vẫn chấm theo đặc điểm THẬT của mẫu mang số hiệu đó, không trừ dây chuyền; (v) ý đúng ghi nhầm cột (kể cả cột 'Tính chất khác' / 'Đặc điểm đặc biệt') vẫn được tính cho mục tương ứng, mỗi ý chỉ tính một lần; (vi) ô trống, ghi chung chung không gắn mẫu, hoặc mâu thuẫn với mẫu thật → 0 cho mục đó; (vii) chấp nhận từ đồng nghĩa trong 'tu_dong_nghia', lỗi chính tả nhẹ, chữ không dấu. KHOÁNG VẬT (k1–k5, tổng 1,0): A1 tên đúng 0,2; A2 công thức đúng 0,1 (thiếu chỉ số / ngoặc nhỏ vẫn đạt; sai nguyên tố 0); A3 hình dạng – vết chạm trổ – tập hợp 0,2 (dạng tinh thể đúng 0,1 + vết chạm trổ/sọc hoặc tiết diện đặc trưng đúng 0,1); A4 màu sắc, độ trong suốt, vết vạch 0,1; A5 cát khai 0,1 + A6 vết vỡ 0,1; A7 ánh 0,1; A8 độ cứng 0,1 (lệch ≤ 0,5 bậc Mohs vẫn đạt). ĐÁ (d1–d5, tổng 1,0): B1 tên đá đúng 0,2; B2 thành phần khoáng vật 0,2 (≥ 2 khoáng vật chính đúng, không ghi khoáng vật mâu thuẫn = 0,2; 1 khoáng vật chính đúng = 0,1); B3 màu sắc + kích thước hạt 0,1 (cả hai ý đúng mới được 0,1); B4 kiến trúc 0,1 + B5 cấu tạo 0,1; B6 đặc điểm đặc biệt (dấu hiệu nhận dạng: sủi HCl, lỗ khí, tách phiến, sờ ráp, thạch anh ánh mỡ…) 0,1; B7 nguồn gốc (nhóm đá + điều kiện thành tạo) 0,1; B8 ý nghĩa / giá trị sử dụng 0,1. Trong 'comment' của mỗi tiêu chí liệt kê điểm từng mục, ví dụ 'Mẫu 6 (Corundum): A1 0,2 · A2 0,1 · A3 0,1 · A4 0,1 · A5 0 · A6 0,1 · A7 0,1 · A8 0,1 = 0,8'. Trong 'doi_chieu' mỗi hàng một dòng: 'muc' = 'KV k – mẫu số n' hoặc 'Đá k – mẫu số n', 'bai_lam' tóm tắt, 'dap_an' = tên thật của mẫu + đặc điểm chuẩn tóm tắt.",
+   "quy_tac_sua": "Mỗi mục chỉ ra hàng (KV k / Đá k, mẫu số n) và mục rubric (A1…A8, B1…B8) bị mất điểm; gợi ý ý còn thiếu, không chép nguyên đáp án."
+  },
+  "diem_buoc": 0.1,
+  "max_attempts": 1,
+  "score_policy": "LAST",
+  "giam_sat": {
+   "max": 3,
+   "blur_grace_sec": 3,
+   "mat_ket_noi_giay": 180,
+   "khong_anh": true
+  },
+  "status": "HIDDEN"
+ },
  "11": {
   "title": "Ôn tập 1 – Khoáng vật (1/2): nhận biết theo mô tả",
   "tuan": 1,
