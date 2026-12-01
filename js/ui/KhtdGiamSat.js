@@ -8,11 +8,14 @@
  * Mất kết nối (schema.giam_sat.mat_ket_noi_giay, vd 180 ở thi thực hành Đ&KV phiếu 7): gửi nhịp 'hb' mỗi 15 giây, đo
  * thời gian kể từ lần cuối máy chủ trả lời; quá ngưỡng → màn khoá ngay tại máy (không chờ máy chủ), báo 'netlock' khi
  * có mạng lại; máy chủ cũng tự khoá khi hai nhịp cách nhau quá ngưỡng. Mở bằng PIN giám thị như khoá vi phạm.
+ * Giờ thi (schema.giam_sat.thoi_gian_phut, mục 39c): máy chủ gửi kèm 'thi' {phase chua|cho|lam|het, now, startAt, endAt}
+ * ở mọi phản hồi; trang hiện màn chờ đếm ngược (chưa bắt đầu / còn 5 phút chờ), đồng hồ còn lại trên thanh giám sát,
+ * hết giờ gọi hooks.onTimeUp() (tự nộp). Phản hồi 'submitted' (giảng viên đã thu bài) → hooks.onCollected().
  * send(type, detail) / unlock(pin) → Promise<{violations, limit, max, locked}> do KhtdController cung cấp
  * (gọi khtdLogEvent / khtdGsUnlock). Trạng thái máy chủ trả về là chuẩn; trình duyệt chỉ hiển thị. */
 class KhtdGiamSat {
-  constructor(send, unlock) {
-    this.send = send; this.unlock = unlock; this.on = false; this.cfg = null; this.limit = 3; this.locked = false;
+  constructor(send, unlock, hooks) {
+    this.send = send; this.unlock = unlock; this.hooks = hooks || {}; this.thi = null; this.skew = 0; this.thiTimer = null; this.timeUpDone = false; this.on = false; this.cfg = null; this.limit = 3; this.locked = false;
     this.violations = 0; this.lastAt = {}; this.pause = 0; this.blurTimer = null; this.hiddenAt = 0;
     this.base = {}; this.smallSince = 0; this.splitReported = false;
     this.netLockSec = 0; this.lastOk = Date.now(); this.netLocked = false; this.netTimer = null; this.hbTimer = null; this.rtt = null;
@@ -27,9 +30,10 @@ class KhtdGiamSat {
     };
   }
 
-  start(cfg) {
+  start(cfg, thi) {
     if (this.on) return;
     this.cfg = cfg; this.on = true; this._apply(cfg);
+    if (thi) { this._thiSet(thi); this.thiTimer = setInterval(() => this._thiTick(), 1000); this._thiTick(); }
     this.base[this._orient()] = innerWidth * innerHeight;
     document.addEventListener('visibilitychange', this.h.vis);
     window.addEventListener('blur', this.h.blur); window.addEventListener('focus', this.h.focus);
@@ -45,6 +49,55 @@ class KhtdGiamSat {
     }
     this._banner();
     this._send('start', 'Mở phiếu có giám sát');
+  }
+
+  /* ---------- giờ thi ---------- */
+  _thiSet(t) {
+    if (!t || !t.phase) return;
+    this.thi = t; this.skew = Number(t.now || 0) * 1000 - Date.now();   // đồng hồ máy chủ là chuẩn
+  }
+
+  _thiNow() { return (Date.now() + this.skew) / 1000; }
+
+  /* Pha hiện tại tính tại máy (giữa hai lần máy chủ trả lời) + số giây tới mốc kế tiếp. */
+  _thiPhase() {
+    const t = this.thi; if (!t) return null;
+    if (t.phase === 'chua' || !t.startAt) return { phase: 'chua', left: null };
+    const n = this._thiNow();
+    if (n < t.startAt) return { phase: 'cho', left: Math.ceil(t.startAt - n) };
+    if (n < t.endAt) return { phase: 'lam', left: Math.ceil(t.endAt - n) };
+    return { phase: 'het', left: 0 };
+  }
+
+  _thiTick() {
+    if (!this.on || !this.thi) return;
+    const p = this._thiPhase();
+    // Trước giờ làm: hỏi máy chủ thường hơn để thấy ngay khi giám thị bấm bắt đầu / cộng giờ.
+    const every = p.phase === 'chua' ? 5 : p.phase === 'cho' ? 10 : (this.netLockSec ? 0 : 20);
+    if (every && (!this._thiPollAt || Date.now() - this._thiPollAt > every * 1000)) { this._thiPollAt = Date.now(); this._send('hb', ''); }
+    this._waitUi(p);
+    if (p.phase === 'het' && !this.timeUpDone) {
+      this.timeUpDone = true;
+      this._warn('Hết giờ làm bài — bài đang được nộp tự động');
+      if (this.hooks.onTimeUp) Promise.resolve(this.hooks.onTimeUp()).catch(() => {});
+      setTimeout(() => { if (this.on) this.timeUpDone = false; }, 30000);   // chưa nộp được (mạng) → thử lại sau 30 giây
+    }
+    this._banner();
+  }
+
+  /* Màn chờ: che phiếu tới giờ làm bài. */
+  _waitUi(p) {
+    let o = document.getElementById('gs-wait');
+    if (p.phase !== 'chua' && p.phase !== 'cho') { if (o) o.remove(); return; }
+    if (!o) {
+      o = document.createElement('div'); o.id = 'gs-wait';
+      o.style.cssText = 'position:fixed;inset:0;z-index:65;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(11,79,158,.96);color:#fff;font:16px/1.5 system-ui,sans-serif;text-align:center';
+      document.body.appendChild(o);
+    }
+    const mm = (x) => Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0');
+    o.innerHTML = p.phase === 'chua'
+      ? '<div style="max-width:440px"><div style="font-size:44px">⏳</div><h2 style="margin:6px 0;font-size:22px">Chờ giám thị bắt đầu giờ thi</h2><p style="margin:0">Giữ nguyên trang này. Không chuyển tab, không tắt màn hình — mọi rời trang đều bị ghi nhận.</p></div>'
+      : `<div style="max-width:440px"><div style="font-size:15px;text-transform:uppercase;letter-spacing:.08em;opacity:.85">Thời gian chờ — đọc quy định, kiểm tra mẫu trên bàn</div><div style="font:800 min(22vw,120px)/1.1 ui-monospace,monospace;margin:10px 0">${mm(p.left)}</div><p style="margin:0">Hết thời gian chờ, bảng mô tả sẽ mở và bắt đầu tính ${this.thi.phut + (this.thi.them || 0)} phút làm bài.</p></div>`;
   }
 
   /* ---------- kết nối ---------- */
@@ -63,7 +116,8 @@ class KhtdGiamSat {
   stop(reason) {
     if (!this.on) return;
     if (reason) this._send('stop', reason);
-    this.on = false; clearTimeout(this.blurTimer); clearInterval(this.hbTimer); clearInterval(this.netTimer);
+    this.on = false; clearTimeout(this.blurTimer); clearInterval(this.hbTimer); clearInterval(this.netTimer); clearInterval(this.thiTimer);
+    const w = document.getElementById('gs-wait'); if (w) w.remove();
     document.removeEventListener('visibilitychange', this.h.vis);
     window.removeEventListener('blur', this.h.blur); window.removeEventListener('focus', this.h.focus);
     window.removeEventListener('resize', this.h.resize);
@@ -159,6 +213,8 @@ class KhtdGiamSat {
   /* Áp trạng thái máy chủ trả về. */
   _apply(d) {
     if (!this.on || !d || typeof d.violations !== 'number') return;   // đã tắt (rời phiếu / nộp) thì bỏ phản hồi về muộn
+    if (d.thi) this._thiSet(d.thi);
+    if (d.submitted) { const h = this.hooks.onCollected; this.stop(''); if (h) h(); return; }   // giảng viên đã thu bài
     this.violations = d.violations; this.limit = Number(d.limit || d.max || 3); this.locked = !!d.locked; this.netLocked = !!d.netLocked;
     if (this.locked) { const o = document.getElementById('gs-lock'); if (o && o.dataset.net !== String(this.netLocked)) o.remove(); }
     this._banner(); this._lockUi();
@@ -213,6 +269,11 @@ class KhtdGiamSat {
       if (gap > 35 && !this.locked) b.style.background = '#b45309';
     }
     const photo = this.cfg && this.cfg.noPhoto ? '' : ' · chụp ảnh mẫu không tính';
+    const p = this._thiPhase();
+    if (p && p.phase === 'lam') {
+      net = ` · ⏱ còn ${Math.floor(p.left / 60)}:${String(p.left % 60).padStart(2, '0')}` + net;
+      if (p.left <= 300 && !this.locked) b.style.background = '#b45309';
+    } else if (p && p.phase === 'het') net = ' · ⏱ hết giờ' + net;
     b.textContent = `👁 Bài có giám sát · vi phạm ${v}/${lim}` + (this.locked ? (this.netLocked ? ' — bài đang khoá (mất kết nối)' : ' — bài đang khoá') : ` · đủ ${lim} lần bài sẽ bị khoá${photo}`) + net;
     this._lockCount();
   }

@@ -137,8 +137,12 @@ class KhtdController {
     this._gsStop('');
     const wsId = d.worksheet.id; this.gsWs = wsId;
     this.gs = new KhtdGiamSat((type, detail) => this.api.khtdLogEvent(this.token, wsId, type, detail),
-      (pin) => this.api.khtdGsUnlock(this.token, wsId, pin).then((st) => { if (!st.locked) this.view.msg('Đã mở khoá. Làm tiếp bài — vi phạm tiếp theo bài sẽ khoá lại.', 'ok'); return st; }));
-    this.gs.start(d.giamSat);
+      (pin) => this.api.khtdGsUnlock(this.token, wsId, pin).then((st) => { if (!st.locked) this.view.msg('Đã mở khoá. Làm tiếp bài — vi phạm tiếp theo bài sẽ khoá lại.', 'ok'); return st; }),
+      { // giờ thi (mục 39c): hết giờ tự nộp; giảng viên thu bài thì tải lại để thấy trạng thái đã nộp
+        onTimeUp: () => this.submit(true),
+        onCollected: () => { this.view.msg('Giám thị đã thu bài của em.', 'ok'); this.openWorksheet(wsId); },
+      });
+    this.gs.start(d.giamSat, d.thi || null);
     // Tạo bản nháp ngay khi mở để sinh viên hiện trong danh sách Duyệt phiếu (kèm số vi phạm) kể cả khi chưa gõ gì.
     if (!d.submission && !d.giamSat.locked) this.saveDraft(false);
   }
@@ -269,6 +273,7 @@ class KhtdController {
       const gb = e.target.closest('[data-gs-board]'); if (gb) return this.startGsBoard(gb.dataset.gsBoard);
     });
     document.addEventListener('click', (e) => {
+      const th = e.target.closest('#gs-board [data-thi-op]'); if (th) return this.thiOp(th);
       if (e.target.closest('#gs-board-close')) this.stopGsBoard();
       if (e.target.closest('#btn-code-big')) this.view.showCodeBig(true);
       if (e.target.closest('#code-big-close')) this.view.showCodeBig(false);
@@ -367,9 +372,11 @@ class KhtdController {
   async startGsBoard(wsId) {
     this.stopGsBoard(true);
     this.gsBoardWs = wsId;
+    clearInterval(this._cdTimer); this._cdTimer = setInterval(() => this.view.tickCountdowns(), 1000);
     const tick = async () => {
       if (this.gsBoardWs !== wsId) return;
-      try { this.view.renderGsBoard(await this.api.khtdGsBoard(this.token, wsId)); }
+      clearTimeout(this._gsBoardTimer);
+      try { this.view.renderGsBoard(await this.api.khtdGsBoard(this.token, wsId)); this.view.tickCountdowns(); }
       catch (err) { this.view.renderGsBoard({ error: err.message }); }
       if (this.gsBoardWs === wsId) this._gsBoardTimer = setTimeout(tick, 10000);
     };
@@ -377,8 +384,45 @@ class KhtdController {
   }
 
   stopGsBoard(keep) {
-    clearTimeout(this._gsBoardTimer); this.gsBoardWs = null;
+    clearTimeout(this._gsBoardTimer); clearInterval(this._cdTimer); this.gsBoardWs = null;
     if (!keep) this.view.renderGsBoard(null);
+  }
+
+  /* Điều khiển giờ thi từ bảng giám sát (api khtdThi, mục 39c). Bài vừa thu được chấm lần lượt bằng khtdRegrade. */
+  async thiOp(btn) {
+    const wsId = this.gsBoardWs; if (!wsId) return;
+    const op = btn.dataset.thiOp; const mssv = btn.dataset.mssv || ''; const phut = Number(btn.dataset.phut || 0);
+    const msg = (t, err) => { const el = document.getElementById('gs-thi-msg'); if (el) { el.textContent = t; el.className = 'mt-1 text-sm ' + (err ? 'text-red-700' : 'text-green-800'); } };
+    const ask = {
+      start: () => { const p = Number(document.getElementById('thi-phut').value); const c = Number(document.getElementById('thi-cho').value);
+        return confirm(`Bắt đầu thi: chờ ${c} phút rồi tính ${p} phút làm bài?\nPhiếu sẽ được mở cho sinh viên.`) ? { phut: p, cho: c } : null; },
+      extend: () => confirm(`Cộng ${phut} phút cho cả lớp?`) ? { phut } : null,
+      extend_sv: () => confirm(`Cộng ${phut} phút riêng cho ${mssv}?`) ? { phut, mssv } : null,
+      collect_all: () => confirm('Thu bài chung: kết thúc giờ thi và nộp toàn bộ bài đang làm (kể cả bài đang khoá)?') ? {} : null,
+      collect_sv: () => confirm(`Thu bài của ${mssv} ngay bây giờ? Sinh viên không sửa được nữa.`) ? { mssv } : null,
+      unlock_sv: () => ({ mssv }),
+      reset: () => confirm('Đặt lại giờ thi về "chưa bắt đầu"? Sinh viên quay lại màn chờ.') ? {} : null,
+    }[op];
+    const p = ask ? ask() : null; if (!p) return;
+    btn.disabled = true;
+    try {
+      const r = await this.api.khtdThi(this.token, wsId, op, p);
+      msg({ start: 'Đã bắt đầu giờ thi.', extend: `Đã cộng ${phut} phút cho cả lớp.`, extend_sv: `Đã cộng ${phut} phút cho ${mssv}.`,
+        collect_all: `Đã thu ${r.collected.length} bài.`, collect_sv: `Đã thu bài của ${mssv}.`, unlock_sv: `Đã mở khoá cho ${mssv}.`, reset: 'Đã đặt lại giờ thi.' }[op]);
+      this.startGsBoard(wsId);
+      if (r.collected && r.collected.length) this.gradeCollected(r.collected, msg);
+    } catch (err) { msg(err.message, true); btn.disabled = false; }
+  }
+
+  /* Chấm lần lượt các bài vừa thu (mỗi bài 10–30 giây); lỗi một bài không dừng cả lượt. */
+  async gradeCollected(ids, msg) {
+    let ok = 0; const fail = [];
+    for (let i = 0; i < ids.length; i++) {
+      msg(`Đang chấm bài vừa thu ${i + 1}/${ids.length}… (giữ trang này mở)`);
+      try { await this.api.khtdRegrade(this.token, ids[i]); ok++; } catch (e) { fail.push(e.message); }
+    }
+    msg(`Đã chấm ${ok}/${ids.length} bài vừa thu.` + (fail.length ? ` ${fail.length} bài chưa chấm được — mở bài, bấm “Chấm lại”.` : ''), fail.length > 0);
+    if (this.classId) this.loadClass();
   }
 
   async openCode() {

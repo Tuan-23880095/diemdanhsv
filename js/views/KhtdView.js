@@ -494,6 +494,40 @@ class KhtdView {
     if (!this._escBound) { this._escBound = true; document.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.showCodeBig(false); }); }
   }
 
+  /* Khối điều khiển giờ thi trên bảng giám sát (phiếu có giam_sat.thoi_gian_phut). Đếm ngược bằng [data-cd]. */
+  thiPanelHtml(d) {
+    const t = d.thi; if (!t) return '';
+    const keep = (id, v) => { const el = document.getElementById(id); return el && el.value ? el.value : v; };   // không xoá số GV đang gõ khi bảng tự làm mới
+    this._thiSkew = Number(t.now || 0) * 1000 - Date.now();
+    const hm = (x) => { const z = new Date(x * 1000); return String(z.getHours()).padStart(2, '0') + ':' + String(z.getMinutes()).padStart(2, '0'); };
+    const btn = (op, label, cls, extra) => `<button data-thi-op="${op}" ${extra || ''} class="rounded-lg px-3 py-1.5 text-sm font-semibold ${cls}">${label}</button>`;
+    const plus = btn('extend', '+5 phút cả lớp', 'border border-blue-700 text-blue-800 hover:bg-blue-50', 'data-phut="5"') + btn('extend', '+10 phút', 'border border-blue-700 text-blue-800 hover:bg-blue-50', 'data-phut="10"');
+    const nDraft = (d.rows || []).filter((r) => r.status === 'DOING').length;
+    const collect = btn('collect_all', `📥 Thu bài chung${nDraft ? ' (' + nDraft + ' bài đang làm)' : ''}`, 'bg-slate-800 text-white hover:bg-slate-900');
+    let body;
+    if (t.phase === 'chua') {
+      body = `<span class="font-semibold">Chưa bắt đầu.</span>
+        <label class="text-sm">Làm bài <input id="thi-phut" type="number" min="1" max="300" value="${this._esc(keep('thi-phut', t.phut))}" class="w-16 rounded border px-1 py-0.5"> phút</label>
+        <label class="text-sm">Chờ <input id="thi-cho" type="number" min="0" max="30" value="${this._esc(keep('thi-cho', t.cho))}" class="w-14 rounded border px-1 py-0.5"> phút</label>
+        ${btn('start', '▶ Bắt đầu thi', 'bg-green-700 text-white hover:bg-green-800')}`;
+    } else if (t.phase === 'cho') {
+      body = `<span class="font-semibold text-blue-800">Đang chờ — còn <b class="font-mono text-lg" data-cd="${t.startAt}"></b> tới giờ làm bài</span> <span class="text-sm text-slate-600">(làm ${this._esc(t.phut + t.them)} phút, kết thúc ${hm(t.endAt)})</span> ${plus} ${btn('reset', 'Đặt lại', 'border border-slate-400 text-slate-700 hover:bg-slate-50')}`;
+    } else if (t.phase === 'lam') {
+      body = `<span class="font-semibold text-green-800">Đang làm bài — còn <b class="font-mono text-lg" data-cd="${t.endAt}"></b></span> <span class="text-sm text-slate-600">(kết thúc ${hm(t.endAt)}${t.them ? ', đã cộng ' + this._esc(t.them) + ' phút' : ''})</span> ${plus} ${collect}`;
+    } else {
+      body = `<span class="font-semibold text-red-800">${t.thu ? 'Đã thu bài chung' : 'Đã hết giờ'} lúc ${hm(t.endAt)}.</span> ${nDraft ? collect : '<span class="text-sm text-slate-600">Không còn bài đang làm.</span>'} ${plus}`;
+    }
+    return `<div class="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 p-2">⏱ ${body}</div>`;
+  }
+
+  /* Đếm ngược các ô [data-cd] (mốc unix máy chủ) trên bảng giám sát. */
+  tickCountdowns() {
+    document.querySelectorAll('#gs-board [data-cd]').forEach((el) => {
+      const left = Math.max(0, Math.ceil(Number(el.dataset.cd) - (Date.now() + (this._thiSkew || 0)) / 1000));
+      el.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+    });
+  }
+
   /* Bảng giám sát trực tiếp (gọi lại mỗi 10 giây). d = null → ẩn. */
   renderGsBoard(d) {
     let box = this.$('gs-board');
@@ -517,9 +551,14 @@ class KhtdView {
       const st = r.status === 'SUBMITTED' ? '<span class="text-slate-600">✓ đã nộp</span>' : r.status === 'NOT_IN' ? '<span class="text-slate-400">chưa vào</span>'
         : r.locked ? `<span class="font-bold text-red-700">🔒 khoá${r.netLocked ? ' (mất kết nối)' : ''}</span>` : '<span class="text-blue-700">đang làm</span>';
       const bg = doing && r.locked ? 'bg-red-50' : doing && r.violations ? 'bg-amber-50' : '';
+      const m = this._esc(r.mssv);
+      const act = !doing ? '' : `<div class="flex flex-wrap gap-1">${r.locked ? `<button data-thi-op="unlock_sv" data-mssv="${m}" class="rounded bg-red-700 px-2 py-0.5 text-xs font-semibold text-white hover:bg-red-800">🔓 Mở khoá</button>` : ''}`
+        + `<button data-thi-op="collect_sv" data-mssv="${m}" class="rounded border border-slate-400 px-2 py-0.5 text-xs hover:bg-slate-50" title="Nộp bài đang làm của sinh viên này (kể cả khi bị khoá)">Thu bài</button>`
+        + (d.thi && d.thi.startAt ? `<button data-thi-op="extend_sv" data-phut="5" data-mssv="${m}" class="rounded border border-blue-300 px-2 py-0.5 text-xs text-blue-800 hover:bg-blue-50" title="Cộng 5 phút riêng cho sinh viên này">+5′</button>` : '') + '</div>';
+      const rt = r.thi && doing && r.thi.them ? ` <span class="text-xs text-blue-700">(+${this._esc(r.thi.them)}′)</span>` : '';
       return `<tr class="${bg}"><td class="px-2 py-1 font-mono">${this._esc(r.mssv)}</td><td class="px-2 py-1">${this._esc(r.name)}</td><td class="px-2 py-1">${st}</td>
         <td class="px-2 py-1 text-center ${r.violations ? 'font-semibold text-red-700' : ''}">${this._esc(r.violations)}/${this._esc(r.limit)}${r.unlocks ? ` <span class="text-xs text-slate-500">(mở ${this._esc(r.unlocks)})</span>` : ''}</td>
-        <td class="px-2 py-1">${net}</td><td class="px-2 py-1 text-xs text-slate-600">${this._esc(r.lastViolation || '')}</td></tr>`;
+        <td class="px-2 py-1">${net}</td><td class="px-2 py-1 text-xs text-slate-600">${this._esc(r.lastViolation || '')}${rt}</td><td class="px-2 py-1">${act}</td></tr>`;
     }).join('');
     box.innerHTML = `<div class="flex flex-wrap items-center gap-2"><h3 class="font-bold text-red-800">📺 Giám sát trực tiếp — ${this._esc(d.title)}</h3>
       <span class="text-xs text-slate-500">cập nhật ${this._esc(d.now)} · tự làm mới 10 giây</span>
@@ -529,8 +568,10 @@ class KhtdView {
         <span class="rounded bg-slate-100 px-2 py-0.5">Sĩ số ${this._esc(s.total)}</span><span class="rounded bg-blue-50 px-2 py-0.5 text-blue-800">Đang làm ${this._esc(s.doing)}</span>
         <span class="rounded bg-red-50 px-2 py-0.5 text-red-800">Đang khoá ${this._esc(s.locked)}</span><span class="rounded bg-amber-50 px-2 py-0.5 text-amber-800">Chập chờn mạng ${this._esc(s.netWarn)}</span>
         <span class="rounded bg-slate-50 px-2 py-0.5">Đã nộp ${this._esc(s.submitted)}</span><span class="rounded bg-slate-50 px-2 py-0.5 text-slate-500">Chưa vào ${this._esc(s.notIn)}</span></div>
-      <p class="mt-1 text-xs text-slate-500">Khoá khi đủ ${this._esc(d.max)} vi phạm (rời trang, chuyển tab, chia đôi màn hình, sao chép / dán)${d.netLockSec ? ` hoặc mất kết nối quá ${Math.round(d.netLockSec / 60)} phút` : ''}. Mở khoá: đến bàn SV nhập PIN trên máy SV.</p>
-      <div class="mt-2 max-h-[60vh] overflow-auto"><table class="w-full text-sm"><thead class="sticky top-0 bg-slate-100"><tr><th class="px-2 py-1 text-left">MSSV</th><th class="px-2 py-1 text-left">Họ tên</th><th class="px-2 py-1 text-left">Trạng thái</th><th class="px-2 py-1">Vi phạm</th><th class="px-2 py-1 text-left" title="Thời gian kể từ nhịp kết nối cuối">Kết nối</th><th class="px-2 py-1 text-left">Vi phạm gần nhất</th></tr></thead><tbody>${tr}</tbody></table></div>`;
+      ${this.thiPanelHtml(d)}
+      <p class="mt-1 text-xs text-slate-500">Khoá khi đủ ${this._esc(d.max)} vi phạm (rời trang, chuyển tab, chia đôi màn hình, sao chép / dán)${d.netLockSec ? ` hoặc mất kết nối quá ${Math.round(d.netLockSec / 60)} phút` : ''}. Mở khoá: bấm “🔓 Mở khoá” ở dòng của SV, hoặc nhập PIN trên máy SV.</p>
+      <p id="gs-thi-msg" class="mt-1 text-sm"></p>
+      <div class="mt-2 max-h-[60vh] overflow-auto"><table class="w-full text-sm"><thead class="sticky top-0 bg-slate-100"><tr><th class="px-2 py-1 text-left">MSSV</th><th class="px-2 py-1 text-left">Họ tên</th><th class="px-2 py-1 text-left">Trạng thái</th><th class="px-2 py-1">Vi phạm</th><th class="px-2 py-1 text-left" title="Thời gian kể từ nhịp kết nối cuối">Kết nối</th><th class="px-2 py-1 text-left">Vi phạm gần nhất</th><th class="px-2 py-1 text-left">Xử lý</th></tr></thead><tbody>${tr}</tbody></table></div>`;
   }
 
   renderLecturer(data) {

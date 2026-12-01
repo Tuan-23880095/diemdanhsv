@@ -136,6 +136,7 @@ class APIService {
   khtdLogEvent(token, worksheetId, type, detail) { return this.post('khtdLogEvent', { token, worksheetId, type, detail }); }
   khtdGsUnlock(token, worksheetId, pin)       { return this.post('khtdGsUnlock', { token, worksheetId, pin }); }
   khtdGsBoard(token, worksheetId)             { return this.get('khtdGsBoard', { token, worksheetId }); }
+  khtdThi(token, worksheetId, op, extra)      { return this.post('khtdThi', Object.assign({ token, worksheetId, op }, extra || {})); }
   khtdReviewLogin(mssv, code)                 { return this.post('khtdReviewLogin', { mssv, code }); }
   khtdReviewCode(token, classId, op, days)    { return this.post('khtdReviewCode', { token, classId, op, days }); }
   khtdStats(token, classId)                   { return this.get('khtdStats', { token, classId }); }
