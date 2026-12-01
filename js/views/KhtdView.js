@@ -562,8 +562,11 @@ class KhtdView {
       const m = this._esc(r.mssv);
       const act = !doing ? '' : `<div class="flex flex-wrap gap-1">${r.locked ? `<button data-thi-op="unlock_sv" data-mssv="${m}" class="rounded bg-red-700 px-2 py-0.5 text-xs font-semibold text-white hover:bg-red-800">🔓 Mở khoá</button>` : ''}`
         + `<button data-thi-op="collect_sv" data-mssv="${m}" class="rounded border border-slate-400 px-2 py-0.5 text-xs hover:bg-slate-50" title="Nộp bài đang làm của sinh viên này (kể cả khi bị khoá)">Thu bài</button>`
+        + (r.may || r.mayKhac ? `<button data-thi-op="doi_may" data-mssv="${m}" class="rounded border ${r.mayKhac ? 'border-red-500 bg-red-50 font-semibold text-red-800' : 'border-slate-300 text-slate-700'} px-2 py-0.5 text-xs hover:bg-slate-50" title="Bỏ gắn máy hiện tại — máy kế tiếp sinh viên đăng nhập sẽ được làm bài">💻 Đổi máy</button>` : '')
         + (d.thi && d.thi.startAt ? `<button data-thi-op="extend_sv" data-phut="5" data-mssv="${m}" class="rounded border border-blue-300 px-2 py-0.5 text-xs text-blue-800 hover:bg-blue-50" title="Cộng 5 phút riêng cho sinh viên này">+5′</button>` : '') + '</div>';
-      const rt = r.thi && doing && r.thi.them ? ` <span class="text-xs text-blue-700">(+${this._esc(r.thi.them)}′)</span>` : '';
+      const rt = (r.thi && doing && r.thi.them ? ` <span class="text-xs text-blue-700">(+${this._esc(r.thi.them)}′)</span>` : '')
+        + (r.may ? `<div class="text-xs text-slate-500">💻 ${this._esc(r.may)}</div>` : '')
+        + (r.mayKhac ? `<div class="text-xs font-semibold text-red-700">⚠ Máy khác cố vào cùng MSSV lúc ${this._esc(r.mayKhac)} — đã chặn</div>` : '');
       return `<tr class="${bg}"><td class="px-2 py-1 font-mono">${this._esc(r.mssv)}</td><td class="px-2 py-1">${this._esc(r.name)}</td><td class="px-2 py-1">${st}</td>
         <td class="px-2 py-1 text-center ${r.violations ? 'font-semibold text-red-700' : ''}">${this._esc(r.violations)}/${this._esc(r.limit)}${r.unlocks ? ` <span class="text-xs text-slate-500">(mở ${this._esc(r.unlocks)})</span>` : ''}</td>
         <td class="px-2 py-1">${net}</td><td class="px-2 py-1 text-xs text-slate-600">${this._esc(r.lastViolation || '')}${rt}</td><td class="px-2 py-1">${act}</td></tr>`;

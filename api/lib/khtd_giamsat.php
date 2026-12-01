@@ -20,7 +20,7 @@
 
 const KHTD_GS_COUNTED = ['hidden', 'blur', 'split', 'copy', 'cut', 'paste', 'devtools', 'printscreen'];
 const KHTD_GS_CLIENT_INFO = ['start', 'back', 'photo', 'offline', 'online', 'stop', 'hb', 'netlock'];   // trình duyệt được báo
-const KHTD_GS_SERVER_INFO = ['unlock', 'pin_fail', 'netlock'];                         // máy chủ ghi (netlock: cả hai phía)
+const KHTD_GS_SERVER_INFO = ['unlock', 'pin_fail', 'netlock', 'may_khac', 'may_doi'];                         // máy chủ ghi (netlock: cả hai phía)
 const KHTD_GS_MAX_EVENTS = 400;      // chặn spam: tối đa số sự kiện / SV / phiếu
 const KHTD_GS_PIN_TRIES = 5;         // nhập sai PIN tối đa / 10 phút / SV / phiếu
 
@@ -163,6 +163,7 @@ function action_khtd_log_event(array $params): void
     if (!empty($me['review'])) { api_fail('Chế độ ôn tập ở nhà không làm phiếu có giám sát.'); return; }
     $type = trim((string) ($params['type'] ?? ''));
     if (!in_array($type, KHTD_GS_COUNTED, true) && !in_array($type, KHTD_GS_CLIENT_INFO, true)) { api_fail('Loại sự kiện không hợp lệ.'); return; }
+    if (!khtd_may_guard($me, $ws, $params)) return;   // một MSSV — một máy (mục 39d)
     $detail = mb_substr(trim((string) ($params['detail'] ?? '')), 0, 160);
     $latest = khtd_giamsat_latest($ws, $me['studentId']);
     // Chỉ ghi khi đang làm (chưa có lần nào, hoặc lần mới nhất còn là nháp) — đã nộp thì bỏ qua lặng lẽ.
@@ -193,6 +194,7 @@ function action_khtd_gs_unlock(array $params): void
     $cfg = khtd_giamsat_cfg($ws['schema']);
     if (!$cfg) { api_fail('Phiếu này không bật giám sát.'); return; }
     if (!empty($me['review'])) { api_fail('Chế độ ôn tập ở nhà không làm phiếu có giám sát.'); return; }
+    if (!khtd_may_guard($me, $ws, $params)) return;   // một MSSV — một máy (mục 39d)
     $st = khtd_giamsat_state($ws['WorksheetID'], $me['studentId'], $cfg);
     if (!$st['locked']) { api_ok($st); return; }
     $fails = db()->prepare("SELECT COUNT(*) FROM audit_log WHERE TargetType = 'khtd_gs' AND TargetID = :w AND Actor = :s AND `Time` > NOW() - INTERVAL 10 MINUTE AND JSON_UNQUOTE(JSON_EXTRACT(`Data`, '$.type')) = 'pin_fail'");
@@ -240,6 +242,10 @@ function action_khtd_gs_board(array $params): void
     $q = db()->prepare("SELECT Actor, TIMESTAMPDIFF(SECOND, `Time`, NOW()) AS ago FROM audit_log WHERE TargetType = 'khtd_gs_hb' AND TargetID = :w");
     $q->execute(['w' => $wid]);
     foreach ($q->fetchAll() as $r) $hb[$r['Actor']] = (int) $r['ago'];
+    $mays = [];
+    $q = db()->prepare("SELECT Actor, `Data` FROM audit_log WHERE TargetType = 'khtd_may' AND TargetID = :w");
+    $q->execute(['w' => $wid]);
+    foreach ($q->fetchAll() as $r) { $d = json_decode((string) $r['Data'], true) ?: []; if (!empty($d['d'])) $mays[$r['Actor']] = (string) ($d['ua'] ?? ''); }
     $sub = [];
     $q = db()->prepare('SELECT StudentID, Status, AttemptNo FROM khtd_submissions WHERE WorksheetID = :w ORDER BY AttemptNo');
     $q->execute(['w' => $wid]);
@@ -258,7 +264,10 @@ function action_khtd_gs_board(array $params): void
         $last = $e ? end($e) : null;
         $lastViol = null;
         foreach (array_reverse($e) as $x) if ($x['counted'] || $x['type'] === 'netlock') { $lastViol = $x['detail'] . ' (' . substr($x['at'], 11, 8) . ')'; break; }
-        $rows[] = ['mssv' => $s['MSSV'], 'name' => $s['FullName'], 'status' => $status,
+        $may = $mays[$sid] ?? null;
+        $mayKhac = null;
+        foreach (array_reverse($e) as $x) { if ($x['type'] === 'may_doi') break; if ($x['type'] === 'may_khac') { $mayKhac = substr($x['at'], 11, 8); break; } }
+        $rows[] = ['mssv' => $s['MSSV'], 'name' => $s['FullName'], 'status' => $status, 'may' => $may, 'mayKhac' => $mayKhac,
                    'violations' => $state['violations'], 'limit' => $state['limit'], 'locked' => $state['locked'] && $status === 'DOING',
                    'netLocked' => $state['netLocked'] && $status === 'DOING', 'unlocks' => $state['unlocks'],
                    'ago' => $ago, 'lastViolation' => $lastViol, 'lastEvent' => $last ? $last['detail'] : null]

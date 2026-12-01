@@ -424,6 +424,7 @@ class KhtdController {
       collect_all: () => confirm('Thu bài chung: kết thúc giờ thi và nộp toàn bộ bài đang làm (kể cả bài đang khoá)?') ? {} : null,
       collect_sv: () => confirm(`Thu bài của ${mssv} ngay bây giờ? Sinh viên không sửa được nữa.`) ? { mssv } : null,
       unlock_sv: () => ({ mssv }),
+      doi_may: () => confirm(`Cho ${mssv} đổi máy? Máy đang gắn sẽ không làm tiếp được; máy kế tiếp ${mssv} đăng nhập sẽ được làm bài (bài đã lưu giữ nguyên).`) ? { mssv } : null,
       reset: () => confirm('Đặt lại giờ thi về "chưa bắt đầu"? Sinh viên quay lại màn chờ.') ? {} : null,
     }[op];
     const p = ask ? ask() : null; if (!p) return;
@@ -431,7 +432,7 @@ class KhtdController {
     try {
       const r = await this.api.khtdThi(this.token, wsId, op, p);
       msg({ start: 'Đã bắt đầu giờ thi.', extend: `Đã cộng ${phut} phút cho cả lớp.`, extend_sv: `Đã cộng ${phut} phút cho ${mssv}.`,
-        collect_all: `Đã thu ${r.collected.length} bài.`, collect_sv: `Đã thu bài của ${mssv}.`, unlock_sv: `Đã mở khoá cho ${mssv}.`, reset: 'Đã đặt lại giờ thi.' }[op]);
+        collect_all: `Đã thu ${r.collected.length} bài.`, collect_sv: `Đã thu bài của ${mssv}.`, unlock_sv: `Đã mở khoá cho ${mssv}.`, doi_may: `${mssv} đổi máy được — cho sinh viên đăng nhập trên máy mới.`, reset: 'Đã đặt lại giờ thi.' }[op]);
       this.startGsBoard(wsId);
       if (r.collected && r.collected.length) this.gradeCollected(r.collected, msg);
     } catch (err) { msg(err.message, true); btn.disabled = false; }
