@@ -485,7 +485,7 @@ class DiemCloController {
     if (!this.entry) { this.toast('Chọn cột điểm trước.', 'error'); return; }
     this.imp = { kind };
     $('imp-box').hidden = false;
-    $('imp-title').textContent = title || (kind === 'paste' ? 'Dán bảng từ Excel' : kind === 'kt' ? 'Lấy từ Kiểm tra online' : 'Tải file CSV');
+    $('imp-title').textContent = title || (kind === 'paste' ? 'Dán bảng từ Excel' : kind === 'kt' ? 'Lấy từ Kiểm tra / phiếu online' : 'Tải file CSV');
     $('imp-paste').hidden = kind !== 'paste';
     $('imp-exam-wrap').hidden = kind !== 'kt';
     $('imp-scale-wrap').hidden = kind === 'kt';
@@ -605,8 +605,8 @@ class DiemCloController {
       const r = await this.api.cloKtExams(this.token, this.classId);
       if (!r.available) { $('imp-exam').innerHTML = '<option value="">(chưa cài Kiểm tra online)</option>'; return; }
       $('imp-exam').innerHTML = r.exams.length ? '<option value="">— Chọn bài kiểm tra —</option>' + r.exams.map(x => '<option value="' + this.e(x.examId) + '"' + (x.status === 'CLOSED' ? '' : ' disabled') + '>' +
-        this.e(x.title + (x.startedAt ? ' · ' + x.startedAt.slice(0, 10).split('-').reverse().join('/') : '') + ' · ' + x.submitted + ' bài' + (x.status === 'CLOSED' ? '' : ' (chưa thu bài)')) + '</option>').join('')
-        : '<option value="">(lớp chưa có bài kiểm tra online)</option>';
+        this.e(x.title + (x.startedAt ? ' · ' + x.startedAt.slice(0, 10).split('-').reverse().join('/') : '') + ' · ' + x.submitted + ' bài' + (x.status === 'CLOSED' ? '' : ' (chưa thu bài / phiếu còn mở)')) + '</option>').join('')
+        : '<option value="">(lớp chưa có bài kiểm tra / phiếu online gắn CLO)</option>';
     } catch (err) { this.fail(err); }
   }
   async impKtLoad() {

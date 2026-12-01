@@ -584,7 +584,7 @@ class KhtdView {
       return '';
     }).join('');
     const aiErrH = (!ai && row.aiError) ? `<div class="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm"><b>Hệ thống chấm điểm chưa chấm được:</b> ${this._esc(row.aiError)} — bấm “Chấm lại bằng hệ thống” sau khi khắc phục, hoặc chấm tay bên dưới.</div>` : '';
-    const aiH = ai ? `<div class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm"><b>Hệ thống chấm điểm đề xuất: ${this._esc(ai.total)}/10</b><ul class="mt-1 list-disc pl-5">${ai.criteria.map((c) => `<li>${this._esc(c.name)}: ${this._esc(c.score)}/${this._esc(c.max)} — ${this._esc(c.comment)}</li>`).join('')}</ul><p class="mt-1 italic">${this._esc(ai.feedback)}</p>${(ai.flags || []).length ? `<p class="mt-1 text-red-700">Cờ: ${this._esc(ai.flags.join('; '))}</p>` : ''}${ai.exam && ai.exam.note ? `<p class="mt-1 text-xs text-slate-600">${this._esc(ai.exam.note)}</p>` : ''}${this.fixesHtml(ai.sua_bai, 'Cần sửa (sinh viên đã thấy trên phiếu báo điểm)')}${(ai.phan_bien || []).length ? `<div class="mt-2 rounded border border-purple-200 bg-purple-50 p-2 text-xs"><b>Phản biện đáp án / rubric (chỉ GV xem):</b><ul class="list-disc pl-5">${ai.phan_bien.map((x) => `<li>${this._esc(x)}</li>`).join('')}</ul></div>` : ''}${this._doiChieu(ai)}</div>` : '<p class="mt-3 text-sm text-slate-500">Chưa có điểm của hệ thống chấm điểm (chưa cấu hình hoặc lỗi kết nối).</p>';
+    const aiH = ai ? `<div class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm"><b>Hệ thống chấm điểm đề xuất: ${this._esc(ai.total)}/10</b><ul class="mt-1 list-disc pl-5">${ai.criteria.map((c) => `<li>${this._esc(c.name)}: ${this._esc(c.score)}/${this._esc(c.max)}${c.muc ? ` <span class="font-mono text-xs text-slate-600">[${Object.keys(c.muc).map((k) => k + ' ' + String(c.muc[k]).replace('.', ',')).join(' · ')}]</span>` : ''} — ${this._esc(c.comment)}</li>`).join('')}</ul><p class="mt-1 italic">${this._esc(ai.feedback)}</p>${this.cloHtml(row.clo)}${(ai.flags || []).length ? `<p class="mt-1 text-red-700">Cờ: ${this._esc(ai.flags.join('; '))}</p>` : ''}${ai.exam && ai.exam.note ? `<p class="mt-1 text-xs text-slate-600">${this._esc(ai.exam.note)}</p>` : ''}${this.fixesHtml(ai.sua_bai, 'Cần sửa (sinh viên đã thấy trên phiếu báo điểm)')}${(ai.phan_bien || []).length ? `<div class="mt-2 rounded border border-purple-200 bg-purple-50 p-2 text-xs"><b>Phản biện đáp án / rubric (chỉ GV xem):</b><ul class="list-disc pl-5">${ai.phan_bien.map((x) => `<li>${this._esc(x)}</li>`).join('')}</ul></div>` : ''}${this._doiChieu(ai)}</div>` : '<p class="mt-3 text-sm text-slate-500">Chưa có điểm của hệ thống chấm điểm (chưa cấu hình hoặc lỗi kết nối).</p>';
     const att = row.attempt || null;
     const multi = att && (att.allowed !== 1 || att.extra > 0 || (att.attempts || []).length > 1);
     const nav = multi ? `<div class="mt-2 flex flex-wrap items-center gap-1 text-xs"><span class="text-slate-500">Các lần (${att.allowed == null ? 'không giới hạn' : 'tối đa ' + this._esc(att.allowed)}, tính ${att.policy === 'LAST' ? 'lần cuối' : 'cao nhất'}):</span>` +
@@ -602,6 +602,14 @@ class KhtdView {
   }
 
   /* ---------- Nhật ký giám sát chống gian lận (GV, docs/04 mục 39) ---------- */
+  /* Điểm theo CLO của bài (phiếu có 'clo', vd thi thực hành Đ&KV phiếu 7). */
+  cloHtml(clo) {
+    if (!Array.isArray(clo) || !clo.length) return '';
+    const f = (x) => String(Math.round(x * 100) / 100).replace('.', ',');
+    return `<div class="mt-2 rounded border border-violet-200 bg-violet-50 p-2 text-xs"><b>Điểm theo CLO</b> (theo điểm chính thức nếu đã chốt; nhập sang trang Điểm &amp; CLO bằng nút “Lấy từ Kiểm tra / phiếu online”)
+      <table class="mt-1 w-full"><tbody>${clo.map((c) => `<tr><td class="pr-2 font-semibold">${this._esc(c.code)}</td><td class="pr-2">${this._esc(c.mo_ta)}</td><td class="text-right font-mono">${f(c.diem)}/${f(c.toi_da)}</td><td class="pl-2 text-right">${c.toi_da ? Math.round(c.diem / c.toi_da * 100) : 0}%</td></tr>`).join('')}</tbody></table></div>`;
+  }
+
   giamSatHtml(gs) {
     if (!gs) return '';
     const NAME = { start: 'Mở phiếu', stop: 'Rời phiếu', back: 'Quay lại trang', photo: 'Chụp / chọn ảnh mẫu (không tính)', offline: 'Mất mạng', online: 'Có mạng lại',

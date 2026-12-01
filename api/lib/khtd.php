@@ -842,6 +842,55 @@ function khtd_clean_list($raw, int $max): array
 }
 
 /** Chấm một bài: phiếu luyện thi → rubric nhận diện mẫu (luôn có điểm); phiếu thường → Gemini theo rubric. */
+/**
+ * Điểm từng mục rubric của một tiêu chí (phiếu có SchemaJSON 'clo' => ['muc_toi_da' => {A1: 0.2…}, 'gan' => {A1: 'CLO1'…}]).
+ * Tiêu chí k* dùng mục A*, d* dùng mục B* (Đ&KV phiếu 7). Trả null nếu phiếu không gắn CLO hoặc AI không trả 'muc'.
+ */
+function khtd_clo_muc_chuan(array $schema, $raw, string $critId): ?array
+{
+    $cfg = $schema['clo'] ?? null;
+    if (!is_array($cfg) || !is_array($cfg['muc_toi_da'] ?? null) || !is_array($raw)) return null;
+    $pre = $critId !== '' && $critId[0] === 'd' ? 'B' : 'A';
+    $out = [];
+    foreach ($cfg['muc_toi_da'] as $k => $mx) {
+        if ($k[0] !== $pre) continue;
+        $out[$k] = khtd_lam_tron(max(0, min((float) $mx, (float) ($raw[$k] ?? 0))), 0.1);
+    }
+    return $out ?: null;
+}
+
+/**
+ * Điểm theo CLO của một bài (thang điểm của bài, mặc định 10): cộng điểm các mục rubric theo bảng 'gan'.
+ * Giảng viên đã chốt FinalScore khác điểm hệ thống → các phần CLO được nhân cùng tỉ lệ (tổng các phần = điểm chính thức).
+ * Trả [['code','mo_ta','diem','toi_da']…] theo thứ tự mã, hoặc null nếu phiếu không gắn CLO / bài chưa có điểm từng mục.
+ */
+function khtd_clo_diem(array $schema, ?array $ai, $finalScore = null): ?array
+{
+    $cfg = $schema['clo'] ?? null;
+    if (!is_array($cfg) || !is_array($cfg['gan'] ?? null) || !$ai || !is_array($ai['criteria'] ?? null)) return null;
+    $nRow = ['A' => 0, 'B' => 0];
+    foreach ($schema['rubric']['criteria'] ?? [] as $c) $nRow[($c['id'][0] ?? '') === 'd' ? 'B' : 'A']++;
+    $max = []; $got = [];
+    foreach ($cfg['gan'] as $k => $code) {
+        $max[$code] = ($max[$code] ?? 0) + (float) ($cfg['muc_toi_da'][$k] ?? 0) * $nRow[$k[0]] ;
+        $got[$code] = $got[$code] ?? 0.0;
+    }
+    $has = false; $sum = 0.0;
+    foreach ($ai['criteria'] as $c) {
+        if (!is_array($c['muc'] ?? null)) continue;
+        $has = true;
+        foreach ($c['muc'] as $k => $v) if (isset($cfg['gan'][$k])) { $got[$cfg['gan'][$k]] += (float) $v; $sum += (float) $v; }
+    }
+    if (!$has) return null;
+    $k = ($finalScore !== null && $finalScore !== '' && $sum > 0) ? (float) $finalScore / $sum : 1.0;
+    ksort($max, SORT_NATURAL);
+    $out = [];
+    foreach ($max as $code => $m) {
+        $out[] = ['code' => $code, 'mo_ta' => (string) ($cfg['mo_ta'][$code] ?? ''), 'diem' => round(min($m, $got[$code] * $k), 2), 'toi_da' => round($m, 2)];
+    }
+    return $out;
+}
+
 /** Bước điểm của phiếu: SchemaJSON 'diem_buoc' (vd 0.1 cho bài thi thực hành Đ&KV phiếu 7), mặc định 0,25. */
 function khtd_buoc(array $schema): float
 {
@@ -943,7 +992,10 @@ function khtd_gemini_grade(array $ws, array $answers, array $student): ?array
         $id = (string) ($c['id'] ?? ''); if (!isset($byId[$id])) continue;
         $mx = (float) $byId[$id]['max'];
         $sc = khtd_lam_tron(max(0, min($mx, (float) ($c['score'] ?? 0))), khtd_buoc($schema));
-        $crit[] = ['id' => $id, 'name' => $byId[$id]['name'], 'max' => $mx, 'score' => $sc, 'comment' => mb_substr((string) ($c['comment'] ?? ''), 0, 600)];
+        $muc = khtd_clo_muc_chuan($schema, $c['muc'] ?? null, $id);   // điểm từng mục rubric (phiếu có 'clo', vd Đ&KV phiếu 7)
+        if ($muc !== null) $sc = khtd_lam_tron(min($mx, array_sum($muc)), khtd_buoc($schema));
+        $crit[] = ['id' => $id, 'name' => $byId[$id]['name'], 'max' => $mx, 'score' => $sc, 'comment' => mb_substr((string) ($c['comment'] ?? ''), 0, 600)]
+                + ($muc !== null ? ['muc' => $muc] : []);
         $total += $sc;
     }
     foreach ($byId as $id => $c) {          // tiêu chí AI bỏ sót → 0 điểm, ghi chú
@@ -1210,6 +1262,7 @@ function action_khtd_lecturer_submission(array $params): void
     $row['ai'] = $row['AiJSON'] ? json_decode((string) $row['AiJSON'], true) : null;
     if (is_array($row['ai']) && !isset($row['ai']['criteria'])) { $row['aiError'] = $row['ai']['error'] ?? 'Chấm AI thất bại'; $row['ai'] = null; }
     $row['schema'] = khtd_schema_normalize(json_decode((string) $row['SchemaJSON'], true) ?: []);
+    $row['clo'] = khtd_clo_diem($row['schema'], $row['ai'], $row['FinalScore'] ?? null);   // điểm theo CLO (phiếu có 'clo')
     $wsRow = khtd_worksheet((string) $row['WorksheetID']);
     $att = khtd_student_attempts((string) $row['WorksheetID'], (string) $row['StudentID']);
     $sum = khtd_attempt_summary($wsRow, $att, khtd_extra_attempts((string) $row['WorksheetID'], (string) $row['StudentID']));
