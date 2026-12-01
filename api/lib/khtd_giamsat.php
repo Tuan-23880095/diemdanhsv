@@ -20,7 +20,7 @@
 
 const KHTD_GS_COUNTED = ['hidden', 'blur', 'split', 'copy', 'cut', 'paste', 'devtools', 'printscreen'];
 const KHTD_GS_CLIENT_INFO = ['start', 'back', 'photo', 'offline', 'online', 'stop', 'hb', 'netlock'];   // trình duyệt được báo
-const KHTD_GS_SERVER_INFO = ['unlock', 'pin_fail', 'netlock', 'may_khac', 'may_doi'];                         // máy chủ ghi (netlock: cả hai phía)
+const KHTD_GS_SERVER_INFO = ['unlock', 'pin_fail', 'netlock', 'may_khac', 'may_doi', 'reset'];                         // máy chủ ghi (netlock: cả hai phía)
 const KHTD_GS_MAX_EVENTS = 400;      // chặn spam: tối đa số sự kiện / SV / phiếu
 const KHTD_GS_PIN_TRIES = 5;         // nhập sai PIN tối đa / 10 phút / SV / phiếu
 
@@ -76,6 +76,7 @@ function khtd_giamsat_state(string $worksheetId, string $studentId, array $cfg, 
         if ($e['counted']) $v++;
         elseif ($e['type'] === 'netlock') { if (!$net) $netN++; $net = true; }
         elseif ($e['type'] === 'unlock') { $u++; $limit = $v + 1; $net = false; }
+        elseif ($e['type'] === 'reset') { $v = 0; $u = 0; $limit = $cfg['max']; $net = false; $netN = 0; }   // GV xoá bài: làm lại từ đầu
     }
     $out = ['violations' => $v, 'unlocks' => $u, 'limit' => $limit, 'max' => $cfg['max'], 'locked' => $v >= $limit || $net,
             'netLocked' => $net, 'netLocks' => $netN, 'netLockSec' => $cfg['netLockSec'] ?? 0];
@@ -120,6 +121,15 @@ function khtd_giamsat_class_counts(string $classId): array
     $out = [];
     foreach ($stmt->fetchAll() as $r) $out[$r['TargetID'] . '|' . $r['Actor']] = (int) $r['n'];
     return $out;
+}
+
+/** Sự kiện giám sát cuối cùng của SV trên phiếu ('' nếu chưa có) — dùng nhận ra "giảng viên vừa xoá bài". */
+function khtd_giamsat_last_type(string $worksheetId, string $studentId): string
+{
+    $st = db()->prepare("SELECT `Data` FROM audit_log WHERE TargetType = 'khtd_gs' AND TargetID = :w AND Actor = :s ORDER BY `Time` DESC, LogID DESC LIMIT 1");
+    $st->execute(['w' => $worksheetId, 's' => $studentId]);
+    $d = json_decode((string) ($st->fetchColumn() ?: ''), true) ?: [];
+    return (string) ($d['type'] ?? '');
 }
 
 /** Lần làm mới nhất của SV trên phiếu (null nếu chưa có). */
@@ -169,6 +179,11 @@ function action_khtd_log_event(array $params): void
     // Chỉ ghi khi đang làm (chưa có lần nào, hoặc lần mới nhất còn là nháp) — đã nộp thì bỏ qua lặng lẽ.
     if ($latest && $latest['Status'] !== 'DRAFT') {
         api_ok(khtd_giamsat_state($ws['WorksheetID'], $me['studentId'], $cfg) + ['ignored' => true, 'submitted' => true]);
+        return;
+    }
+    // Giảng viên vừa xoá bài (sự kiện cuối là 'reset', chưa có bài mới) → trang SV tải lại để làm từ đầu.
+    if (!$latest && $type !== 'start' && khtd_giamsat_last_type($ws['WorksheetID'], $me['studentId']) === 'reset') {
+        api_ok(khtd_giamsat_state($ws['WorksheetID'], $me['studentId'], $cfg) + ['reload' => true]);
         return;
     }
     if (!empty($cfg['netLockSec'])) {

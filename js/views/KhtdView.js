@@ -544,7 +544,8 @@ class KhtdView {
     } else if (t.phase === 'lam') {
       body = `<span class="font-semibold text-green-800">Đang làm bài — còn <b class="font-mono text-lg" data-cd="${t.endAt}"></b></span> <span class="text-sm text-slate-600">(kết thúc ${hm(t.endAt)}${t.them ? ', đã cộng ' + this._esc(t.them) + ' phút' : ''})</span> ${plus} ${collect}`;
     } else {
-      body = `<span class="font-semibold text-red-800">${t.thu ? 'Đã thu bài chung' : 'Đã hết giờ'} lúc ${hm(t.endAt)}.</span> ${nDraft ? collect : '<span class="text-sm text-slate-600">Không còn bài đang làm.</span>'} ${plus}`;
+      body = `<span class="font-semibold text-red-800">${t.thu ? 'Đã thu bài chung' : 'Đã hết giờ'} lúc ${hm(t.endAt)}.</span> ${nDraft ? collect : '<span class="text-sm text-slate-600">Không còn bài đang làm.</span>'} ${plus}
+        ${btn('reset', '🔄 Phiên thi mới', 'border border-slate-500 text-slate-800 hover:bg-white', 'title="Đưa giờ thi về chưa bắt đầu để tổ chức lượt thi khác (bài đã nộp giữ nguyên)"')}`;
     }
     return `<div class="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 p-2">⏱ ${body}</div>`;
   }
@@ -582,7 +583,9 @@ class KhtdView {
       const bg = doing && r.locked ? 'bg-red-50' : doing && r.violations ? 'bg-amber-50' : '';
       const m = this._esc(r.mssv);
       const xem = r.subId ? `<button data-xem-bai="${this._esc(r.subId)}" class="rounded border border-violet-400 px-2 py-0.5 text-xs font-semibold text-violet-800 hover:bg-violet-50" title="Xem bài sinh viên đang làm (tự cập nhật 10 giây)">👁 Xem bài</button>` : '';
-      const act = !doing ? xem : `<div class="flex flex-wrap gap-1">${xem}${r.locked ? `<button data-thi-op="unlock_sv" data-mssv="${m}" class="rounded bg-red-700 px-2 py-0.5 text-xs font-semibold text-white hover:bg-red-800">🔓 Mở khoá</button>` : ''}`
+      const xoa = r.subId ? `<button data-thi-op="xoa_sv" data-mssv="${m}" class="rounded border border-red-300 px-2 py-0.5 text-xs text-red-700 hover:bg-red-50" title="Xoá bài (có sao lưu) để sinh viên làm lại từ đầu">🗑 Xoá bài</button>` : '';
+      const moLai = r.status === 'SUBMITTED' ? `<button data-thi-op="reopen_sv" data-phut="10" data-mssv="${m}" class="rounded border border-amber-500 px-2 py-0.5 text-xs font-semibold text-amber-800 hover:bg-amber-50" title="Đưa bài đã nộp / bị thu nhầm về đang làm, cho làm thêm 10 phút">↩ Mở lại bài</button>` : '';
+      const act = !doing ? (xem || moLai || xoa ? `<div class="flex flex-wrap gap-1">${xem}${moLai}${xoa}</div>` : '') : `<div class="flex flex-wrap gap-1">${xem}${xoa}${r.locked ? `<button data-thi-op="unlock_sv" data-mssv="${m}" class="rounded bg-red-700 px-2 py-0.5 text-xs font-semibold text-white hover:bg-red-800">🔓 Mở khoá</button>` : ''}`
         + `<button data-thi-op="collect_sv" data-mssv="${m}" class="rounded border border-slate-400 px-2 py-0.5 text-xs hover:bg-slate-50" title="Nộp bài đang làm của sinh viên này (kể cả khi bị khoá)">Thu bài</button>`
         + (r.may || r.mayKhac ? `<button data-thi-op="doi_may" data-mssv="${m}" class="rounded border ${r.mayKhac ? 'border-red-500 bg-red-50 font-semibold text-red-800' : 'border-slate-300 text-slate-700'} px-2 py-0.5 text-xs hover:bg-slate-50" title="Bỏ gắn máy hiện tại — máy kế tiếp sinh viên đăng nhập sẽ được làm bài">💻 Đổi máy</button>` : '')
         + (d.thi && d.thi.startAt ? `<button data-thi-op="extend_sv" data-phut="5" data-mssv="${m}" class="rounded border border-blue-300 px-2 py-0.5 text-xs text-blue-800 hover:bg-blue-50" title="Cộng 5 phút riêng cho sinh viên này">+5′</button>` : '') + '</div>';

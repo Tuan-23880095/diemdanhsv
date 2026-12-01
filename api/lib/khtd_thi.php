@@ -63,10 +63,12 @@ function khtd_thi_clock(array $ws, string $studentId = '', ?array $state = null,
     $s = $state ?? khtd_thi_state((string) $ws['WorksheetID']);
     $now = time();
     if (!$s) return ['phase' => 'chua', 'now' => $now, 'startAt' => null, 'endAt' => null, 'conLai' => null, 'phut' => $cfg['phut'], 'cho' => $cfg['cho'], 'them' => 0, 'thu' => false];
-    $them = (int) ($s['them'] ?? 0) + ($studentId !== '' ? (int) ($s['themSv'][$studentId] ?? 0) : 0);
+    $them = (int) ($s['them'] ?? 0) + ($studentId !== '' ? (int) (((array) ($s['themSv'] ?? []))[$studentId] ?? 0) : 0);
     $start = (int) $s['startAt'];
     $end = $start + ((int) $s['phut'] + $them) * 60;
     if (!empty($s['thuAt'])) $end = min($end, (int) $s['thuAt']);
+    $moLai = $studentId !== '' ? (int) (((array) ($s['moSv'] ?? []))[$studentId] ?? 0) : 0;   // giảng viên "Mở lại bài" cho riêng SV này
+    if ($moLai > $end && $now >= $start) $end = $moLai;
     $phase = $now < $start ? 'cho' : ($now < $end ? 'lam' : 'het');
     return ['phase' => $phase, 'now' => $now, 'startAt' => $start, 'endAt' => $end,
             'conLai' => $phase === 'cho' ? $start - $now : ($phase === 'lam' ? $end - $now : 0),
@@ -121,7 +123,10 @@ function khtd_thi_student(string $classId, string $mssv): string
 /**
  * POST khtdThi {token, worksheetId, op, phut?, cho?, mssv?} — giảng viên điều khiển giờ thi:
  *  start {phut, cho} · extend {phut} (cả lớp; cũng huỷ "thu chung" nếu đã thu nhầm) · extend_sv {mssv, phut}
- *  · collect_all · collect_sv {mssv} · unlock_sv {mssv} · doi_may {mssv} (bỏ gắn máy, máy kế tiếp vào được) · reset.
+ *  · collect_all · collect_sv {mssv} · unlock_sv {mssv} · doi_may {mssv} (bỏ gắn máy, máy kế tiếp vào được)
+ *  · reopen_sv {mssv, phut} (mở lại bài đã nộp / bị thu nhầm thành nháp, cho làm thêm phut phút kể cả sau thu chung)
+ *  · xoa_sv {mssv} (xoá bài của SV để làm lại từ đầu — bản sao lưu đầy đủ ghi vào audit_log 'khtdXoaBai')
+ *  · reset (giờ thi về "chưa bắt đầu" — dùng cho phiên thi mới).
  * Trả {clock, collected: [SubmissionID…]} — trang quản lý chấm lần lượt các bài vừa thu bằng khtdRegrade.
  */
 function action_khtd_thi(array $params): void
@@ -144,7 +149,7 @@ function action_khtd_thi(array $params): void
         case 'start':
             $p = max(1, min(300, (int) ($params['phut'] ?? $cfg['phut'])));
             $c = max(0, min(30, (int) ($params['cho'] ?? $cfg['cho'])));
-            $s = ['startAt' => time() + $c * 60, 'choGiay' => $c * 60, 'phut' => $p, 'them' => 0, 'themSv' => (object) [], 'thuAt' => null];
+            $s = ['startAt' => time() + $c * 60, 'choGiay' => $c * 60, 'phut' => $p, 'them' => 0, 'themSv' => (object) [], 'moSv' => (object) [], 'thuAt' => null];
             if ($ws['Status'] !== 'OPEN') db()->prepare("UPDATE khtd_worksheets SET Status = 'OPEN' WHERE WorksheetID = :id")->execute(['id' => $wid]);
             khtd_thi_save($wid, $s, $by, $op);
             break;
@@ -193,6 +198,50 @@ function action_khtd_thi(array $params): void
             if ($gs) khtd_giamsat_log($sid, $wid, 'may_doi', 'Giảng viên cho đổi máy', khtd_giamsat_latest($ws, $sid));
             if ($gs && !empty($gs['netLockSec'])) khtd_giamsat_hb_touch($wid, $sid, true);   // không tính khoảng chuyển máy là mất kết nối
             log_audit($by, 'LECTURER', 'khtdDoiMay', 'worksheet', $wid, ['studentId' => $sid]);
+            break;
+        case 'reopen_sv':
+            $sid = khtd_thi_student((string) $ws['ClassID'], $mssv);
+            $sum = khtd_attempt_summary($ws, khtd_student_attempts($wid, $sid), khtd_extra_attempts($wid, $sid));
+            $sub = $sum['latest'];
+            if (!$sub) { api_fail($mssv . ' chưa có bài để mở lại.'); return; }
+            if ($sub['Status'] === 'DRAFT') { api_fail('Bài của ' . $mssv . ' đang làm, không cần mở lại.'); return; }
+            if ($sub['Status'] === 'FINAL') { api_fail('Bài của ' . $mssv . ' đã chốt điểm chính thức — không mở lại được. Dùng “Xoá bài” nếu thật sự cần làm lại.'); return; }
+            $full = db()->prepare('SELECT * FROM khtd_submissions WHERE SubmissionID = :id');
+            $full->execute(['id' => $sub['SubmissionID']]);
+            log_audit($by, 'LECTURER', 'khtdMoLaiBai', 'submission', (string) $sub['SubmissionID'], ['saoLuu' => $full->fetch()]);   // giữ điểm / chấm cũ để tra lại
+            db()->prepare("UPDATE khtd_submissions SET Status = 'DRAFT', SubmittedAt = NULL, AiScore = NULL, AiJSON = NULL, AiModel = NULL, AiGradedAt = NULL WHERE SubmissionID = :id")
+                ->execute(['id' => $sub['SubmissionID']]);
+            $p = $phut > 0 ? $phut : 10;
+            if ($s) {
+                $m = (array) ($s['moSv'] ?? []);
+                $m[$sid] = time() + $p * 60;
+                $s['moSv'] = (object) $m;
+                khtd_thi_save($wid, $s, $by, $op . ':' . $mssv . ':' . $p);
+            }
+            if ($gs) {
+                $stt = khtd_giamsat_state($wid, $sid, $gs);
+                khtd_giamsat_log($sid, $wid, $stt['locked'] ? 'unlock' : 'may_doi', 'Giảng viên mở lại bài (làm thêm ' . $p . ' phút)', khtd_giamsat_latest($ws, $sid));
+                if (!empty($gs['netLockSec'])) khtd_giamsat_hb_touch($wid, $sid, true);
+            }
+            break;
+        case 'xoa_sv':
+            $sid = khtd_thi_student((string) $ws['ClassID'], $mssv);
+            $all = db()->prepare('SELECT * FROM khtd_submissions WHERE WorksheetID = :w AND StudentID = :s ORDER BY AttemptNo');
+            $all->execute(['w' => $wid, 's' => $sid]);
+            $rows = $all->fetchAll();
+            if (!$rows) { api_fail($mssv . ' chưa có bài nào để xoá.'); return; }
+            foreach ($rows as $r) log_audit($by, 'LECTURER', 'khtdXoaBai', 'submission', (string) $r['SubmissionID'], ['saoLuu' => $r]);   // sao lưu đầy đủ trước khi xoá
+            db()->prepare('DELETE FROM khtd_submissions WHERE WorksheetID = :w AND StudentID = :s')->execute(['w' => $wid, 's' => $sid]);
+            db()->prepare("UPDATE audit_log SET `Data` = :d, `Time` = NOW() WHERE TargetType = 'khtd_may' AND TargetID = :w AND Actor = :s")
+                ->execute(['d' => json_encode(['d' => '', 'ua' => '', 'old' => '']), 'w' => $wid, 's' => $sid]);   // gỡ gắn máy
+            if ($gs) khtd_giamsat_log($sid, $wid, 'reset', 'Giảng viên xoá bài — làm lại từ đầu, xoá số vi phạm', null);
+            if ($s) {
+                $m = (array) ($s['moSv'] ?? []); unset($m[$sid]); $s['moSv'] = (object) $m;
+                $c = khtd_thi_clock($ws, $sid, $s, $cfg);
+                if ($c && $c['phase'] === 'het') { $m[$sid] = time() + 10 * 60; $s['moSv'] = (object) $m; }   // đã hết giờ chung: cho 10 phút, GV cộng thêm nếu cần
+                khtd_thi_save($wid, $s, $by, $op . ':' . $mssv);
+            }
+            if ($gs && !empty($gs['netLockSec'])) khtd_giamsat_hb_touch($wid, $sid, true);
             break;
         case 'reset':
             db()->prepare("UPDATE audit_log SET `Data` = :d, `Time` = NOW() WHERE TargetType = 'khtd_thi' AND TargetID = :w")

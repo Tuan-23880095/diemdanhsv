@@ -428,14 +428,16 @@ class KhtdController {
       collect_sv: () => confirm(`Thu bài của ${mssv} ngay bây giờ? Sinh viên không sửa được nữa.`) ? { mssv } : null,
       unlock_sv: () => ({ mssv }),
       doi_may: () => confirm(`Cho ${mssv} đổi máy? Máy đang gắn sẽ không làm tiếp được; máy kế tiếp ${mssv} đăng nhập sẽ được làm bài (bài đã lưu giữ nguyên).`) ? { mssv } : null,
-      reset: () => confirm('Đặt lại giờ thi về "chưa bắt đầu"? Sinh viên quay lại màn chờ.') ? {} : null,
+      reset: () => confirm('Đặt lại giờ thi về "chưa bắt đầu" (phiên thi mới)?\nBài đã nộp giữ nguyên; sinh viên chưa nộp quay lại màn chờ. Sau đó bấm "▶ Bắt đầu thi" cho lượt mới.') ? {} : null,
+      reopen_sv: () => { const p = prompt(`Mở lại bài của ${mssv}: bài về trạng thái đang làm (điểm hệ thống cũ được sao lưu rồi xoá). Cho làm thêm bao nhiêu phút?`, '10'); const n = Number(p); return p !== null && n > 0 ? { mssv, phut: n } : null; },
+      xoa_sv: () => confirm(`XOÁ toàn bộ bài của ${mssv} ở phiếu này để làm lại từ đầu?\nBản sao lưu đầy đủ được ghi vào nhật ký hệ thống; số vi phạm và gắn máy cũng được xoá.`) ? { mssv } : null,
     }[op];
     const p = ask ? ask() : null; if (!p) return;
     btn.disabled = true;
     try {
       const r = await this.api.khtdThi(this.token, wsId, op, p);
       msg({ start: 'Đã bắt đầu giờ thi.', extend: `Đã cộng ${phut} phút cho cả lớp.`, extend_sv: `Đã cộng ${phut} phút cho ${mssv}.`,
-        collect_all: `Đã thu ${r.collected.length} bài.`, collect_sv: `Đã thu bài của ${mssv}.`, unlock_sv: `Đã mở khoá cho ${mssv}.`, doi_may: `${mssv} đổi máy được — cho sinh viên đăng nhập trên máy mới.`, reset: 'Đã đặt lại giờ thi.' }[op]);
+        collect_all: `Đã thu ${r.collected.length} bài.`, collect_sv: `Đã thu bài của ${mssv}.`, unlock_sv: `Đã mở khoá cho ${mssv}.`, doi_may: `${mssv} đổi máy được — cho sinh viên đăng nhập trên máy mới.`, reopen_sv: `Đã mở lại bài của ${mssv} — nhắc sinh viên tải lại trang (F5) để làm tiếp.`, xoa_sv: `Đã xoá bài của ${mssv} — sinh viên tải lại trang (F5) để làm lại từ đầu.`, reset: 'Đã đặt lại giờ thi.' }[op]);
       this.startGsBoard(wsId);
       if (r.collected && r.collected.length) this.gradeCollected(r.collected, msg);
     } catch (err) { msg(err.message, true); btn.disabled = false; }
