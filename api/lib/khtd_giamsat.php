@@ -247,7 +247,7 @@ function action_khtd_gs_board(array $params): void
     $q->execute(['w' => $wid]);
     foreach ($q->fetchAll() as $r) { $d = json_decode((string) $r['Data'], true) ?: []; if (!empty($d['d'])) $mays[$r['Actor']] = (string) ($d['ua'] ?? ''); }
     $sub = [];
-    $q = db()->prepare('SELECT StudentID, Status, AttemptNo FROM khtd_submissions WHERE WorksheetID = :w ORDER BY AttemptNo');
+    $q = db()->prepare('SELECT SubmissionID, StudentID, Status, AttemptNo, UpdatedAt FROM khtd_submissions WHERE WorksheetID = :w ORDER BY AttemptNo');
     $q->execute(['w' => $wid]);
     foreach ($q->fetchAll() as $r) $sub[$r['StudentID']] = $r;   // lần mới nhất ghi đè
 
@@ -268,6 +268,7 @@ function action_khtd_gs_board(array $params): void
         $mayKhac = null;
         foreach (array_reverse($e) as $x) { if ($x['type'] === 'may_doi') break; if ($x['type'] === 'may_khac') { $mayKhac = substr($x['at'], 11, 8); break; } }
         $rows[] = ['mssv' => $s['MSSV'], 'name' => $s['FullName'], 'status' => $status, 'may' => $may, 'mayKhac' => $mayKhac,
+                   'subId' => isset($sub[$sid]) ? (string) $sub[$sid]['SubmissionID'] : null, 'luuLuc' => isset($sub[$sid]) ? substr((string) $sub[$sid]['UpdatedAt'], 11, 8) : null,
                    'violations' => $state['violations'], 'limit' => $state['limit'], 'locked' => $state['locked'] && $status === 'DOING',
                    'netLocked' => $state['netLocked'] && $status === 'DOING', 'unlocks' => $state['unlocks'],
                    'ago' => $ago, 'lastViolation' => $lastViol, 'lastEvent' => $last ? $last['detail'] : null]

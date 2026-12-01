@@ -560,7 +560,8 @@ class KhtdView {
         : r.locked ? `<span class="font-bold text-red-700">🔒 khoá${r.netLocked ? ' (mất kết nối)' : ''}</span>` : '<span class="text-blue-700">đang làm</span>';
       const bg = doing && r.locked ? 'bg-red-50' : doing && r.violations ? 'bg-amber-50' : '';
       const m = this._esc(r.mssv);
-      const act = !doing ? '' : `<div class="flex flex-wrap gap-1">${r.locked ? `<button data-thi-op="unlock_sv" data-mssv="${m}" class="rounded bg-red-700 px-2 py-0.5 text-xs font-semibold text-white hover:bg-red-800">🔓 Mở khoá</button>` : ''}`
+      const xem = r.subId ? `<button data-xem-bai="${this._esc(r.subId)}" class="rounded border border-violet-400 px-2 py-0.5 text-xs font-semibold text-violet-800 hover:bg-violet-50" title="Xem bài sinh viên đang làm (tự cập nhật 10 giây)">👁 Xem bài</button>` : '';
+      const act = !doing ? xem : `<div class="flex flex-wrap gap-1">${xem}${r.locked ? `<button data-thi-op="unlock_sv" data-mssv="${m}" class="rounded bg-red-700 px-2 py-0.5 text-xs font-semibold text-white hover:bg-red-800">🔓 Mở khoá</button>` : ''}`
         + `<button data-thi-op="collect_sv" data-mssv="${m}" class="rounded border border-slate-400 px-2 py-0.5 text-xs hover:bg-slate-50" title="Nộp bài đang làm của sinh viên này (kể cả khi bị khoá)">Thu bài</button>`
         + (r.may || r.mayKhac ? `<button data-thi-op="doi_may" data-mssv="${m}" class="rounded border ${r.mayKhac ? 'border-red-500 bg-red-50 font-semibold text-red-800' : 'border-slate-300 text-slate-700'} px-2 py-0.5 text-xs hover:bg-slate-50" title="Bỏ gắn máy hiện tại — máy kế tiếp sinh viên đăng nhập sẽ được làm bài">💻 Đổi máy</button>` : '')
         + (d.thi && d.thi.startAt ? `<button data-thi-op="extend_sv" data-phut="5" data-mssv="${m}" class="rounded border border-blue-300 px-2 py-0.5 text-xs text-blue-800 hover:bg-blue-50" title="Cộng 5 phút riêng cho sinh viên này">+5′</button>` : '') + '</div>';
@@ -620,8 +621,10 @@ class KhtdView {
       : '<tr><td colspan="9" class="px-2 py-3 text-center text-slate-500">Chưa có bài nộp.</td></tr>';
   }
 
-  renderSubmission(row) {
+  renderSubmission(row, live) {
     const box = this.$('sub-detail'); box.classList.remove('hidden');
+    const keepY = live ? window.scrollY : null;   // tự cập nhật: giữ nguyên chỗ đang xem
+    const noteEl = this.$('grade-note'); const keepNote = live && noteEl ? noteEl.value : null;
     const a = row.answers || {}; const ai = row.ai;
     const body = row.schema.sections.map((s) => {
       if (s.layout === 'specimens') return this.specimensReviewHtml(s, a);
@@ -650,7 +653,17 @@ class KhtdView {
         <div class="flex flex-col justify-end gap-1 text-sm"><label title="Thư kèm phiếu đánh giá điểm PDF"><input id="grade-mail" type="checkbox" checked ${row.Email ? '' : 'disabled'}/> Gửi email + PDF</label><button class="rounded bg-blue-700 px-3 py-1.5 text-white hover:bg-blue-800">Duyệt điểm</button><button type="button" id="btn-regrade" class="rounded border px-3 py-1 text-xs hover:bg-slate-50">Chấm lại bằng hệ thống</button></div>
       </form>`;
     box.dataset.sub = row.SubmissionID;
+    box.dataset.status = row.Status;
+    if (row.Status === 'DRAFT') {   // bài đang làm: giảng viên xem trực tiếp (controller tự tải lại 10 giây/lần)
+      const t = new Date();
+      const live = document.createElement('div');
+      live.className = 'mt-2 rounded-lg border-2 border-red-300 bg-red-50 p-2 text-sm text-red-900';
+      live.innerHTML = `<b>🔴 Đang làm bài — xem trực tiếp.</b> Tự cập nhật mỗi 10 giây (lần cuối ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}:${String(t.getSeconds()).padStart(2, '0')}). Bài của sinh viên tự lưu khoảng 4 giây sau mỗi lần gõ; máy chủ ghi lần lưu cuối lúc <b>${this._esc(String(row.UpdatedAt || '').slice(11, 19) || '—')}</b>. Đóng khung này để dừng theo dõi.`;
+      const h = box.firstElementChild; if (h && h.nextSibling) box.insertBefore(live, h.nextSibling); else box.prepend(live);
+    }
     this.hydratePhotos(box);
+    if (keepNote !== null) { const n = this.$('grade-note'); if (n) n.value = keepNote; }
+    if (keepY !== null) window.scrollTo(0, keepY);
   }
 
   /* ---------- Nhật ký giám sát chống gian lận (GV, docs/04 mục 39) ---------- */

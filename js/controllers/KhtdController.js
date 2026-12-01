@@ -285,6 +285,7 @@ class KhtdController {
     });
     document.addEventListener('click', (e) => {
       const th = e.target.closest('#gs-board [data-thi-op]'); if (th) return this.thiOp(th);
+      const xb = e.target.closest('#gs-board [data-xem-bai]'); if (xb) return this.openSubmission(xb.dataset.xemBai);
       if (e.target.closest('#gs-board-close')) this.stopGsBoard();
       if (e.target.closest('#btn-code-big')) this.view.showCodeBig(true);
       if (e.target.closest('#code-big-close')) this.view.showCodeBig(false);
@@ -297,7 +298,7 @@ class KhtdController {
       const b = e.target.closest('[data-sub]'); if (b) this.openSubmission(b.dataset.sub);
     });
     document.getElementById('sub-detail').addEventListener('click', (e) => {
-      if (e.target.id === 'sub-close') document.getElementById('sub-detail').classList.add('hidden');
+      if (e.target.id === 'sub-close') { clearTimeout(this._xemTimer); document.getElementById('sub-detail').classList.add('hidden'); }
       if (e.target.id === 'btn-regrade') this.regrade();
       if (e.target.id === 'btn-grant') this.grantRetake(e.target.dataset.grantId);
       const o = e.target.closest('[data-sub-open]'); if (o) this.openSubmission(o.dataset.subOpen);
@@ -519,9 +520,18 @@ class KhtdController {
     } catch (err) { this.view.msg(err.message, 'err'); }
   }
 
-  async openSubmission(id) {
-    try { this.view.renderSubmission(await this.api.khtdLecturerSubmission(this.token, id)); document.getElementById('sub-detail').scrollIntoView({ behavior: 'smooth' }); }
-    catch (err) { this.view.msg(err.message, 'err'); }
+  async openSubmission(id, live) {
+    clearTimeout(this._xemTimer);
+    try {
+      const row = await this.api.khtdLecturerSubmission(this.token, id);
+      const box = document.getElementById('sub-detail');
+      if (live && (box.classList.contains('hidden') || box.dataset.sub !== id)) return;   // GV đã đóng / mở bài khác
+      this.view.renderSubmission(row, !!live);
+      if (!live) box.scrollIntoView({ behavior: 'smooth' });
+      // Bài đang làm (nháp): xem trực tiếp, tự tải lại 10 giây/lần tới khi SV nộp hoặc GV đóng khung.
+      if (row.Status === 'DRAFT') this._xemTimer = setTimeout(() => this.openSubmission(id, true), 10000);
+    }
+    catch (err) { if (!live) this.view.msg(err.message, 'err'); else this._xemTimer = setTimeout(() => this.openSubmission(id, true), 15000); }
   }
 
   async grade() {
