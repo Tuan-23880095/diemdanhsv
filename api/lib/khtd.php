@@ -287,6 +287,7 @@ function action_khtd_get_worksheet(array $params): void
     $me = khtd_require_student((string) ($params['token'] ?? ''));
     $ws = khtd_worksheet((string) ($params['worksheetId'] ?? ''));
     khtd_assert_enrolled($me['studentId'], (string) $ws['ClassID']);
+    if (!khtd_may_guard($me, $ws, $params)) return;   // một MSSV — một máy (mục 39d)
     $schema = $ws['schema'];
     unset($schema['answer_hints'], $schema['answer_key'], $schema['reference']);   // không lộ đáp án cho SV
     $isExam = khtd_is_exam($ws['schema']);
@@ -386,6 +387,7 @@ function action_khtd_save_draft(array $params): void
     khtd_assert_enrolled($me['studentId'], (string) $ws['ClassID']);
     if (!khtd_is_open($ws)) { api_fail('Phiếu đã đóng, không lưu được nữa.'); return; }
     if (!khtd_review_guard($me, $ws)) return;   // chế độ ôn tập ở nhà (mục 40)
+    if (!khtd_may_guard($me, $ws, $params)) return;   // một MSSV — một máy (mục 39d)
     if (!khtd_giamsat_guard($ws, $me['studentId'])) return;   // bài đang khoá do vi phạm giám sát (mục 39)
     if (!khtd_thi_guard($ws, $me['studentId'], 'save')) return;   // ngoài giờ thi (mục 39c)
     $answers = khtd_clean_meta(khtd_clean_photo_refs(khtd_clean_answers($params['answers'] ?? null), $ws, $me['studentId']));
@@ -419,6 +421,7 @@ function action_khtd_submit(array $params): void
     khtd_assert_enrolled($me['studentId'], (string) $ws['ClassID']);
     if (!khtd_is_open($ws)) { api_fail('Phiếu đã đóng, không nộp được nữa.'); return; }
     if (!khtd_review_guard($me, $ws)) return;   // chế độ ôn tập ở nhà (mục 40)
+    if (!khtd_may_guard($me, $ws, $params)) return;   // một MSSV — một máy (mục 39d)
     if (!khtd_giamsat_guard($ws, $me['studentId'])) return;   // bài đang khoá do vi phạm giám sát (mục 39)
     if (!khtd_thi_guard($ws, $me['studentId'], 'submit')) return;   // ngoài giờ thi (mục 39c)
     $ip = rate_limit_client_ip();
@@ -628,6 +631,7 @@ function action_khtd_upload_photo(array $params): void
     khtd_assert_enrolled($me['studentId'], (string) $ws['ClassID']);
     if (!khtd_is_open($ws)) { api_fail('Phiếu đã đóng, không tải ảnh được nữa.'); return; }
     if (!khtd_review_guard($me, $ws)) return;   // chế độ ôn tập ở nhà (mục 40)
+    if (!khtd_may_guard($me, $ws, $params)) return;   // một MSSV — một máy (mục 39d)
     if (!khtd_giamsat_guard($ws, $me['studentId'])) return;   // bài đang khoá do vi phạm giám sát (mục 39)
     if (!khtd_thi_guard($ws, $me['studentId'], 'save')) return;   // ngoài giờ thi (mục 39c)
     $ip = rate_limit_client_ip();

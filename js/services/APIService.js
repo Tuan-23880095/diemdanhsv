@@ -4,6 +4,17 @@ class APIService {
 
   constructor(baseUrl) {
     this.baseUrl = baseUrl;
+    this.deviceId = APIService.maMay();
+  }
+
+  /* Mã máy ngẫu nhiên, giữ trong localStorage — phiếu thi có giám sát chỉ cho một máy / MSSV (docs/04 mục 39d). */
+  static maMay() {
+    const moi = () => (crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '');
+    try {
+      let m = localStorage.getItem('khtd_may');
+      if (!m || m.length < 8) { m = moi(); localStorage.setItem('khtd_may', m); }
+      return m;
+    } catch (e) { return APIService._mayTam || (APIService._mayTam = moi()); }
   }
 
   /**
@@ -21,6 +32,7 @@ class APIService {
   async get(action, params = {}) {
     const url = new URL(this.baseUrl);
     url.searchParams.set('action', action);
+    if (/^khtd/.test(action) && params.deviceId === undefined) url.searchParams.set('deviceId', this.deviceId);
     Object.keys(params).forEach(k => {
       if (params[k] !== undefined && params[k] !== null) url.searchParams.set(k, params[k]);
     });
@@ -46,7 +58,7 @@ class APIService {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       redirect: 'follow',
-      body: JSON.stringify(Object.assign({ action }, payload))
+      body: JSON.stringify(Object.assign({ action }, /^khtd/.test(action) ? { deviceId: this.deviceId } : {}, payload))
     });
     if (!res.ok) throw new Error('Không kết nối được máy chủ (HTTP ' + res.status + ').');
     return this._unwrap(await res.json());

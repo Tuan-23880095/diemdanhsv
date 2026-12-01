@@ -121,7 +121,7 @@ function khtd_thi_student(string $classId, string $mssv): string
 /**
  * POST khtdThi {token, worksheetId, op, phut?, cho?, mssv?} — giảng viên điều khiển giờ thi:
  *  start {phut, cho} · extend {phut} (cả lớp; cũng huỷ "thu chung" nếu đã thu nhầm) · extend_sv {mssv, phut}
- *  · collect_all · collect_sv {mssv} · unlock_sv {mssv} · reset (xoá giờ thi, chưa bắt đầu lại).
+ *  · collect_all · collect_sv {mssv} · unlock_sv {mssv} · doi_may {mssv} (bỏ gắn máy, máy kế tiếp vào được) · reset.
  * Trả {clock, collected: [SubmissionID…]} — trang quản lý chấm lần lượt các bài vừa thu bằng khtdRegrade.
  */
 function action_khtd_thi(array $params): void
@@ -185,6 +185,15 @@ function action_khtd_thi(array $params): void
             if (!empty($gs['netLockSec'])) khtd_giamsat_hb_touch($wid, $sid, true);
             log_audit($by, 'LECTURER', 'khtdGsUnlockGv', 'worksheet', $wid, ['studentId' => $sid]);
             break;
+        case 'doi_may':
+            $sid = khtd_thi_student((string) $ws['ClassID'], $mssv);
+            $cur = khtd_may_get($wid, $sid);
+            db()->prepare("UPDATE audit_log SET `Data` = :d, `Time` = NOW() WHERE TargetType = 'khtd_may' AND TargetID = :w AND Actor = :s")
+                ->execute(['d' => json_encode(['d' => '', 'ua' => '', 'old' => $cur ? ($cur['d'] !== '' ? $cur['d'] : $cur['old']) : '']), 'w' => $wid, 's' => $sid]);
+            if ($gs) khtd_giamsat_log($sid, $wid, 'may_doi', 'Giảng viên cho đổi máy', khtd_giamsat_latest($ws, $sid));
+            if ($gs && !empty($gs['netLockSec'])) khtd_giamsat_hb_touch($wid, $sid, true);   // không tính khoảng chuyển máy là mất kết nối
+            log_audit($by, 'LECTURER', 'khtdDoiMay', 'worksheet', $wid, ['studentId' => $sid]);
+            break;
         case 'reset':
             db()->prepare("UPDATE audit_log SET `Data` = :d, `Time` = NOW() WHERE TargetType = 'khtd_thi' AND TargetID = :w")
                 ->execute(['d' => json_encode(['startAt' => null, 'reset' => true]), 'w' => $wid]);   // về "chưa bắt đầu"; nhật ký 'khtdThi' vẫn giữ
@@ -196,4 +205,78 @@ function action_khtd_thi(array $params): void
             return;
     }
     api_ok(['clock' => khtd_thi_clock($ws, '', $s, $cfg), 'collected' => $collected]);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Một MSSV — một máy (phiếu có giám sát; mục 39d)                    */
+/* ------------------------------------------------------------------ */
+/*
+ * Trình duyệt tạo mã máy ngẫu nhiên (localStorage 'khtd_may') và gửi kèm mọi lời gọi (APIService → deviceId).
+ * Lần đầu SV mở phiếu thi, máy đó được gắn với bài: MỘT dòng audit_log TargetType 'khtd_may', TargetID = WorksheetID,
+ * Actor = StudentID, Data = {d: mã máy, ua, at} (UPDATE tại chỗ). Máy khác vào cùng MSSV → bị chặn (ghi sự kiện
+ * 'may_khac' cho giảng viên thấy) cho tới khi giảng viên bấm "Đổi máy" (khtdThi op doi_may) — máy kế tiếp vào sẽ được gắn.
+ * Trước khi giảng viên bấm "Bắt đầu thi" (pha 'chua'), máy mới vào thay chỗ máy cũ (SV đổi máy lúc chuẩn bị).
+ * Bài đã nộp / chế độ ôn tập: không kiểm tra.
+ */
+
+function khtd_may_get(string $worksheetId, string $studentId): ?array
+{
+    $st = db()->prepare("SELECT `Data`, `Time` FROM audit_log WHERE TargetType = 'khtd_may' AND TargetID = :w AND Actor = :s LIMIT 1");
+    $st->execute(['w' => $worksheetId, 's' => $studentId]);
+    $r = $st->fetch();
+    if (!$r) return null;
+    $d = json_decode((string) $r['Data'], true) ?: [];
+    return ['d' => (string) ($d['d'] ?? ''), 'ua' => (string) ($d['ua'] ?? ''), 'old' => (string) ($d['old'] ?? ''), 'at' => (string) $r['Time'], 'exists' => true];
+}
+
+function khtd_may_set(string $worksheetId, string $studentId, string $device): void
+{
+    $data = json_encode(['d' => $device, 'ua' => khtd_may_ua()], JSON_UNESCAPED_UNICODE);
+    $up = db()->prepare("UPDATE audit_log SET `Data` = :d, `Time` = NOW() WHERE TargetType = 'khtd_may' AND TargetID = :w AND Actor = :s");
+    $up->execute(['d' => $data, 'w' => $worksheetId, 's' => $studentId]);
+    if ($up->rowCount() === 0 && !khtd_may_get($worksheetId, $studentId)) {
+        log_audit($studentId, 'STUDENT', 'khtdMay', 'khtd_may', $worksheetId, ['d' => $device, 'ua' => khtd_may_ua()]);
+    }
+}
+
+/** Mô tả ngắn thiết bị (cho giảng viên nhận ra máy): hệ điều hành + trình duyệt. */
+function khtd_may_ua(): string
+{
+    $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+    $os = preg_match('/iPhone|iPad/i', $ua) ? 'iPhone/iPad' : (preg_match('/Android/i', $ua) ? 'Android' : (preg_match('/Windows/i', $ua) ? 'Windows' : (preg_match('/Mac OS/i', $ua) ? 'Mac' : (preg_match('/Linux/i', $ua) ? 'Linux' : 'Máy khác'))));
+    $br = preg_match('/Edg\//', $ua) ? 'Edge' : (preg_match('/CriOS|Chrome\//', $ua) ? 'Chrome' : (preg_match('/Firefox|FxiOS/', $ua) ? 'Firefox' : (preg_match('/Safari\//', $ua) ? 'Safari' : 'trình duyệt khác')));
+    return $os . ' · ' . $br;
+}
+
+/** Chặn máy thứ hai. Trả true nếu được phép; false thì đã api_fail. */
+function khtd_may_guard(array $me, array $ws, array $params): bool
+{
+    if (!empty($me['review'])) return true;
+    $gs = khtd_giamsat_cfg($ws['schema']);
+    if (!$gs) return true;
+    $sid = (string) $me['studentId']; $wid = (string) $ws['WorksheetID'];
+    $latest = khtd_giamsat_latest($ws, $sid);
+    if ($latest && $latest['Status'] !== 'DRAFT') return true;   // đã nộp: chỉ xem
+    $dev = preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($params['deviceId'] ?? ''));
+    if (strlen($dev) < 8) { api_fail('Trình duyệt này không gửi được mã máy — tải lại trang (không dùng chế độ ẩn danh).'); return false; }
+    $cur = khtd_may_get($wid, $sid);
+    if (!$cur || $cur['d'] === '') {
+        // Sau "Đổi máy": máy cũ (vẫn đang mở, gửi nhịp) không được tự gắn lại — chỉ máy khác mới được.
+        if ($cur && $cur['old'] !== '' && hash_equals($cur['old'], $dev)) {
+            api_fail('Giám thị đã chuyển bài của em sang máy khác — đăng nhập trên máy mới để làm tiếp.');
+            return false;
+        }
+        khtd_may_set($wid, $sid, $dev);
+        return true;
+    }
+    if (hash_equals($cur['d'], $dev)) return true;
+    $c = khtd_thi_clock($ws, $sid);
+    if ($c && $c['phase'] === 'chua') {   // chưa bắt đầu giờ thi: máy mới thay máy cũ
+        khtd_may_set($wid, $sid, $dev);
+        khtd_giamsat_log($sid, $wid, 'may_doi', 'Đổi sang ' . khtd_may_ua() . ' (trước giờ thi)', $latest);
+        return true;
+    }
+    khtd_giamsat_log($sid, $wid, 'may_khac', 'Máy khác (' . khtd_may_ua() . ') vào cùng MSSV — đã chặn', $latest);
+    api_fail('Bài thi của MSSV này đang làm trên một máy khác (' . $cur['ua'] . '). Mỗi sinh viên chỉ làm trên một máy. Cần đổi máy thì giơ tay để giám thị bấm “Đổi máy”.');
+    return false;
 }

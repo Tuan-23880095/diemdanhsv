@@ -100,6 +100,16 @@ class KhtdGiamSat {
       : `<div style="max-width:440px"><div style="font-size:15px;text-transform:uppercase;letter-spacing:.08em;opacity:.85">Thời gian chờ — đọc quy định, kiểm tra mẫu trên bàn</div><div style="font:800 min(22vw,120px)/1.1 ui-monospace,monospace;margin:10px 0">${mm(p.left)}</div><p style="margin:0">Hết thời gian chờ, bảng mô tả sẽ mở và bắt đầu tính ${this.thi.phut + (this.thi.them || 0)} phút làm bài.</p></div>`;
   }
 
+  /* Máy này không còn được làm bài (máy khác đang giữ bài, hoặc giám thị đã chuyển bài sang máy khác). */
+  _mayChan(msg) {
+    this.stop('');
+    const o = document.createElement('div'); o.id = 'gs-lock';
+    o.style.cssText = 'position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(30,41,59,.96);color:#fff;font:16px/1.5 system-ui,sans-serif;text-align:center';
+    o.innerHTML = '<div style="max-width:440px"><div style="font-size:44px">💻</div><h2 style="margin:6px 0;font-size:22px">Không làm bài trên máy này</h2><p id="gs-may-msg" style="margin:0"></p></div>';
+    o.querySelector('#gs-may-msg').textContent = msg;
+    document.body.appendChild(o);
+  }
+
   /* ---------- kết nối ---------- */
   _netTick() {
     if (!this.on || !this.netLockSec) return;
@@ -206,6 +216,7 @@ class KhtdGiamSat {
     }).catch((e) => {
       // Máy chủ trả lỗi nghiệp vụ (có thông điệp) vẫn là còn kết nối; chỉ lỗi mạng mới tính là mất kết nối.
       if (e && e.message && !/fetch|network|load failed|kết nối|đọc được|timeout/i.test(e.message)) this.lastOk = Date.now();
+      if (e && e.message && /máy khác|sang máy/i.test(e.message)) return this._mayChan(e.message);   // một MSSV — một máy (mục 39d)
       this._banner();
     });
   }
