@@ -126,7 +126,7 @@ function clo_columns(string $classId): array
     }
     $ids = array_map(static fn ($c) => (string) $c['GradeColumnID'], $cols);
     $in = implode(',', array_fill(0, count($ids), '?'));
-    $st = db()->prepare("SELECT GradeColumnID, CloID, Share FROM grade_column_clos WHERE GradeColumnID IN ($in)");
+    $st = db()->prepare("SELECT x.GradeColumnID, x.CloID, x.Share FROM grade_column_clos x LEFT JOIN course_clos c ON c.CloID = x.CloID WHERE x.GradeColumnID IN ($in) ORDER BY c.SortOrder, c.Code");
     $st->execute($ids);
     $shares = [];
     foreach ($st->fetchAll() as $s) {
@@ -737,4 +737,145 @@ function action_clo_save_scores(array $params): void
     });
     log_audit($me['userId'], $me['role'], 'CLO_SAVE_SCORES', 'CLASS', $classId, ['columnId' => $col['columnId'], 'column' => $col['name'], 'rows' => $n]);
     api_ok(['saved' => $n]);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Lấy dữ liệu từ Kiểm tra online (kiemtra/, bảng kt_*) — CHỈ ĐỌC     */
+/* ------------------------------------------------------------------ */
+
+/** Đã cài kiemtra (có bảng kt_exams) chưa. */
+function clo_kt_available(): bool
+{
+    static $has = null;
+    if ($has === null) {
+        $has = (int) db()->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('kt_exams','kt_attempts','kt_exam_items','kt_clos','kt_questions')")->fetchColumn() === 5;
+    }
+    return $has;
+}
+
+/** cloKtExams — GET {classId}. Các đề kiểm tra online của lớp (đề đã thu bài mới lấy điểm được). */
+function action_clo_kt_exams(array $params): void
+{
+    $me = require_role((string) ($params['token'] ?? ''), ['LECTURER', 'ADMIN']);
+    clo_require_schema();
+    $classId = trim((string) ($params['classId'] ?? ''));
+    admin_load_class($me, $classId);
+    if (!clo_kt_available()) {
+        api_ok(['available' => false, 'exams' => []]);
+        return;
+    }
+    $st = db()->prepare("SELECT e.ExamID, e.Title, e.Status, e.StartedAt, e.ClosedAt, " .
+        "(SELECT COUNT(*) FROM kt_attempts a WHERE a.ExamID = e.ExamID AND a.Status = 'SUBMITTED') AS Submitted " .
+        "FROM kt_exams e WHERE e.ClassID = :c ORDER BY COALESCE(e.StartedAt, e.CreatedAt) DESC");
+    $st->execute(['c' => $classId]);
+    api_ok(['available' => true, 'exams' => array_map(static fn ($e) => [
+        'examId' => (string) $e['ExamID'], 'title' => (string) $e['Title'], 'status' => (string) $e['Status'],
+        'startedAt' => $e['StartedAt'] ? db_stamp_to_iso((string) $e['StartedAt']) : '',
+        'closedAt' => $e['ClosedAt'] ? db_stamp_to_iso((string) $e['ClosedAt']) : '', 'submitted' => (int) $e['Submitted'],
+    ], $st->fetchAll())]);
+}
+
+/**
+ * cloKtScores — GET {classId, examId}. Điểm thang 10 + điểm theo từng CLO (theo câu hỏi đã gắn CLO
+ * trong đề, nội dung đóng băng kt_exam_items.SnapshotJSON) của mọi bài ĐÃ NỘP. CLO của kiemtra
+ * (kt_clos) được ghép với CLO của môn (course_clos) theo MÃ (CLO1 ↔ CLO1, không phân biệt hoa thường).
+ */
+function action_clo_kt_scores(array $params): void
+{
+    $me = require_role((string) ($params['token'] ?? ''), ['LECTURER', 'ADMIN']);
+    clo_require_schema();
+    $classId = trim((string) ($params['classId'] ?? ''));
+    $cls = admin_load_class($me, $classId);
+    if (!clo_kt_available()) {
+        throw new RuntimeException('Hệ thống Kiểm tra online chưa được cài trên CSDL này.');
+    }
+    $st = db()->prepare('SELECT * FROM kt_exams WHERE ExamID = :e AND ClassID = :c');
+    $st->execute(['e' => trim((string) ($params['examId'] ?? '')), 'c' => $classId]);
+    $exam = $st->fetch();
+    if (!$exam) {
+        throw new RuntimeException('Không tìm thấy bài kiểm tra này trong lớp.');
+    }
+    if ($exam['Status'] !== 'CLOSED') {
+        throw new RuntimeException('Bài kiểm tra chưa thu bài (đóng phòng) — điểm chưa chốt.');
+    }
+
+    // Mã CLO của kiemtra và của môn
+    $kt = [];
+    $st = db()->prepare('SELECT CloID, Code FROM kt_clos WHERE CourseID = :co');
+    $st->execute(['co' => $cls['CourseID']]);
+    foreach ($st->fetchAll() as $c) $kt[(string) $c['CloID']] = (string) $c['Code'];
+    $course = [];
+    foreach (clo_list((string) $cls['CourseID']) as $c) $course[mb_strtoupper($c['code'])] = $c['cloId'];
+
+    // Câu hỏi trong đề → CLO + điểm tối đa
+    $st = db()->prepare('SELECT i.QuestionID, i.Points, i.SnapshotJSON, q.CloID AS BankClo FROM kt_exam_items i LEFT JOIN kt_questions q ON q.QuestionID = i.QuestionID WHERE i.ExamID = :e');
+    $st->execute(['e' => $exam['ExamID']]);
+    $qClo = [];
+    $cloMax = [];
+    $total = 0.0;
+    foreach ($st->fetchAll() as $it) {
+        $snap = json_decode((string) $it['SnapshotJSON'], true) ?: [];
+        $ktId = (string) ($snap['cloId'] ?? $it['BankClo'] ?? '');
+        $code = $ktId !== '' ? ($kt[$ktId] ?? ($snap['cloCode'] ?? '(CLO đã xoá)')) : '(chưa gắn CLO)';
+        $qClo[(string) $it['QuestionID']] = $code;
+        $cloMax[$code] = ($cloMax[$code] ?? 0) + (float) $it['Points'];
+        $total += (float) $it['Points'];
+    }
+    ksort($cloMax, SORT_NATURAL);
+    $clos = [];
+    foreach ($cloMax as $code => $m) {
+        $clos[] = ['code' => $code, 'cloId' => $course[mb_strtoupper($code)] ?? null, 'maxPoints' => round($m, 2),
+            'weightPct' => $total > 0 ? round($m / $total * 100, 1) : 0];
+    }
+
+    $st = db()->prepare("SELECT StudentID, MSSV, FullName, Score10, DetailJSON, Violations FROM kt_attempts WHERE ExamID = :e AND Status = 'SUBMITTED' ORDER BY MSSV");
+    $st->execute(['e' => $exam['ExamID']]);
+    $rows = [];
+    $taken = [];
+    foreach ($st->fetchAll() as $a) {
+        $det = json_decode((string) $a['DetailJSON'], true) ?: [];
+        $got = array_fill_keys(array_keys($cloMax), 0.0);
+        foreach ($det as $qid => $d) {
+            $code = $qClo[(string) $qid] ?? null;
+            if ($code !== null) $got[$code] += (float) ($d['e'] ?? 0);
+        }
+        $rows[] = ['mssv' => (string) $a['MSSV'], 'fullName' => (string) $a['FullName'],
+            'score10' => $a['Score10'] === null ? null : (float) $a['Score10'], 'violations' => (int) $a['Violations'],
+            'clo' => (object) array_map(static fn ($v) => round($v, 2), $got)];
+        $taken[(string) $a['StudentID']] = true;
+    }
+    $notTaken = array_values(array_map(static fn ($r) => $r['mssv'], array_filter(clo_roster($classId), static fn ($r) => !isset($taken[$r['studentId']]))));
+
+    api_ok(['exam' => ['examId' => (string) $exam['ExamID'], 'title' => (string) $exam['Title'],
+        'startedAt' => $exam['StartedAt'] ? db_stamp_to_iso((string) $exam['StartedAt']) : '', 'maxPoints' => round($total, 2)],
+        'clos' => $clos, 'rows' => $rows, 'notTaken' => $notTaken]);
+}
+
+/** cloImportKtClos — POST {courseId}. Chép CLO đang dùng ở kiemtra (kt_clos) sang CLO của môn; mã đã có thì bỏ qua. */
+function action_clo_import_kt_clos(array $params): void
+{
+    $me = require_role((string) ($params['token'] ?? ''), ['LECTURER', 'ADMIN']);
+    clo_require_schema();
+    $courseId = trim((string) ($params['courseId'] ?? ''));
+    clo_course_access($me, $courseId);
+    if (!clo_kt_available()) {
+        throw new RuntimeException('Hệ thống Kiểm tra online chưa được cài trên CSDL này.');
+    }
+    $st = db()->prepare("SELECT Code, Description, SortOrder FROM kt_clos WHERE CourseID = :co AND Status = 'ACTIVE' ORDER BY SortOrder, Code");
+    $st->execute(['co' => $courseId]);
+    $src = $st->fetchAll();
+    $have = array_map('mb_strtoupper', array_column(clo_list($courseId, false), 'code'));
+    $added = [];
+    foreach ($src as $c) {
+        $code = strtoupper(preg_replace('/\s+/', '', (string) $c['Code']));
+        if ($code === '' || in_array(mb_strtoupper($code), $have, true) || !preg_match('/^[A-Z0-9._-]{1,20}$/', $code)) continue;
+        db()->prepare('INSERT INTO course_clos (CloID, CourseID, Code, Description, SortOrder) VALUES (:id, :co, :code, :d, :o)')
+            ->execute(['id' => new_id('CLO'), 'co' => $courseId, 'code' => $code, 'd' => mb_substr((string) $c['Description'], 0, 500), 'o' => (int) $c['SortOrder']]);
+        $have[] = $code;
+        $added[] = $code;
+    }
+    if ($added) {
+        log_audit($me['userId'], $me['role'], 'CLO_IMPORT_KT', 'COURSE', $courseId, ['added' => $added]);
+    }
+    api_ok(['added' => $added, 'found' => count($src), 'clos' => clo_list($courseId, false)]);
 }

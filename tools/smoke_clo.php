@@ -44,6 +44,10 @@ function near($a, $b): bool { return $a !== null && abs((float) $a - (float) $b)
 
 $pdo = db();
 $cleanup = static function (PDO $pdo): void {
+    foreach (['kt_attempts', 'kt_exam_items'] as $t) $pdo->exec("DELETE FROM $t WHERE ExamID LIKE 'CLT\\_%'");
+    $pdo->exec("DELETE FROM kt_exams WHERE ExamID LIKE 'CLT\\_%'");
+    $pdo->exec("DELETE FROM kt_questions WHERE QuestionID LIKE 'CLT\\_%'");
+    $pdo->exec("DELETE FROM kt_clos WHERE CloID LIKE 'CLT\\_%'");
     $pdo->exec("DELETE FROM grade_clo_scores WHERE ClassID LIKE 'CLT\\_%'");
     $pdo->exec("DELETE x FROM grade_column_clos x JOIN grade_columns c ON c.GradeColumnID = x.GradeColumnID WHERE c.ClassID LIKE 'CLT\\_%'");
     $pdo->exec("DELETE FROM grades WHERE ClassID LIKE 'CLT\\_%'");
@@ -151,6 +155,46 @@ echo "== Đổi cấu trúc DIRECT ==\n";
 $r = call('POST', ['action' => 'cloSaveColumn', 'token' => $gv, 'classId' => 'CLT_C1', 'columnId' => $colCK, 'name' => 'Cuối kỳ', 'weight' => 50, 'cloMode' => 'DIRECT', 'shares' => [['cloId' => $clo1, 'share' => 10]]]);
 $r2 = call('GET', ['action' => 'cloScores', 'token' => $gv, 'classId' => 'CLT_C1', 'columnId' => $colCK]);
 check('bỏ phần CLO2 → điểm cột tính lại từ phần còn lại (SV1: 3)', ok($r) && near($r2['data']['rows'][0]['score'], 3), $r2['data']['rows'][0] ?? $r);
+echo "== Lấy từ Kiểm tra online (kiemtra) ==\n";
+$ins('kt_clos', ['CloID' => 'CLT_K1', 'CourseID' => 'CLT_CO', 'Code' => 'CLO1', 'Description' => 'kt clo1']);
+$ins('kt_clos', ['CloID' => 'CLT_K2', 'CourseID' => 'CLT_CO', 'Code' => 'CLO2', 'Description' => 'kt clo2']);
+$ins('kt_clos', ['CloID' => 'CLT_K3', 'CourseID' => 'CLT_CO', 'Code' => 'CLO3', 'Description' => 'Vận dụng (chỉ có ở kiemtra)', 'SortOrder' => 3]);
+foreach ([1 => 'CLT_K1', 2 => 'CLT_K1', 3 => 'CLT_K2', 4 => 'CLT_K2'] as $i => $k) {
+    $ins('kt_questions', ['QuestionID' => "CLT_Q$i", 'CourseID' => 'CLT_CO', 'Stem' => "Câu $i", 'AnswerJSON' => '["A"]', 'CloID' => $k]);
+}
+$ins('kt_exams', ['ExamID' => 'CLT_X1', 'ClassID' => 'CLT_C1', 'Title' => 'Giữa kỳ online', 'Code' => 'CLTX01', 'Status' => 'CLOSED', 'SupervisorPin' => '123456', 'StartedAt' => '2026-11-20 08:00:00']);
+$ins('kt_exams', ['ExamID' => 'CLT_X2', 'ClassID' => 'CLT_C1', 'Title' => 'Đang mở', 'Code' => 'CLTX02', 'Status' => 'RUNNING', 'SupervisorPin' => '123456']);
+// Câu 1, 2 (CLO1) 2 điểm/câu; câu 3, 4 (CLO2) 3 điểm/câu → đề 10 điểm: CLO1 40%, CLO2 60%. Câu 4 snapshot ghi cloId riêng.
+foreach ([1 => 2, 2 => 2, 3 => 3, 4 => 3] as $i => $pts) {
+    $ins('kt_exam_items', ['ExamID' => 'CLT_X1', 'QuestionID' => "CLT_Q$i", 'Ord' => $i, 'Points' => $pts,
+        'SnapshotJSON' => json_encode(['type' => 'single', 'cloId' => $i <= 2 ? 'CLT_K1' : 'CLT_K2', 'points' => $pts])]);
+}
+$ins('kt_attempts', ['AttemptID' => 'CLT_A1', 'ExamID' => 'CLT_X1', 'StudentID' => 'CLT_S1', 'MSSV' => '99600001', 'FullName' => 'SV CLO 1', 'TokenHash' => str_repeat('a', 64),
+    'Status' => 'SUBMITTED', 'Score10' => 7, 'DetailJSON' => json_encode(['CLT_Q1' => ['e' => 2, 'm' => 2], 'CLT_Q2' => ['e' => 2, 'm' => 2], 'CLT_Q3' => ['e' => 3, 'm' => 3], 'CLT_Q4' => ['e' => 0, 'm' => 3]])]);
+$ins('kt_attempts', ['AttemptID' => 'CLT_A2', 'ExamID' => 'CLT_X1', 'StudentID' => 'CLT_S2', 'MSSV' => '99600002', 'FullName' => 'SV CLO 2', 'TokenHash' => str_repeat('b', 64),
+    'Status' => 'SUBMITTED', 'Score10' => 4.5, 'Violations' => 2, 'DetailJSON' => json_encode(['CLT_Q1' => ['e' => 0, 'm' => 2], 'CLT_Q2' => ['e' => 1.5, 'm' => 2], 'CLT_Q3' => ['e' => 3, 'm' => 3], 'CLT_Q4' => ['e' => 0, 'm' => 3]])]);
+$r = call('GET', ['action' => 'cloKtExams', 'token' => $gv, 'classId' => 'CLT_C1']);
+check('liệt kê 2 đề kiemtra của lớp, đề đã thu có 2 bài nộp', ok($r) && $r['data']['available'] === true && count($r['data']['exams']) === 2 &&
+    array_column($r['data']['exams'], 'submitted', 'examId')['CLT_X1'] === 2, $r['data'] ?? $r);
+check('GV ngoài không xem đề kiemtra của lớp', err(call('GET', ['action' => 'cloKtExams', 'token' => $gv2, 'classId' => 'CLT_C1']), 'không có quyền'));
+check('đề chưa thu bài → không lấy điểm', err(call('GET', ['action' => 'cloKtScores', 'token' => $gv, 'classId' => 'CLT_C1', 'examId' => 'CLT_X2']), 'chưa thu bài'));
+check('đề của lớp khác → không tìm thấy', err(call('GET', ['action' => 'cloKtScores', 'token' => $gv, 'classId' => 'CLT_C2', 'examId' => 'CLT_X1']), 'Không tìm thấy'));
+$r = call('GET', ['action' => 'cloKtScores', 'token' => $gv, 'classId' => 'CLT_C1', 'examId' => 'CLT_X1']);
+$d = $r['data'] ?? [];
+$kc = array_column($d['clos'] ?? [], null, 'code');
+check('CLO của đề: CLO1 4đ (40%), CLO2 6đ (60%), ghép đúng CLO của môn', ok($r) && near($kc['CLO1']['maxPoints'], 4) && near($kc['CLO2']['weightPct'], 60) &&
+    $kc['CLO1']['cloId'] === $clo1 && $kc['CLO2']['cloId'] === $clo2, $d['clos'] ?? $r);
+$k1 = array_column($d['rows'], null, 'mssv');
+check('điểm SV1: thang 10 = 7; CLO1 4/4, CLO2 3/6', near($k1['99600001']['score10'], 7) && near($k1['99600001']['clo']['CLO1'], 4) && near($k1['99600001']['clo']['CLO2'], 3), $k1['99600001'] ?? null);
+check('SV2 có số lần vi phạm; SV3 nằm trong danh sách chưa thi', $k1['99600002']['violations'] === 2 && $d['notTaken'] === ['99600003'], [$d['notTaken'] ?? null]);
+$r = call('POST', ['action' => 'cloImportKtClos', 'token' => $gv, 'courseId' => 'CLT_CO']);
+check('lấy CLO từ kiemtra: chỉ thêm CLO3 (CLO1, CLO2 đã có)', ok($r) && $r['data']['added'] === ['CLO3'] && count($r['data']['clos']) === 3, $r['data'] ?? $r);
+$r = call('POST', ['action' => 'cloImportKtClos', 'token' => $gv, 'courseId' => 'CLT_CO']);
+check('chạy lại không thêm trùng', ok($r) && $r['data']['added'] === [], $r['data'] ?? $r);
+$n = (int) $pdo->query("SELECT COUNT(*) FROM kt_attempts WHERE ExamID = 'CLT_X1' AND Status = 'SUBMITTED'")->fetchColumn();
+check('không đổi dữ liệu kiemtra', $n === 2);
+file_put_contents(sys_get_temp_dir() . '/clo-kt-sample.json', json_encode(call('GET', ['action' => 'cloKtScores', 'token' => $gv, 'classId' => 'CLT_C1', 'examId' => 'CLT_X1'])['data'], JSON_UNESCAPED_UNICODE));
+
 $dump = archive_dump_rows('CLT_C1');
 check('gói lưu trữ cuối kỳ có cấu trúc CLO, điểm phần CLO, nhóm', count($dump['grade_column_clos']) === 3 && count($dump['grade_clo_scores']) > 0 && count($dump['student_groups']) === 1 && count($dump['student_group_members']) === 2,
     array_map('count', array_intersect_key($dump, array_flip(['grade_column_clos', 'grade_clo_scores', 'student_groups', 'student_group_members']))));
