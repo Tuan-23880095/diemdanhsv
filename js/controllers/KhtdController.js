@@ -26,6 +26,7 @@ class KhtdController {
     document.getElementById('btn-logout').addEventListener('click', () => { sessionStorage.removeItem('khtd_token'); location.reload(); });
     document.getElementById('ws-list').addEventListener('click', (e) => { const b = e.target.closest('.ws-item'); if (b) this.openWorksheet(b.dataset.ws); });
     document.getElementById('btn-back').addEventListener('click', () => this.showList());
+    if (window.KHTD_ONLY_NO) document.getElementById('btn-back').classList.add('hidden');   // trang thi riêng: không có danh sách
     document.getElementById('btn-save').addEventListener('click', () => this.saveDraft(true));
     document.getElementById('btn-submit').addEventListener('click', () => this.submit());
     document.getElementById('btn-retake').addEventListener('click', () => this.retake());
@@ -76,7 +77,17 @@ class KhtdController {
     try {
       const d = await this.api.khtdListWorksheets(this.token);
       const list = this.onlyThisCourse(d.worksheets || []);
-      this.view.setStudent(d.student); this.view.renderWorksheetList(list, d.examForecast);
+      this.view.setStudent(d.student);
+      const only = Number(window.KHTD_ONLY_NO || 0);   // trang thi riêng (dkv/thi.html): chỉ một phiếu, vào thẳng
+      if (only) {
+        const w = list.find((x) => Number(x.No) === only && x.Status !== 'HIDDEN');
+        clearTimeout(this._onlyPoll);
+        if (w) return this.openWorksheet(w.WorksheetID);
+        this.view.renderOnlyWaiting(only);
+        this._onlyPoll = setTimeout(() => { if (this.token && !this.ws) this.showList(); }, 10000);   // chờ giám thị mở phiếu thi
+        return;
+      }
+      this.view.renderWorksheetList(list, d.examForecast);
       if (this._autoNo) {
         const no = this._autoNo; this._autoNo = null;
         const w = list.find((x) => Number(x.No) === no && x.Status !== 'HIDDEN');
@@ -316,8 +327,20 @@ class KhtdController {
 
   async loadClass() {
     this.view.renderPracticeBoard(null);
-    try { this.view.renderLecturer(await this.api.khtdLecturerList(this.token, this.classId)); }
+    const only = Number(window.KHTD_ONLY_NO || 0);   // quanly.html?thi=7: chỉ phiếu thi + bảng giám sát
+    try {
+      const d = await this.api.khtdLecturerList(this.token, this.classId);
+      if (only) {
+        d.worksheets = (d.worksheets || []).filter((w) => Number(w.No) === only);
+        d.submissions = (d.submissions || []).filter((x) => Number(x.No) === only);
+      }
+      this.view.renderLecturer(d);
+      const w = only && d.worksheets[0];
+      if (w && w.GiamSat && this.gsBoardWs !== w.WorksheetID) this.startGsBoard(w.WorksheetID);
+      if (only && !w) this.view.msg(`Lớp chưa có phiếu ${only} — bấm “Tạo / bổ sung phiếu”.`, 'err');
+    }
     catch (err) { this.view.msg(err.message, 'err'); }
+    if (only) { this.loadCode(); return; }
     this.loadCode();
     this.loadReview();
     this.loadStats();
