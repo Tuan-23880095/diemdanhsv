@@ -81,7 +81,7 @@
 
   /* ---------- ngôn ngữ HH ----------
    * Mỗi lệnh một dòng (hoặc cách bằng ;). Dòng bắt đầu # là ghi chú.
-   * A=(0,0)        định nghĩa điểm 2D;  S=(2,1,3) điểm 3D (tự chiếu xiên)
+   * A=(0,0)        định nghĩa điểm 2D;  S=(2,1,3) điểm 3D (tự chiếu xiên); _P=(1,2) điểm phụ (không ghi tên)
    * diem A B C     chấm + tên điểm      | ten A B C   chỉ ghi tên
    * doan A B [dut] đoạn thẳng            | duong A B C ... đường gấp khúc
    * dagiac A B C [to]                    | vecto A B
@@ -110,11 +110,11 @@
     var KIEU = { dut: 1, day: 1, to: 1, do: 1, xanh: 1, luc: 1, cam: 1, tim: 1, xam: 1, den: 1, manh: 1 };
     function kieu(tk) { var k = {}; tk.forEach(function (t) { if (typeof t === 'string' && KIEU[t]) k[t] = 1; }); return k; }
     function chu(tk) { for (var i = 0; i < tk.length; i++) if (typeof tk[i] === 'object') return tk[i].s; return null; }
-    function ten(tk) { return tk.filter(function (t) { return typeof t === 'string' && !KIEU[t] && /^[A-Za-z][A-Za-z0-9_']*$/.test(t); }); }
+    function ten(tk) { return tk.filter(function (t) { return typeof t === 'string' && !KIEU[t] && /^_?[A-Za-z][A-Za-z0-9_']*$/.test(t); }); }
 
     cmds.forEach(function (tk) {
       var dau = typeof tk[0] === 'string' ? tk[0] : '';
-      var md = dau.match(/^([A-Za-z][A-Za-z0-9_']*)=\((.+)\)$/) || (tk.join && tk.map(function (t) { return typeof t === 'string' ? t : '"' + t.s + '"'; }).join('').match(/^([A-Za-z][A-Za-z0-9_']*)=\((.+)\)$/));
+      var md = dau.match(/^(_?[A-Za-z][A-Za-z0-9_']*)=\((.+)\)$/) || (tk.join && tk.map(function (t) { return typeof t === 'string' ? t : '"' + t.s + '"'; }).join('').match(/^(_?[A-Za-z][A-Za-z0-9_']*)=\((.+)\)$/));
       if (md) {
         var c = md[2].split(/[,;]/).map(Number);
         if (c.some(isNaN)) throw new Error('toạ độ sai: ' + md[0]);
@@ -220,9 +220,10 @@
     var daGhiTen = {};
     function ghiTen(n, nhan, mauChu) {
       if (daGhiTen[n] && !nhan) return;
+      if (n[0] === '_' && !nhan) return;   /* điểm phụ: tên bắt đầu bằng _ thì không ghi tên */
       daGhiTen[n] = 1;
-      var p = q(n), dx = p[0] - cx, dy = p[1] - cy, d = Math.hypot(dx, dy) || 1;
-      if (nP < 2) { dx = -1; dy = 1; d = Math.SQRT2; }
+      var p = q(n), dx = p[0] - cx, dy = p[1] - cy, d = Math.hypot(dx, dy);
+      if (nP < 2 || d * s < 4) { dx = 0.8; dy = -0.6; d = 1; }   /* điểm ở đúng tâm: đặt tên lệch xuống phải */
       var lx = +X(p[0]) + 13 * dx / d, ly = +Y(p[1]) - 13 * dy / d + 5;
       var t = tao('text', { x: lx.toFixed(1), y: ly.toFixed(1), 'text-anchor': 'middle', 'font-style': 'italic', fill: mauChu || MAU.den, 'paint-order': 'stroke', stroke: '#fff', 'stroke-width': 3 }, gN);
       chuChiSo(t, nhan || n);
@@ -270,7 +271,7 @@
         a = net(k); a.cx = X(o[0]); a.cy = Y(o[1]); a.r = (r * s).toFixed(2);
         if (k.to) { a.fill = mau(k); a['fill-opacity'] = 0.1; }
         tao('circle', a, gH);
-        tao('circle', { cx: X(o[0]), cy: Y(o[1]), r: 2.4, fill: MAU.den }, gN);
+        if (N[0][0] !== '_') tao('circle', { cx: X(o[0]), cy: Y(o[1]), r: 2.4, fill: MAU.den }, gN);
         ghiTen(N[0]);
       } else if (L === 'diem' || L === 'ten') {
         N.forEach(function (n) {

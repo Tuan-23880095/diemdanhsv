@@ -121,7 +121,7 @@ def anh_base64(duong_dan: str, rong_toi_da: int = 640) -> str:
 # ---------------- AI: mô tả bằng lời → ngôn ngữ HH ----------------
 PROMPT_HH = """Bạn chuyển mô tả hình học/đồ thị thành NGÔN NGỮ HH (mỗi lệnh một dòng). Chỉ in mã HH, không giải thích.
 Lệnh:
-A=(x,y) | S=(x,y,z)   định nghĩa điểm (3D tự chiếu xiên; trục y là chiều sâu)
+A=(x,y) | S=(x,y,z)   định nghĩa điểm (3D tự chiếu xiên; trục y là chiều sâu); _P=(x,y) điểm phụ, không ghi tên
 diem A B | ten A B    chấm+tên | chỉ tên
 doan A B [dut]        đoạn thẳng (dut = nét đứt, dùng cho cạnh khuất)
 duong A B C           gấp khúc     | dagiac A B C [to] đa giác (to = tô nhạt)
