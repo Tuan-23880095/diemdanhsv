@@ -1146,8 +1146,8 @@ function action_khtd_seed_worksheets(array $params): void
         $stmt = db()->prepare('SELECT WorksheetID, SchemaJSON FROM khtd_worksheets WHERE ClassID = :c AND No = :n LIMIT 1');
         $stmt->execute(['c' => $classId, 'n' => $no]);
         if ($old = $stmt->fetch()) {
-            // Bộ Đ&KV: phiếu đã tạo nhưng CHƯA có bài làm nào (kể cả nháp) → cập nhật nội dung theo dkv_phieu.json mới.
-            if ($bo === 'dkv') {
+            // Bộ Đ&KV và bộ CHĐ: phiếu đã tạo nhưng CHƯA có bài làm nào (kể cả nháp) → cập nhật nội dung theo tệp *_phieu.json mới.
+            if ($bo === 'dkv' || $bo === 'chd') {
                 $cnt = db()->prepare('SELECT COUNT(*) FROM khtd_submissions WHERE WorksheetID = :w');
                 $cnt->execute(['w' => $old['WorksheetID']]);
                 $nd = $def; unset($nd['max_attempts'], $nd['score_policy'], $nd['status']);

@@ -106,6 +106,16 @@ check('GV tạo 15 phiếu CHĐ', ok($r) && count($r['data']['created']) === 15,
 $ids = []; foreach (($r['data']['created'] ?? []) as $c) $ids[(int) $c['no']] = $c['id'];
 $r = call('POST', ['action' => 'khtdSeedWorksheets', 'token' => $gv, 'classId' => 'CHT_C1', 'bo' => 'chd']);
 check('tạo lại không trùng (0 phiếu mới)', ok($r) && count($r['data']['created']) === 0, $r);
+// Phiếu đã tạo theo bản cũ, chưa có bài làm → bấm "Tạo / bổ sung" lại thì nhận nội dung mới của chd_phieu.json.
+$cu = json_decode((string) $pdo->query("SELECT SchemaJSON FROM khtd_worksheets WHERE ClassID = 'CHT_C1' AND No = 4")->fetchColumn(), true);
+foreach ($cu['sections'] as &$s) if (($s['id'] ?? '') === 'thongso') $s['rows'] = array_slice($s['rows'], 0, 7);
+unset($s);
+$pdo->prepare("UPDATE khtd_worksheets SET SchemaJSON = :s WHERE ClassID = 'CHT_C1' AND No = 4")->execute(['s' => json_encode($cu, JSON_UNESCAPED_UNICODE)]);
+$r = call('POST', ['action' => 'khtdSeedWorksheets', 'token' => $gv, 'classId' => 'CHT_C1', 'bo' => 'chd']);
+$moi = json_decode((string) $pdo->query("SELECT SchemaJSON FROM khtd_worksheets WHERE ClassID = 'CHT_C1' AND No = 4")->fetchColumn(), true);
+$soHang = 0; foreach ($moi['sections'] as $s) if (($s['id'] ?? '') === 'thongso') $soHang = count($s['rows']);
+check('phiếu 4 bản cũ, chưa có bài → cập nhật theo chd_phieu.json (9 hàng thông số, có mv)',
+    ok($r) && count($r['data']['created']) === 0 && in_array(4, array_map(static fn ($x) => (int) $x['no'], $r['data']['updated'] ?? []), true) && $soHang === 9, $r);
 $st = $pdo->query("SELECT No, Status, MaxAttempts, ScorePolicy FROM khtd_worksheets WHERE ClassID = 'CHT_C1' ORDER BY No")->fetchAll();
 $by = []; foreach ($st as $x) $by[(int) $x['No']] = $x;
 check('phiếu 1–6, phiếu con 21–24 và mốc 1 (số 11) mở; mốc 12–15 ẩn', $by[1]['Status'] === 'OPEN' && $by[21]['Status'] === 'OPEN' && $by[24]['Status'] === 'OPEN' && $by[11]['Status'] === 'OPEN' && $by[12]['Status'] === 'HIDDEN' && $by[15]['Status'] === 'HIDDEN', $st);
