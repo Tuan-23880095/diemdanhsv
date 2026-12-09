@@ -635,6 +635,7 @@ CREATE TABLE IF NOT EXISTS oppm_assignments (
   Mode          ENUM('GROUP','INDIVIDUAL_PRE','INDIVIDUAL_POST','INDIVIDUAL') NOT NULL DEFAULT 'GROUP',
   Title         VARCHAR(200) NOT NULL,
   PeriodCount   TINYINT UNSIGNED NOT NULL DEFAULT 4, -- số kỳ báo cáo (kỳ 0 = lập phiếu)
+  CurrentPeriod TINYINT UNSIGNED NOT NULL DEFAULT 0, -- kỳ đang mở (migration 013)
   WeightsJSON   TEXT NULL,                           -- tỉ trọng điểm, mặc định docs/08 mục 5
   GradeColumnID VARCHAR(40)  NULL,                   -- đẩy điểm cuối vào cột điểm của lớp (tuỳ chọn)
   OpenAt        DATETIME NULL,
@@ -675,6 +676,7 @@ CREATE TABLE IF NOT EXISTS oppm_sheets (
   ProjectID    VARCHAR(40) NOT NULL,
   PeriodNo     TINYINT UNSIGNED NOT NULL DEFAULT 0,
   ContentJSON  MEDIUMTEXT  NOT NULL,                 -- mục tiêu, nhiệm vụ, ma trận, thời gian, chủ trì, chi phí, tóm tắt & dự báo
+  UpdatedBy    VARCHAR(40) NULL,                     -- người học sửa gần nhất (migration 013)
   Status       ENUM('DRAFT','SUBMITTED','SYS_GRADED','FINAL') NOT NULL DEFAULT 'DRAFT',
   SubmittedBy  VARCHAR(40) NULL,                     -- oppm_learners.LearnerID
   SubmittedAt  DATETIME NULL,

@@ -143,6 +143,22 @@ const KNOWN_ACTIONS = [
     'oppmGvGrade'           => 'POST',
     'oppmGvActivity'        => 'GET',
     'oppmSeed'              => 'POST',
+    // OPPM giai đoạn 2 — dự án, phiếu OPPM theo kỳ, biến cố, họp nhóm, tự học (api/lib/oppm_project.php, docs/04 mục 47).
+    'oppmProjects'          => 'GET',
+    'oppmProject'           => 'GET',
+    'oppmSaveSheet'         => 'POST',
+    'oppmSubmitSheet'       => 'POST',
+    'oppmRespondEvent'      => 'POST',
+    'oppmSaveMeeting'       => 'POST',
+    'oppmConfirmMeeting'    => 'POST',
+    'oppmSaveStudy'         => 'POST',
+    'oppmGvTeams'           => 'GET',
+    'oppmGvSaveTeams'       => 'POST',
+    'oppmGvScenarios'       => 'GET',
+    'oppmGvSaveAssignment'  => 'POST',
+    'oppmGvAdvance'         => 'POST',
+    'oppmGvProjects'        => 'GET',
+    'oppmGvProject'         => 'GET',
 ];
 
 /** Điều hướng theo $action, gọi thẳng api_ok()/api_fail() (hai hàm này tự exit). */
@@ -320,6 +336,21 @@ function api_dispatch(string $action, string $method, array $params): void
         case 'oppmGvGrade':           action_oppm_gv_grade($params);          return;
         case 'oppmGvActivity':        action_oppm_gv_activity($params);       return;
         case 'oppmSeed':              action_oppm_seed($params);              return;
+        case 'oppmProjects':          action_oppm_projects($params);          return;
+        case 'oppmProject':           action_oppm_project($params);           return;
+        case 'oppmSaveSheet':         action_oppm_save_sheet($params);        return;
+        case 'oppmSubmitSheet':       action_oppm_submit_sheet($params);      return;
+        case 'oppmRespondEvent':      action_oppm_respond_event($params);     return;
+        case 'oppmSaveMeeting':       action_oppm_save_meeting($params);      return;
+        case 'oppmConfirmMeeting':    action_oppm_confirm_meeting($params);   return;
+        case 'oppmSaveStudy':         action_oppm_save_study($params);        return;
+        case 'oppmGvTeams':           action_oppm_gv_teams($params);          return;
+        case 'oppmGvSaveTeams':       action_oppm_gv_save_teams($params);     return;
+        case 'oppmGvScenarios':       action_oppm_gv_scenarios($params);      return;
+        case 'oppmGvSaveAssignment':  action_oppm_gv_save_assignment($params);return;
+        case 'oppmGvAdvance':         action_oppm_gv_advance($params);        return;
+        case 'oppmGvProjects':        action_oppm_gv_projects($params);       return;
+        case 'oppmGvProject':         action_oppm_gv_project($params);        return;
     }
 }
 

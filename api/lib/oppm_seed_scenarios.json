@@ -1,0 +1,74 @@
+{
+  "_note": "Tình huống dự án mẫu và thang đánh giá OPPM (docs/08 mục 8, 9). Tình huống: brief = bối cảnh, ngân sách/nguồn lực, số tuần; events = biến cố phát theo kỳ báo cáo (period). Nạp bằng oppmSeed: cùng Code thì cập nhật nội dung. Giảng viên sửa hoặc thêm tình huống bằng cách sửa tệp này rồi nạp lại.",
+  "scenarios": [
+    {
+      "code": "SEM-GTN-01", "level": "DH",
+      "title": "Seminar khoa học đầu tiên — Giới thiệu ngành Địa chất",
+      "brief": {
+        "boi_canh": "Nhóm 6–8 tân sinh viên chuẩn bị một bài seminar 12–15 phút về một vấn đề địa chất thực tế (ví dụ sụt lún ở ĐBSCL, đất hiếm, sạt lở bờ sông) và trả lời phản biện của nhóm bạn. Thời gian chuẩn bị 4 tuần.",
+        "san_pham": "Slide 12–15 trang, bài nói 12–15 phút, danh mục ít nhất 5 tài liệu tham khảo, biên bản họp nhóm.",
+        "so_tuan": 4,
+        "nguon_luc": {"loai": "GIO_TU_HOC", "nhan": "Nguồn lực học tập (giờ tự học)", "don_vi": "giờ", "ngan_sach": 48},
+        "goi_y_muc_tieu": ["Mục tiêu đề tài: trả lời được câu hỏi khoa học cụ thể, có số liệu và nguồn tin cậy", "Mục tiêu kỹ năng: mỗi thành viên đứng tên chịu trách nhiệm (A) ít nhất một đầu việc"],
+        "goi_y_nhiem_vu": ["Chọn đề tài và câu hỏi khoa học", "Tìm và chấm nguồn tài liệu", "Viết nội dung khoa học", "Thiết kế slide", "Tập thuyết trình", "Chuẩn bị trả lời phản biện"]
+      },
+      "events": [
+        {"code": "E1-OM", "period": 1, "title": "Một thành viên ốm 5 ngày", "text": "Bạn phụ trách phần tìm tài liệu bị ốm, không làm được việc trong 5 ngày tới.", "goi_y": "Phân lại việc, cập nhật người phụ trách hoặc thời gian trên phiếu, báo trạng thái đúng màu."},
+        {"code": "E2-SO-LIEU", "period": 2, "title": "Hai nguồn cho số liệu mâu thuẫn", "text": "Hai tài liệu nhóm dùng đưa ra tốc độ sụt lún khác nhau gấp đôi.", "goi_y": "Kiểm tra lại nguồn theo C.R.A.A.P, ghi rõ lựa chọn và lý do trong ô Tóm tắt; thêm việc nếu cần."},
+        {"code": "E3-DOI-LICH", "period": 3, "title": "Lịch báo cáo dời sớm 2 ngày", "text": "Khoa thông báo buổi seminar dời sớm hơn 2 ngày so với kế hoạch.", "goi_y": "Rút ngắn lịch, ưu tiên việc quan trọng, nêu rủi ro trong ô Dự báo."}
+      ]
+    },
+    {
+      "code": "THUC-DIA-01", "level": "DH",
+      "title": "Tổ chức chuyến khảo sát thực địa một ngày",
+      "brief": {
+        "boi_canh": "Nhóm lên kế hoạch và tổ chức một chuyến khảo sát địa chất một ngày cho 30 sinh viên (đi về trong ngày, có điểm dừng quan sát vết lộ và lấy mẫu). Thời gian chuẩn bị 4 tuần.",
+        "san_pham": "Lịch trình chi tiết, phương án an toàn, danh sách dụng cụ, dự toán và quyết toán chi phí, báo cáo sau chuyến đi.",
+        "so_tuan": 4,
+        "nguon_luc": {"loai": "TIEN", "nhan": "Chi phí", "don_vi": "nghìn đồng", "ngan_sach": 9000},
+        "goi_y_muc_tieu": ["Hoàn thành chuyến đi an toàn, đủ 3 điểm quan sát, không vượt ngân sách", "Mỗi sinh viên tham gia có sổ thực địa với ít nhất 3 mô tả vết lộ"],
+        "goi_y_nhiem_vu": ["Khảo sát tuyến và chọn điểm dừng", "Liên hệ xe và đặt chỗ", "Chuẩn bị dụng cụ, GPS, bản đồ", "Phương án an toàn và bảo hiểm", "Hướng dẫn sinh viên trước chuyến đi", "Quyết toán và báo cáo"]
+      },
+      "events": [
+        {"code": "E1-XE", "period": 1, "title": "Nhà xe báo tăng giá 20%", "text": "Nhà xe báo giá thuê tăng 20% so với dự toán ban đầu.", "goi_y": "Cập nhật chi phí thực tế, tìm phương án giảm chi hoặc đề xuất điều chỉnh, giải thích trong ô Tóm tắt."},
+        {"code": "E2-MUA", "period": 2, "title": "Dự báo mưa lớn ngày đi", "text": "Dự báo thời tiết có mưa lớn đúng ngày dự kiến đi thực địa.", "goi_y": "Lập phương án dự phòng (đổi ngày, đổi điểm), cập nhật lịch và rủi ro."},
+        {"code": "E3-GPS", "period": 3, "title": "Thiếu 3 máy GPS", "text": "Phòng thí nghiệm chỉ cho mượn được 2 trong 5 máy GPS cần dùng.", "goi_y": "Thêm việc thay thế (ứng dụng điện thoại, chia nhóm), phân người phụ trách."}
+      ]
+    },
+    {
+      "code": "TRUNG-BAY-01", "level": "DH",
+      "title": "Gian trưng bày mẫu đá và khoáng vật Ngày hội Khoa",
+      "brief": {
+        "boi_canh": "Nhóm thiết kế và vận hành một gian trưng bày 20 mẫu đá, khoáng vật có thẻ thông tin và mã QR cho Ngày hội tư vấn tuyển sinh của Khoa. Thời gian chuẩn bị 4 tuần.",
+        "san_pham": "20 mẫu có thẻ thông tin, trang web nhỏ gắn mã QR, phiếu khảo sát khách tham quan, báo cáo số liệu sau sự kiện.",
+        "so_tuan": 4,
+        "nguon_luc": {"loai": "TIEN", "nhan": "Chi phí", "don_vi": "nghìn đồng", "ngan_sach": 3000},
+        "goi_y_muc_tieu": ["Trưng bày đủ 20 mẫu có thẻ thông tin chính xác, đúng hạn", "Thu ít nhất 100 phiếu khảo sát khách tham quan"],
+        "goi_y_nhiem_vu": ["Chọn mẫu và kiểm tra định danh", "Viết thẻ thông tin", "Làm trang web và mã QR", "Thiết kế, in ấn", "Phân ca trực gian", "Khảo sát và tổng hợp số liệu"]
+      },
+      "events": [
+        {"code": "E1-MAU", "period": 1, "title": "3 mẫu bị định danh sai", "text": "Giảng viên kiểm tra và phát hiện 3 mẫu đã ghi sai tên khoáng vật.", "goi_y": "Thêm việc kiểm tra lại, cập nhật tiến độ và người phụ trách."},
+        {"code": "E2-IN", "period": 2, "title": "Xưởng in trễ hẹn 3 ngày", "text": "Xưởng in báo trễ 3 ngày, sát ngày sự kiện.", "goi_y": "Đánh giá ảnh hưởng tới mốc, tìm phương án thay thế, cập nhật màu trạng thái."},
+        {"code": "E3-NGUOI", "period": 3, "title": "Thiếu người trực ca chiều", "text": "Hai thành viên trùng lịch thi, ca chiều ngày hội thiếu người trực.", "goi_y": "Phân lại ca, cập nhật người phụ trách và dự báo."}
+      ]
+    }
+  ],
+  "rubrics": [
+    {
+      "code": "OPPM-DH-v1", "level": "DH",
+      "criteria": {
+        "levels": ["Mới bắt đầu", "Đang phát triển", "Đạt", "Thành thạo"],
+        "NL": [
+          {"code": "NL1", "name": "Xác định mục tiêu"}, {"code": "NL2", "name": "Chia nhỏ công việc"}, {"code": "NL3", "name": "Lập lịch"},
+          {"code": "NL4", "name": "Phân vai"}, {"code": "NL5", "name": "Kiểm soát chi phí/nguồn lực & rủi ro"}, {"code": "NL6", "name": "Báo cáo & dự báo"}
+        ],
+        "KN": [
+          {"code": "KN1", "name": "Tham dự & phối hợp"}, {"code": "KN2", "name": "Quản lý công việc"}, {"code": "KN3", "name": "Giao tiếp"},
+          {"code": "KN4", "name": "Giải quyết vấn đề"}, {"code": "KN5", "name": "Lãnh đạo (nhóm trưởng)"}, {"code": "KN6", "name": "Tự học"}
+        ],
+        "TD": [{"code": "TD1", "name": "Chuyên cần"}, {"code": "TD2", "name": "Nghiêm túc"}, {"code": "TD3", "name": "Mức độ tham gia đóng góp"}],
+        "KC": [{"code": "KC1", "name": "Đặt mục tiêu"}, {"code": "KC2", "name": "Quản lý thời gian"}, {"code": "KC3", "name": "Đọc và tìm tài liệu"}, {"code": "KC4", "name": "Viết và trình bày văn bản"}]
+      }
+    }
+  ]
+}

@@ -1099,7 +1099,34 @@ function oppm_seed_run(?string $by): array
             $ne++;
         }
     }
-    return ['agreementsAdded' => $na, 'exercisesAdded' => $ne, 'exercisesUpdated' => $nu];
+    // Giai đoạn 2: tình huống dự án (cập nhật theo Code) và thang đánh giá (thêm nếu chưa có).
+    $ns = 0; $nsu = 0; $nr = 0;
+    $sc = is_file(__DIR__ . '/oppm_seed_scenarios.json') ? json_decode((string) file_get_contents(__DIR__ . '/oppm_seed_scenarios.json'), true) : null;
+    if (is_array($sc)) {
+        foreach ($sc['scenarios'] ?? [] as $x) {
+            $q = db()->prepare('SELECT ScenarioID FROM oppm_scenarios WHERE Code = :c');
+            $q->execute(['c' => $x['code']]);
+            $args = ['c' => $x['code'], 't' => $x['title'], 'lv' => $x['level'] ?? 'DH', 'b' => oppm_json($x['brief']), 'e' => oppm_json($x['events'] ?? [])];
+            if ($q->fetchColumn()) {
+                db()->prepare('UPDATE oppm_scenarios SET Title = :t, Level = :lv, BriefJSON = :b, EventsJSON = :e WHERE Code = :c')->execute($args);
+                $nsu++;
+            } else {
+                db()->prepare('INSERT INTO oppm_scenarios (ScenarioID, Code, Title, Level, BriefJSON, EventsJSON, CreatedBy) VALUES (:id, :c, :t, :lv, :b, :e, :by)')
+                    ->execute($args + ['id' => new_id('OSC'), 'by' => $by]);
+                $ns++;
+            }
+        }
+        foreach ($sc['rubrics'] ?? [] as $x) {
+            $q = db()->prepare('SELECT 1 FROM oppm_rubrics WHERE Code = :c');
+            $q->execute(['c' => $x['code']]);
+            if ($q->fetch()) continue;
+            db()->prepare('INSERT INTO oppm_rubrics (RubricID, Code, Level, CriteriaJSON) VALUES (:id, :c, :lv, :j)')
+                ->execute(['id' => new_id('ORB'), 'c' => $x['code'], 'lv' => $x['level'] ?? 'DH', 'j' => oppm_json($x['criteria'])]);
+            $nr++;
+        }
+    }
+    return ['agreementsAdded' => $na, 'exercisesAdded' => $ne, 'exercisesUpdated' => $nu,
+            'scenariosAdded' => $ns, 'scenariosUpdated' => $nsu, 'rubricsAdded' => $nr];
 }
 
 /* ------------------------------------------------------------------ */
