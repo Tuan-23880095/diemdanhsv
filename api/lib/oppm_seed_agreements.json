@@ -1,0 +1,21 @@
+{
+  "_note": "Văn bản Thỏa thuận tham gia và Cam kết bảo mật của phân hệ OPPM (docs/08 mục 4). Mỗi (Code, Version) là bất biến sau khi nạp: muốn sửa nội dung thì tăng Version — mọi người sẽ phải chấp thuận lại.",
+  "agreements": [
+    {
+      "code": "TT-NGUOIHOC",
+      "version": "1.0",
+      "audience": "LEARNER",
+      "level": "ALL",
+      "title": "Thỏa thuận tham gia — Thực hành kỹ năng và quản lý dự án (OPPM)",
+      "body": "## 1. Mục đích\nPhân hệ giúp bạn rèn **bộ kỹ năng cơ bản** (đặt mục tiêu, quản lý thời gian, đọc và tìm tài liệu, viết và trình bày văn bản) và **thực hành quản lý dự án trên một trang (OPPM)** theo nhóm và cá nhân.\n\n## 2. Thông tin cá nhân bạn cung cấp\nHọ tên, MSSV, email, lớp, nhóm — lấy từ danh sách lớp trong hệ thống điểm danh. Phân hệ **không** lưu địa chỉ IP, thông tin thiết bị hay vị trí GPS của bạn.\n\n## 3. Lưu vết hoạt động và chấm điểm\n- **Mọi hoạt động** của bạn trong phân hệ được ghi lại: đăng nhập, mở và đọc tài liệu, mỗi lần lưu và nộp bài, sửa phiếu OPPM, họp nhóm, tự học, đánh giá chéo.\n- Nhật ký này là **căn cứ để chấm điểm** bài tập, kỹ năng làm việc nhóm, kỹ năng tự học và **thái độ** (chuyên cần, nghiêm túc, mức độ tham gia).\n- Phần chấm tự động gọi là **hệ thống**; trừ bài trắc nghiệm, điểm chỉ chính thức khi giảng viên duyệt.\n\n## 4. Trung thực\nBài làm phải là của chính bạn (hoặc của nhóm bạn với bài nhóm). Có dùng công cụ hỗ trợ thì ghi rõ đã dùng vào việc gì. Giảng viên có thể hỏi bất kỳ thành viên nào về phần việc người đó đứng tên.\n\n## 5. Quyền của bạn\n- Xem **toàn bộ nhật ký và điểm của mình** kèm căn cứ, ở mục \"Nhật ký của tôi\".\n- **Khiếu nại** điểm qua hệ thống xem điểm.\n- Biết thời hạn lưu: dữ liệu định danh giữ đến hết học kỳ cộng 30 ngày khiếu nại, sau đó đóng gói lưu trữ theo quy trình cuối kỳ.\n\n## 6. Tuỳ chọn riêng: dữ liệu cho nghiên cứu\nBạn có thể (không bắt buộc) cho phép dùng dữ liệu của mình **đã ẩn danh** (không tên, không MSSV) cho nghiên cứu giáo dục. Không đồng ý **không ảnh hưởng điểm**. Bạn rút lại được bất cứ lúc nào.\n\n## 7. Giảng viên cam kết\nGiảng viên phụ trách đã ký Cam kết bảo mật: chỉ dùng dữ liệu của bạn cho giảng dạy, chấm điểm, hỗ trợ học tập; không chia sẻ ra ngoài lớp; mọi lần giảng viên xem hoặc sửa điểm đều được ghi nhật ký."
+    },
+    {
+      "code": "CK-BAOMAT-GV",
+      "version": "1.0",
+      "audience": "TEACHER",
+      "level": "ALL",
+      "title": "Cam kết bảo mật dữ liệu người học — Giảng viên, trợ giảng",
+      "body": "Tôi, giảng viên/trợ giảng sử dụng phân hệ Thực hành kỹ năng và quản lý dự án (OPPM), cam kết:\n\n1. Chỉ dùng dữ liệu người học cho **giảng dạy, chấm điểm và hỗ trợ học tập** của lớp tôi phụ trách.\n2. **Không chia sẻ** dữ liệu định danh (họ tên, MSSV, email, bài làm, nhật ký) ra ngoài lớp/khoa; không đăng ảnh chụp màn hình có tên hoặc MSSV.\n3. Chỉ xuất dữ liệu nghiên cứu **ở dạng ẩn danh** và chỉ của người học đã đồng ý.\n4. Chấp nhận việc **mọi lần tôi xem dữ liệu, sửa điểm, xuất tệp** đều được hệ thống ghi nhật ký.\n5. Chấm điểm **có căn cứ** từ nhật ký và bài làm; giải quyết khiếu nại của người học công bằng, kịp thời.\n6. Hết thời hạn lưu, đồng ý để dữ liệu được đóng gói, ẩn danh hoá hoặc xoá theo quy trình lưu trữ cuối học kỳ.\n7. Báo ngay cho chủ nhiệm hệ thống khi nghi ngờ dữ liệu bị lộ hoặc tài khoản bị dùng trái phép."
+    }
+  ]
+}

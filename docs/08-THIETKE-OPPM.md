@@ -3,8 +3,8 @@
 Chủ nhiệm: Đinh Quốc Tuấn — Khoa Địa chất, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM
 Ngày chốt bản này: 09/12/2026 · Tóm tắt trong `docs/01` PHẦN K · CSDL: `db/migrations/012-oppm.sql` (26 bảng `oppm_*`)
 
-> Bản này chốt **thiết kế và CSDL**. Chưa có API (`api/lib/oppm.php`) và giao diện (`oppm/`);
-> hai phần đó làm theo lộ trình ở mục 13, mỗi giai đoạn một pull request.
+> Giai đoạn 0 (thiết kế, CSDL) và giai đoạn 1 (bài tập KC1–KC4 chấm online, Thỏa thuận/Cam kết, nhật ký — hợp đồng API
+> ở docs/04 mục 45) đã làm. Phiếu OPPM nhóm, họp nhóm, tự học, đánh giá chéo, tổng hợp điểm: giai đoạn 2–3 (mục 13).
 
 ---
 
@@ -253,7 +253,7 @@ theo kỳ) → đánh giá chéo → phiếu cá nhân cuối kỳ → tổng h�
 | Giai đoạn | Việc | Trạng thái |
 |---|---|---|
 | 0 | Thiết kế (tài liệu này), migration 012, cập nhật docs/00, docs/01 | PR #150 |
-| 1 | `api/lib/oppm.php`: đăng nhập, Thỏa thuận/Cam kết, lớp, nhóm, nhật ký; **bài tập KC1–KC4 chấm online**; `oppm/index.html`, `oppm/gv.html` | |
+| 1 | `api/lib/oppm.php`: đăng nhập, Thỏa thuận/Cam kết, lớp, nhật ký; **bài tập KC1–KC4 chấm online** (12 bài mẫu); `oppm/index.html`, `oppm/gv.html` | Đã làm (docs/04 mục 45) |
 | 2 | Phiếu OPPM (SVG in A4), lập phiếu kỳ 0, họp nhóm, tự học, biến cố mô phỏng, 5 bước báo cáo | |
 | 3 | Chấm: hệ thống đề xuất theo thang, GV duyệt có căn cứ; đánh giá chéo; tổng hợp `oppm_results`, đẩy vào sổ điểm/CLO; xuất CSV ẩn danh | |
 | 4 | Thử với một lớp, thu dữ liệu, kiểm định thang | Theo học kỳ |
