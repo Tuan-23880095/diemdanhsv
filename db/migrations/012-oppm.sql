@@ -9,6 +9,9 @@
 --    - Phần chấm tự động gọi là "hệ thống" (cột Sys*); GV duyệt mới thành điểm chính thức.
 --    - Không lưu IP, thiết bị, GPS trong các bảng oppm_ (dữ liệu có thể của học sinh vị thành niên).
 --    - Xoá mềm bằng Status; nhật ký thao tác chỉ INSERT.
+--    - Người học phải chấp thuận Thỏa thuận tham gia, GV phải ký Cam kết bảo mật trước khi
+--      dùng phân hệ (oppm_agreements / oppm_agreement_acceptances).
+--    - Mọi điểm theo tiêu chí phải kèm căn cứ từ nhật ký (oppm_rubric_scores.EvidenceJSON).
 --
 --  Cách chạy: php tools/migrate.php --yes (SSH), hoặc hPanel → phpMyAdmin → chọn CSDL →
 --  tab SQL → dán toàn bộ file → Go. Chạy lại an toàn (IF NOT EXISTS; ALTER ENUM ghi đè cùng giá trị).
@@ -26,12 +29,46 @@ CREATE TABLE IF NOT EXISTS oppm_learners (
   RefID       VARCHAR(40)  NOT NULL,                 -- SV: students.StudentID · HS: mã tài khoản học sinh
   DisplayName VARCHAR(120) NOT NULL,
   Level       ENUM('DH','THPT','THCS') NOT NULL DEFAULT 'DH',
-  ResearchConsent TINYINT(1) NOT NULL DEFAULT 0,      -- 1 = đồng ý dùng dữ liệu ẩn danh cho nghiên cứu
+  ResearchConsent TINYINT(1) NOT NULL DEFAULT 0,      -- bản sao nhanh của ResearchOptIn mới nhất (oppm_agreement_acceptances)
   ConsentAt   DATETIME NULL,
   Status      ENUM('ACTIVE','INACTIVE') NOT NULL DEFAULT 'ACTIVE',
   CreatedAt   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (LearnerID),
   UNIQUE KEY uq_oppm_learner_ref (Source, RefID)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 1b — Thỏa thuận tham gia (người học, phụ huynh) và Cam kết bảo mật (giáo viên), có phiên bản
+CREATE TABLE IF NOT EXISTS oppm_agreements (
+  AgreementID VARCHAR(40)  NOT NULL,                 -- OAG_xxxxxxxxxxxx
+  Code        VARCHAR(30)  NOT NULL,                 -- vd TT-NGUOIHOC, CK-BAOMAT-GV
+  Version     VARCHAR(10)  NOT NULL,                 -- vd 1.0
+  Audience    ENUM('LEARNER','GUARDIAN','TEACHER') NOT NULL,
+  Level       ENUM('ALL','DH','THPT','THCS') NOT NULL DEFAULT 'ALL',
+  Title       VARCHAR(200) NOT NULL,
+  BodyMD      MEDIUMTEXT   NOT NULL,                 -- toàn văn (Markdown) hiển thị khi chấp thuận
+  BodySha256  CHAR(64)     NOT NULL,                 -- băm toàn văn, lưu kèm mỗi lần chấp thuận
+  EffectiveAt DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  Status      ENUM('ACTIVE','RETIRED') NOT NULL DEFAULT 'ACTIVE',
+  CreatedAt   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (AgreementID),
+  UNIQUE KEY uq_oppm_agr_code_ver (Code, Version)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS oppm_agreement_acceptances (
+  AcceptanceID VARCHAR(40) NOT NULL,                 -- OAC_xxxxxxxxxxxx
+  AgreementID  VARCHAR(40) NOT NULL,
+  PartyType    ENUM('LEARNER','GUARDIAN','TEACHER') NOT NULL,
+  PartyID      VARCHAR(40) NOT NULL,                 -- LearnerID (người học, phụ huynh của người học đó) hoặc users.UserID
+  CohortID     VARCHAR(40) NULL,                     -- chấp thuận cho lớp OPPM nào
+  SignerName   VARCHAR(120) NOT NULL,                -- họ tên người bấm chấp thuận (phụ huynh: tên phụ huynh)
+  BodySha256   CHAR(64)    NOT NULL,                 -- băm văn bản đúng lúc chấp thuận
+  ResearchOptIn TINYINT(1) NOT NULL DEFAULT 0,       -- tuỳ chọn riêng: cho dùng dữ liệu ẩn danh để nghiên cứu
+  AcceptedAt   DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  WithdrawnAt  DATETIME    NULL,                     -- rút đồng ý nghiên cứu (không rút được phần chấm điểm khi còn học)
+  PRIMARY KEY (AcceptanceID),
+  UNIQUE KEY uq_oppm_acc (AgreementID, PartyType, PartyID, CohortID),
+  KEY idx_oppm_acc_party (PartyType, PartyID),
+  CONSTRAINT fk_oppm_acc_agr FOREIGN KEY (AgreementID) REFERENCES oppm_agreements(AgreementID)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 2 — Lớp OPPM (SV: gắn với classes.ClassID; HS: lớp bên ngoài, chỉ có nhãn)
@@ -42,9 +79,12 @@ CREATE TABLE IF NOT EXISTS oppm_cohorts (
   Label       VARCHAR(120) NOT NULL,
   Level       ENUM('DH','THPT','THCS') NOT NULL DEFAULT 'DH',
   OwnerUserID VARCHAR(40)  NOT NULL,                 -- users.UserID của GV phụ trách
+  JoinCode    CHAR(6)      NULL,                     -- mã lớp OPPM 6 ký tự: người học vào bằng MSSV + mã này
+  JoinCodeExpiresAt DATETIME NULL,
   Status      ENUM('ACTIVE','INACTIVE') NOT NULL DEFAULT 'ACTIVE',
   CreatedAt   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (CohortID),
+  UNIQUE KEY uq_oppm_cohort_code (JoinCode),
   KEY idx_oppm_cohort_class (ClassID),
   CONSTRAINT fk_oppm_cohort_class FOREIGN KEY (ClassID) REFERENCES classes(ClassID)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -227,18 +267,23 @@ CREATE TABLE IF NOT EXISTS oppm_events (
   CONSTRAINT fk_oppm_evt_prj FOREIGN KEY (ProjectID) REFERENCES oppm_projects(ProjectID)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 10 — Nhật ký học tập kiểu xAPI (ai · làm gì · trên đối tượng nào). Chỉ INSERT. Không IP/thiết bị.
+-- 10 — Nhật ký học tập kiểu xAPI (ai · làm gì · trên đối tượng nào · lúc nào). Chỉ INSERT. Không IP/thiết bị.
+--      Là CĂN CỨ chấm điểm: người học xem được toàn bộ nhật ký của mình.
 CREATE TABLE IF NOT EXISTS oppm_activity (
   ActivityID  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  ProjectID   VARCHAR(40) NOT NULL,
+  CohortID    VARCHAR(40) NOT NULL,
+  ProjectID   VARCHAR(40) NULL,                      -- NULL = hoạt động không gắn dự án (đăng nhập, đọc tài liệu…)
   LearnerID   VARCHAR(40) NULL,                      -- NULL = do hệ thống phát sinh
-  Verb        VARCHAR(30) NOT NULL,                  -- created | edited | submitted | responded | reviewed | viewed
-  ObjectType  VARCHAR(30) NOT NULL,                  -- sheet | task | objective | cost | event | summary
+  Verb        VARCHAR(30) NOT NULL,                  -- docs/08 mục 6.2: logged_in | viewed | read | created | edited | submitted
+                                                     -- | responded | commented | attended | reviewed | reflected | studied
+  ObjectType  VARCHAR(30) NOT NULL,                  -- sheet | task | objective | cost | event | summary | resource | meeting | study
   ObjectID    VARCHAR(40) NULL,
   PeriodNo    TINYINT UNSIGNED NULL,
-  DataJSON    TEXT NULL,
+  DurationSec INT UNSIGNED NULL,                     -- thời gian thao tác/đọc (ước từ trình duyệt), nếu có
+  DataJSON    TEXT NULL,                             -- giá trị trước/sau khi sửa, để truy vết
   CreatedAt   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (ActivityID),
+  KEY idx_oppm_act_cohort (CohortID, CreatedAt),
   KEY idx_oppm_act_prj (ProjectID, CreatedAt),
   KEY idx_oppm_act_learner (LearnerID, CreatedAt)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -248,13 +293,15 @@ CREATE TABLE IF NOT EXISTS oppm_peer_reviews (
   AssignmentID VARCHAR(40) NOT NULL,
   ReviewerID   VARCHAR(40) NOT NULL,                 -- oppm_learners.LearnerID
   RevieweeID   VARCHAR(40) NOT NULL,                 -- tự đánh giá: ReviewerID = RevieweeID
+  ReviewerRole ENUM('SELF','PEER','LEADER') NOT NULL DEFAULT 'PEER',
+  PeriodNo     TINYINT UNSIGNED NOT NULL DEFAULT 0,  -- 0 = cuối kỳ; 1..n = theo kỳ báo cáo
   TeamID       VARCHAR(40) NOT NULL,
-  ScoresJSON   TEXT NOT NULL,                        -- điểm theo từng tiêu chí đóng góp (1–5)
+  ScoresJSON   TEXT NOT NULL,                        -- mức 1–3 (Kém/Khá/Tốt) cho KN1–KN5, kèm Keep/Change
   Total        DECIMAL(5,2) NOT NULL,
   Comment      VARCHAR(1000) NULL,
   CreatedAt    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UpdatedAt    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (AssignmentID, ReviewerID, RevieweeID),
+  PRIMARY KEY (AssignmentID, PeriodNo, ReviewerID, RevieweeID),
   KEY idx_oppm_pr_team (TeamID),
   CONSTRAINT fk_oppm_pr_asg  FOREIGN KEY (AssignmentID) REFERENCES oppm_assignments(AssignmentID),
   CONSTRAINT fk_oppm_pr_team FOREIGN KEY (TeamID)       REFERENCES oppm_teams(TeamID)
@@ -263,17 +310,130 @@ CREATE TABLE IF NOT EXISTS oppm_peer_reviews (
 -- 12 — Điểm theo từng năng lực của thang đánh giá
 CREATE TABLE IF NOT EXISTS oppm_rubric_scores (
   ScoreID       VARCHAR(40) NOT NULL,                -- ORS_xxxxxxxxxxxx
-  SheetID       VARCHAR(40) NOT NULL,
+  CohortID      VARCHAR(40) NOT NULL,
+  SheetID       VARCHAR(40) NULL,                    -- NL*: gắn phiếu; KN*, TD*, KC*: NULL
+  AssignmentID  VARCHAR(40) NULL,                    -- NL*, KN*, TD*: bài giao; KC*: NULL (căn cứ là bài tập)
+  PeriodNo      TINYINT UNSIGNED NOT NULL DEFAULT 0,
   LearnerID     VARCHAR(40) NULL,                    -- NULL = điểm của cả nhóm
-  CriterionCode VARCHAR(20) NOT NULL,                -- NL1…NL6
+  CriterionCode VARCHAR(20) NOT NULL,                -- NL1…NL6 · KN1…KN6 · TD1…TD3 · KC1…KC4 (docs/08 mục 6–7)
   LevelNo       TINYINT UNSIGNED NOT NULL,           -- 1–4
-  Source        ENUM('SYS','GV','SELF') NOT NULL,
+  Source        ENUM('SYS','GV','SELF','PEER','LEADER') NOT NULL,
   ScoredBy      VARCHAR(40) NULL,
+  EvidenceJSON  TEXT NULL,                           -- căn cứ: ActivityID, MeetingID, StudyID… và chỉ số đã tính
   Note          VARCHAR(500) NULL,
   CreatedAt     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (ScoreID),
   KEY idx_oppm_rs_sheet (SheetID, Source),
-  CONSTRAINT fk_oppm_rs_sheet FOREIGN KEY (SheetID) REFERENCES oppm_sheets(SheetID) ON DELETE CASCADE
+  KEY idx_oppm_rs_learner (CohortID, LearnerID, CriterionCode),
+  CONSTRAINT fk_oppm_rs_sheet FOREIGN KEY (SheetID)      REFERENCES oppm_sheets(SheetID) ON DELETE CASCADE,
+  CONSTRAINT fk_oppm_rs_asg   FOREIGN KEY (AssignmentID) REFERENCES oppm_assignments(AssignmentID),
+  CONSTRAINT fk_oppm_rs_cohort FOREIGN KEY (CohortID)    REFERENCES oppm_cohorts(CohortID)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 12b — Họp nhóm: biên bản và điểm danh (căn cứ KN1 Tham dự & phối hợp, TD1 Chuyên cần)
+CREATE TABLE IF NOT EXISTS oppm_meetings (
+  MeetingID   VARCHAR(40) NOT NULL,                  -- OMT_xxxxxxxxxxxx
+  ProjectID   VARCHAR(40) NOT NULL,
+  PeriodNo    TINYINT UNSIGNED NULL,
+  HeldAt      DATETIME NOT NULL,
+  Mode        ENUM('OFFLINE','ONLINE') NOT NULL DEFAULT 'OFFLINE',
+  MinutesJSON MEDIUMTEXT NULL,                       -- mục tiêu buổi họp, ý kiến, quyết định, phân công
+  RecordedBy  VARCHAR(40) NOT NULL,                  -- thư ký (LearnerID)
+  CreatedAt   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (MeetingID),
+  KEY idx_oppm_mt_prj (ProjectID, HeldAt),
+  CONSTRAINT fk_oppm_mt_prj FOREIGN KEY (ProjectID) REFERENCES oppm_projects(ProjectID)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS oppm_meeting_attendance (
+  MeetingID   VARCHAR(40) NOT NULL,
+  LearnerID   VARCHAR(40) NOT NULL,
+  Status      ENUM('PRESENT','LATE','ABSENT_EXCUSED','ABSENT') NOT NULL,
+  Contributions TINYINT UNSIGNED NOT NULL DEFAULT 0, -- số ý kiến ghi nhận trong biên bản
+  ConfirmedAt DATETIME NULL,                         -- thành viên tự xác nhận biên bản
+  PRIMARY KEY (MeetingID, LearnerID),
+  CONSTRAINT fk_oppm_ma_mt      FOREIGN KEY (MeetingID) REFERENCES oppm_meetings(MeetingID) ON DELETE CASCADE,
+  CONSTRAINT fk_oppm_ma_learner FOREIGN KEY (LearnerID) REFERENCES oppm_learners(LearnerID)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 12c — Tự học: kế hoạch tuần và nhật ký tự học (căn cứ KN6 Tự học)
+CREATE TABLE IF NOT EXISTS oppm_self_study (
+  StudyID     VARCHAR(40) NOT NULL,                  -- OST_xxxxxxxxxxxx
+  AssignmentID VARCHAR(40) NOT NULL,
+  LearnerID   VARCHAR(40) NOT NULL,
+  Kind        ENUM('PLAN','LOG') NOT NULL,           -- PLAN: cam kết đầu tuần · LOG: một lần tự học
+  WeekNo      TINYINT UNSIGNED NOT NULL,
+  Minutes     SMALLINT UNSIGNED NOT NULL DEFAULT 0,  -- PLAN: số phút cam kết · LOG: số phút đã học
+  Goal        VARCHAR(500) NULL,                     -- PLAN: mục tiêu học tuần này
+  SourceTitle VARCHAR(300) NULL,                     -- LOG: tài liệu/nguồn đã đọc
+  SourceURL   VARCHAR(500) NULL,
+  CraapJSON   TEXT NULL,                             -- LOG: tự chấm nguồn theo C.R.A.A.P (5 mục, 1–3)
+  Learned     TEXT NULL,                             -- LOG: điều học được, áp dụng vào việc nào (TaskID)
+  TaskID      VARCHAR(40) NULL,
+  CreatedAt   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (StudyID),
+  KEY idx_oppm_st_learner (AssignmentID, LearnerID, WeekNo),
+  CONSTRAINT fk_oppm_st_asg     FOREIGN KEY (AssignmentID) REFERENCES oppm_assignments(AssignmentID),
+  CONSTRAINT fk_oppm_st_learner FOREIGN KEY (LearnerID)    REFERENCES oppm_learners(LearnerID)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 12d — Bộ kỹ năng cơ bản: bài tập – thực hành – chấm online (docs/08 mục 7)
+--       KC1 Đặt mục tiêu · KC2 Quản lý thời gian · KC3 Đọc và tìm tài liệu · KC4 Viết và trình bày văn bản
+CREATE TABLE IF NOT EXISTS oppm_exercises (
+  ExerciseID  VARCHAR(40)  NOT NULL,                 -- OEX_xxxxxxxxxxxx
+  SkillCode   ENUM('KC1','KC2','KC3','KC4') NOT NULL,
+  Level       ENUM('DH','THPT','THCS') NOT NULL DEFAULT 'DH',
+  Code        VARCHAR(30)  NOT NULL,                 -- vd KC1-B01
+  Title       VARCHAR(200) NOT NULL,
+  Kind        ENUM('QUIZ','PRACTICE','PRODUCT') NOT NULL,  -- trắc nghiệm · thực hành có khuôn · sản phẩm tự do
+  SchemaJSON  MEDIUMTEXT   NOT NULL,                 -- câu hỏi/khuôn nhập, đáp án, tiêu chí chấm, gợi ý
+  SortOrder   INT NOT NULL DEFAULT 0,
+  Status      ENUM('ACTIVE','INACTIVE') NOT NULL DEFAULT 'ACTIVE',
+  CreatedBy   VARCHAR(40)  NULL,
+  CreatedAt   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UpdatedAt   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (ExerciseID),
+  UNIQUE KEY uq_oppm_ex_code (Code),
+  KEY idx_oppm_ex_skill (SkillCode, Level, SortOrder)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Bài tập giao cho một lớp OPPM (hạn, số lần làm, cách lấy điểm)
+CREATE TABLE IF NOT EXISTS oppm_cohort_exercises (
+  CohortID    VARCHAR(40) NOT NULL,
+  ExerciseID  VARCHAR(40) NOT NULL,
+  OpenAt      DATETIME NULL,
+  CloseAt     DATETIME NULL,
+  MaxAttempts TINYINT UNSIGNED NOT NULL DEFAULT 2,   -- 0 = không giới hạn
+  ScorePolicy ENUM('BEST','LAST') NOT NULL DEFAULT 'BEST',
+  Status      ENUM('OPEN','CLOSED','HIDDEN') NOT NULL DEFAULT 'OPEN',
+  PRIMARY KEY (CohortID, ExerciseID),
+  CONSTRAINT fk_oppm_ce_cohort FOREIGN KEY (CohortID)   REFERENCES oppm_cohorts(CohortID),
+  CONSTRAINT fk_oppm_ce_ex     FOREIGN KEY (ExerciseID) REFERENCES oppm_exercises(ExerciseID)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS oppm_exercise_submissions (
+  SubmissionID VARCHAR(40) NOT NULL,                 -- OXS_xxxxxxxxxxxx
+  CohortID     VARCHAR(40) NOT NULL,
+  ExerciseID   VARCHAR(40) NOT NULL,
+  LearnerID    VARCHAR(40) NOT NULL,
+  AttemptNo    TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  AnswersJSON  MEDIUMTEXT  NOT NULL,                 -- bài làm (nháp hoặc đã nộp)
+  Status       ENUM('DRAFT','SUBMITTED','SYS_GRADED','FINAL') NOT NULL DEFAULT 'DRAFT',
+  StartedAt    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  SubmittedAt  DATETIME NULL,
+  SysScore     DECIMAL(4,2) NULL,                    -- QUIZ: điểm chính thức ngay · PRACTICE/PRODUCT: hệ thống đề xuất
+  SysJSON      MEDIUMTEXT  NULL,                     -- điểm từng tiêu chí + nhận xét của hệ thống
+  SysGradedAt  DATETIME NULL,
+  FinalScore   DECIMAL(4,2) NULL,                    -- điểm GV duyệt
+  FinalNote    TEXT NULL,
+  GradedBy     VARCHAR(40) NULL,
+  GradedAt     DATETIME NULL,
+  UpdatedAt    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (SubmissionID),
+  UNIQUE KEY uq_oppm_xs_attempt (CohortID, ExerciseID, LearnerID, AttemptNo),
+  KEY idx_oppm_xs_status (ExerciseID, Status),
+  CONSTRAINT fk_oppm_xs_ce      FOREIGN KEY (CohortID, ExerciseID) REFERENCES oppm_cohort_exercises(CohortID, ExerciseID),
+  CONSTRAINT fk_oppm_xs_learner FOREIGN KEY (LearnerID) REFERENCES oppm_learners(LearnerID)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 13 — Tự nhìn lại sau mỗi kỳ báo cáo
@@ -290,7 +450,7 @@ CREATE TABLE IF NOT EXISTS oppm_reflections (
   CONSTRAINT fk_oppm_rf_learner FOREIGN KEY (LearnerID)    REFERENCES oppm_learners(LearnerID)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 14 — Kết quả tổng hợp mỗi người học (công thức docs/08 mục 5)
+-- 14 — Kết quả tổng hợp mỗi người học (công thức docs/08 mục 5). DetailJSON giữ cách tính và căn cứ.
 CREATE TABLE IF NOT EXISTS oppm_results (
   CohortID        VARCHAR(40) NOT NULL,
   LearnerID       VARCHAR(40) NOT NULL,
@@ -298,8 +458,9 @@ CREATE TABLE IF NOT EXISTS oppm_results (
   PeerFactor      DECIMAL(4,3) NULL,                 -- hệ số đóng góp, đã giới hạn
   IndividualScore DECIMAL(4,2) NULL,                 -- phiếu cá nhân cuối kỳ
   PreScore        DECIMAL(4,2) NULL,                 -- phiếu cá nhân đầu kỳ (chỉ để đo tiến bộ)
-  ProcessScore    DECIMAL(4,2) NULL,
-  SelfScore       DECIMAL(4,2) NULL,
+  BasicScore      DECIMAL(4,2) NULL,                 -- C: bộ kỹ năng cơ bản (KC1–KC4, từ bài tập online)
+  SkillScore      DECIMAL(4,2) NULL,                 -- K: kỹ năng làm việc nhóm & tự học (KN1–KN6)
+  AttitudeScore   DECIMAL(4,2) NULL,                 -- T: thái độ (TD1–TD3)
   FinalScore      DECIMAL(4,2) NULL,
   DetailJSON      TEXT NULL,
   ComputedAt      DATETIME NULL,

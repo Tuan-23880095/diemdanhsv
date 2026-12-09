@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kỹ năng cơ bản & quản lý dự án (OPPM)</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg?v=20261014-logo">
+<link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="../favicon.ico?v=20261014-logo">
+<link rel="apple-touch-icon" sizes="180x180" href="../images/apple-touch-icon.png?v=20261014-logo">
+<meta name="theme-color" content="#0b4f9e">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="/js/ui/menu-he-thong.js?v=20261209-oppm" defer></script>
+<link rel="stylesheet" href="../css/main.css?v=20261104-ontap">
+<script src="../js/ui/logo-fallback.js?v=20261104-ontap"></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+
+<header class="brand-bar text-white">
+  <div class="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
+    <img src="https://firebasestorage.googleapis.com/v0/b/link-anh-web.firebasestorage.app/o/Logo-chinh-hcmus.png?alt=media&amp;token=9cf3a1de-75f1-493b-8711-fd22c7b98738"
+         alt="Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM" class="logo-img h-10 w-auto max-w-[110px] shrink-0 rounded bg-white/90 p-1 object-contain">
+    <div class="min-w-0"><h1 class="truncate text-base font-bold">Kỹ năng cơ bản & quản lý dự án (OPPM)</h1><p id="who" class="truncate text-xs text-white/80"></p></div>
+    <div class="ml-auto flex shrink-0 items-center text-slate-900"><span data-menu-he-thong></span></div>
+    <button id="btn-logout" class="hidden rounded border border-white/40 px-2 py-1 text-xs hover:bg-white/10">Thoát</button>
+    <img src="../images/logo-sen.svg?v=20261014-logo" alt="Biểu tượng hệ thống: hoa sen đọng sương"
+         class="logo-img h-11 w-11 shrink-0 rounded-lg bg-white/90 p-1 object-contain sm:h-14 sm:w-14">
+  </div>
+</header>
+
+<main class="mx-auto max-w-5xl px-4 py-6">
+  <div id="msg" class="mb-4 hidden rounded-lg border p-3 text-sm"></div>
+
+  <!-- Đăng nhập -->
+  <section id="v-login" class="hidden mx-auto max-w-lg">
+    <form id="f-login" class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <h2 class="text-lg font-bold">Vào lớp</h2>
+      <p class="text-sm text-slate-600">Nhập <b>MSSV</b> và <b>mã lớp 6 ký tự</b> giảng viên công bố. Phiên làm việc 6 giờ; bài làm tự lưu nháp.</p>
+      <div><label for="mssv" class="block text-sm font-semibold">MSSV</label>
+        <input id="mssv" inputmode="numeric" autocomplete="username" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" required></div>
+      <div><label for="code" class="block text-sm font-semibold">Mã lớp</label>
+        <input id="code" autocomplete="off" maxlength="6" placeholder="ABC123" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 uppercase tracking-widest" required></div>
+      <button class="w-full rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white hover:bg-blue-800">Vào lớp</button>
+    </form>
+  </section>
+
+  <!-- Thỏa thuận tham gia -->
+  <section id="v-agree" class="hidden mx-auto max-w-3xl">
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <h2 id="agree-title" class="text-lg font-bold"></h2>
+      <p id="agree-ver" class="text-xs text-slate-500"></p>
+      <div id="agree-body" class="mt-3 max-h-[55vh] overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed"></div>
+      <form id="f-agree" class="mt-4 space-y-3 text-sm">
+        <label class="flex items-start gap-2"><input id="agree-ok" type="checkbox" class="mt-1" required>
+          <span>Tôi đã đọc và <b>đồng ý</b> Thỏa thuận tham gia: cung cấp thông tin cá nhân nêu ở mục 2, đồng ý để mọi hoạt động được lưu vết và dùng làm căn cứ chấm điểm.</span></label>
+        <label class="flex items-start gap-2"><input id="agree-research" type="checkbox" class="mt-1">
+          <span><b>Tuỳ chọn, không bắt buộc:</b> cho phép dùng dữ liệu của tôi đã ẩn danh cho nghiên cứu giáo dục. Không chọn không ảnh hưởng điểm; rút lại được bất cứ lúc nào.</span></label>
+        <div><label for="agree-name" class="block font-semibold">Gõ họ tên của bạn để xác nhận</label>
+          <input id="agree-name" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" required></div>
+        <button class="rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white hover:bg-blue-800">Chấp thuận và bắt đầu</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Bảng chính -->
+  <section id="v-home" class="hidden space-y-4">
+    <nav class="flex flex-wrap gap-2 text-sm">
+      <button data-tab="bt" class="tab rounded-lg border px-3 py-1.5 font-semibold">Bài tập</button>
+      <button data-tab="nk" class="tab rounded-lg border px-3 py-1.5 font-semibold">Nhật ký của tôi</button>
+      <button data-tab="tt" class="tab rounded-lg border px-3 py-1.5 font-semibold">Thỏa thuận & quyền của tôi</button>
+    </nav>
+    <div id="tab-bt" class="space-y-4">
+      <div id="basic" class="grid grid-cols-2 gap-2 sm:grid-cols-5"></div>
+      <div id="skills" class="space-y-4"></div>
+    </div>
+    <div id="tab-nk" class="hidden space-y-2">
+      <p class="text-sm text-slate-600">Đây là toàn bộ nhật ký hoạt động của bạn trong lớp — cũng là căn cứ để chấm điểm kỹ năng và thái độ.</p>
+      <div id="nk"></div>
+    </div>
+    <div id="tab-tt" class="hidden space-y-3">
+      <div id="tt-body" class="rounded-xl border border-slate-200 bg-white p-4 text-sm leading-relaxed"></div>
+      <label class="flex items-start gap-2 rounded-xl border border-slate-200 bg-white p-4 text-sm"><input id="tt-research" type="checkbox" class="mt-1">
+        <span>Cho phép dùng dữ liệu của tôi <b>đã ẩn danh</b> cho nghiên cứu giáo dục (bỏ chọn để rút lại).</span></label>
+    </div>
+  </section>
+
+  <!-- Làm bài -->
+  <section id="v-ex" class="hidden space-y-4">
+    <button id="ex-back" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold hover:border-blue-600">← Danh sách bài</button>
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <p id="ex-meta" class="text-xs text-slate-500"></p>
+      <h2 id="ex-title" class="text-lg font-bold"></h2>
+      <p id="ex-state" class="mt-1 text-sm"></p>
+    </div>
+    <div id="ex-form" class="space-y-4"></div>
+    <div id="ex-actions" class="flex flex-wrap items-center gap-2">
+      <button id="ex-save" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold hover:border-blue-600">Lưu nháp</button>
+      <button id="ex-submit" class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">Nộp bài</button>
+      <span id="ex-saved" class="text-xs text-slate-500"></span>
+    </div>
+    <div id="ex-history" class="space-y-2"></div>
+  </section>
+</main>
+
+<script src="../js/config/config.js?v=20261104-ontap"></script>
+<script src="../js/services/APIService.js?v=20261104-ontap"></script>
+<script src="../js/oppm/OppmForm.js?v=20261209-oppm"></script>
+<script src="../js/oppm/oppm-sv.js?v=20261209-oppm"></script>
+</body>
+</html>

@@ -50,6 +50,10 @@
       { ten: 'Quản lý', url: D + 'gtn-dc/quanly.html', ai: 'GV' },
       { ten: 'Mã QR tham quan Bảo tàng', url: D + 'gtn-dc/bao-tang-gv.html', ai: 'GV', mo_ta: 'in thẻ, kích hoạt 24 giờ' },
     ] },
+    { ten: 'Kỹ năng & quản lý dự án (OPPM)', muc: [
+      { ten: 'Bài tập kỹ năng cơ bản', url: D + 'oppm/index.html', ai: 'SV', mo_ta: 'MSSV + mã lớp' },
+      { ten: 'Giảng viên: lớp, giao bài, duyệt điểm', url: D + 'oppm/gv.html', ai: 'GV' },
+    ] },
     { ten: 'Thực tập Khoa học Trái đất', muc: [
       { ten: 'Trang học phần', url: D + 'khtd/index.html', ai: 'SV' },
       { ten: 'Làm phiếu online', url: D + 'khtd/online.html', ai: 'SV' },
