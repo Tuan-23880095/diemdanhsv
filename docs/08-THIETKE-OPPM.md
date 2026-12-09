@@ -90,8 +90,8 @@ GV (và trợ giảng) ký trước khi xem dữ liệu người học:
 
 ### 5.1 Thành phần và tỉ trọng mặc định
 
-> **Đề xuất cập nhật 09/12/2026 — chờ chủ nhiệm duyệt.** Bản 50/30/10/10 đã duyệt trước đó được mở rộng để chứa
-> bộ kỹ năng cơ bản, kỹ năng làm việc nhóm & tự học, và thái độ. "Quá trình" và "tự nhìn lại" cũ được gộp vào K và T.
+> **Đã duyệt 09/12/2026.** Thay bản 50/30/10/10 trước đó, để chứa bộ kỹ năng cơ bản, kỹ năng làm việc nhóm & tự học,
+> và thái độ. "Quá trình" và "tự nhìn lại" cũ được gộp vào K và T.
 
 | Ký hiệu | Thành phần | Nguồn dữ liệu | Tỉ trọng |
 |---|---|---|---|
@@ -258,12 +258,12 @@ theo kỳ) → đánh giá chéo → phiếu cá nhân cuối kỳ → tổng h�
 | 3 | Chấm: hệ thống đề xuất theo thang, GV duyệt có căn cứ; đánh giá chéo; tổng hợp `oppm_results`, đẩy vào sổ điểm/CLO; xuất CSV ẩn danh | |
 | 4 | Thử với một lớp, thu dữ liệu, kiểm định thang | Theo học kỳ |
 
-## 14. Việc cần chốt
+## 14. Quyết định đã chốt (09/12/2026)
 
-1. Tỉ trọng mới ở mục 5.1 (35/20/15/15/15).
-2. Phương án đăng nhập: **A (đề xuất)** MSSV + mã lớp OPPM do GV phát · **B** MSSV + mã gửi qua email.
-3. Toàn văn Thỏa thuận tham gia và Cam kết bảo mật (bản nháp theo mục 4, cần duyệt trước khi dùng).
-4. Lớp dùng thử, 3 tình huống mẫu, bộ bài tập đầu tiên cho KC1–KC4.
+1. Tỉ trọng mục 5.1: **35/20/15/15/15**.
+2. Đăng nhập người học: **phương án A** — MSSV (có trong lớp) + **mã lớp OPPM** 6 ký tự do GV phát, token `OPPM`.
+3. Thỏa thuận tham gia và Cam kết bảo mật: dùng nội dung mục 4 làm bản 1.0.
+4. Còn mở: lớp dùng thử, 3 tình huống mẫu; bộ bài tập KC1–KC4 bản đầu làm ở giai đoạn 1.
 
 ## 15. Nguồn tham khảo nội bộ
 
