@@ -112,9 +112,18 @@ function oppm_words(string $s): int
 /* Người học: xác thực                                                  */
 /* ------------------------------------------------------------------ */
 
+/** Báo rõ khi CSDL chưa có cấu trúc OPPM hiện hành (chưa chạy, hoặc còn bản nháp đầu của migration 012). */
+function oppm_require_schema(): void
+{
+    if (!oppm_tables_ready()) {
+        throw new RuntimeException('Phân hệ OPPM chưa sẵn sàng: cần chạy migration 012 bản hiện hành (php tools/migrate.php --yes, hoặc dán db/phpmyadmin/012-oppm.sql). Xem docs/04 mục 46.');
+    }
+}
+
 /** @return array{learnerId:string, source:string, refId:string, name:string, level:string, mssv:string, email:string, researchConsent:bool} */
 function oppm_require_learner(string $token): array
 {
+    oppm_require_schema();
     $token = trim($token);
     $msg = 'Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại bằng MSSV và mã lớp.';
     if ($token === '') throw new RuntimeException($msg);
@@ -177,6 +186,7 @@ function oppm_learner_ctx(array $params, bool $needAgreement = true): array
 /** POST oppmLogin {mssv, code} — MSSV (có trong lớp gốc) + mã lớp OPPM 6 ký tự do GV phát. */
 function action_oppm_login(array $params): void
 {
+    oppm_require_schema();
     $ip = rate_limit_client_ip();
     rate_limit_guard('oppm_login_ip', $ip);
     $bad = static function (string $m) use ($ip): void { rate_limit_record('oppm_login_ip', $ip); api_fail($m); };
@@ -739,6 +749,7 @@ function oppm_record_skill_score(string $cohortId, string $learnerId, string $sk
 function oppm_teacher(array $params, bool $needCommit = true): array
 {
     $me = require_role((string) ($params['token'] ?? ''), ['LECTURER', 'ADMIN']);
+    oppm_require_schema();
     $a = oppm_agreement_active('TEACHER', 'DH');
     $acc = $a ? oppm_acceptance((string) $a['AgreementID'], 'TEACHER', $me['userId'], null) : null;
     $me['commitment'] = $a;
@@ -1033,6 +1044,7 @@ function action_oppm_gv_activity(array $params): void
 function action_oppm_seed(array $params): void
 {
     $me = require_role((string) ($params['token'] ?? ''), ['ADMIN']);
+    oppm_require_schema();
     $out = oppm_seed_run($me['userId']);
     log_audit($me['userId'], 'ADMIN', 'oppmSeed', 'oppm', null, $out);
     api_ok($out);

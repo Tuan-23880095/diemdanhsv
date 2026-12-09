@@ -94,6 +94,6 @@ Backend riêng `bdvh/api.php` (+ `phong-thi-api.php`), dùng chung CSDL qua `../
 | Khi rảnh | Giới hạn xem `bdvh/ket-qua.html?sub_id=` | Bài luyện tập xem được nếu đoán số; bài trong phòng thi đã chặn |
 | Khi rảnh | Ẩn/hiện link "Quản trị" trên trang chủ; xuất bảng điểm CSV/Excel | docs/02 mục 4 |
 | Khi rảnh | Giữ hay xoá dữ liệu demo `DEMO101` | |
-| Sớm | OPPM: chạy migration 012 (thử rồi thật), ADMIN bấm "Nạp dữ liệu mẫu" ở `oppm/gv.html`; chọn lớp dùng thử và 3 tình huống mẫu cho giai đoạn 2 | docs/04 mục 46, docs/08 mục 14 |
+| Sớm | OPPM: chạy migration 012 (thử rồi thật; tự nâng cấp nếu đã chạy bản nháp đầu), ADMIN bấm "Nạp dữ liệu mẫu" ở `oppm/gv.html`; chọn lớp dùng thử và 3 tình huống mẫu cho giai đoạn 2 | docs/04 mục 46, docs/08 mục 14 |
 
 Việc xong thì xoá dòng ở đây và đóng việc trong Hộp việc.

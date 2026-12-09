@@ -1485,7 +1485,11 @@ Hợp nhất hai repo cũ (`KHTN-TracDia-ThucHanh` dùng Google Sheets + Firebas
 
 ## 46. OPPM giai đoạn 1 — Kỹ năng cơ bản KC1–KC4, Thỏa thuận tham gia, nhật ký (09/12/2026) — `api/lib/oppm.php`, `oppm/`, `db/migrations/012-oppm.sql`
 
-Thiết kế: `docs/08-THIETKE-OPPM.md` (mục 4 thỏa thuận, 6 lưu vết, 7 bài tập). **Phải chạy migration 012** (`php tools/migrate.php --yes`) rồi tài khoản ADMIN bấm **Nạp dữ liệu mẫu** ở `oppm/gv.html` (= POST `oppmSeed`) để có Thỏa thuận, Cam kết và 12 bài tập.
+Thiết kế: `docs/08-THIETKE-OPPM.md` (mục 4 thỏa thuận, 6 lưu vết, 7 bài tập). **Phải chạy migration 012** (`php tools/migrate.php --yes`; phpMyAdmin: dán `db/phpmyadmin/012-oppm.sql`) rồi tài khoản ADMIN bấm **Nạp dữ liệu mẫu** ở `oppm/gv.html` (= POST `oppmSeed`) để có Thỏa thuận, Cam kết và 12 bài tập. Chưa đúng cấu trúc thì mọi action `oppm*` báo rõ cần chạy migration (`oppm_require_schema`), không trả "Lỗi máy chủ".
+
+**Nâng cấp từ bản nháp đầu của 012** (PR #150, 18 bảng, `oppm_cohorts` chưa có `JoinCode`): migration 012 hiện hành tự phát hiện; bảng rỗng → xoá và tạo lại 26 bảng; có dữ liệu → dừng với lỗi 45000, không xoá gì. Bản phpMyAdmin ghi sẵn 18 câu DROP (đang là chú thích) để làm tay.
+
+**Lưu trữ cuối học kỳ** (mục 32): gói ZIP có thêm `oppm/<CohortID>-diem-ky-nang.csv`, `oppm/<CohortID>-bai-nop.csv` và mọi bảng `oppm_*` của lớp trong `du-lieu-goc.json`/bản cứu; `thong-ke-an-danh.json` thêm mục `oppm` (số người học, chấp thuận, đồng ý nghiên cứu, phân bố KC1–KC4 và C — không định danh); thay đổi OPPM sau khi tạo gói cũng chặn xoá. `archiveReset` xoá dữ liệu OPPM của lớp **trước** `grade_columns` (vì `oppm_assignments.GradeColumnID`), người học không còn lớp OPPM nào bị xoá hồ sơ và token `OPPM`.
 
 **Quy ước:** phần chấm tự động gọi là **hệ thống** (cột `Sys*`). Trắc nghiệm: điểm chính thức ngay. Thực hành/sản phẩm: hệ thống chạy các kiểm tra khai báo trong bài (`schema.checks`) → điểm đề xuất; GV duyệt mới chính thức. Mỗi điểm chính thức ghi `oppm_rubric_scores` (mã KC1–KC4, mức 1–4: ≥ 8,5 → 4; ≥ 7 → 3; ≥ 5 → 2) kèm `EvidenceJSON`. Người học thao tác → `oppm_activity` (không IP); GV xem danh sách/bài/nhật ký, duyệt điểm, ký cam kết → `audit_log`.
 
@@ -1505,4 +1509,4 @@ GET `oppmGvMe` · POST `oppmGvAccept` {agreementId, signerName} · GET `oppmGvCl
 
 **Trang:** `oppm/index.html` (người học, dùng tốt trên điện thoại: vào lớp → Thỏa thuận → 4 nhóm bài, tự lưu nháp 20 giây, kết quả từng tiêu chí, Nhật ký của tôi, quyền & rút đồng ý nghiên cứu) · `oppm/gv.html` (Cam kết → chọn lớp → tạo lớp OPPM, mã lớp, giao bài · Danh sách lớp KC1–KC4, C, thỏa thuận, nhật ký · Bài chờ duyệt). Dùng chung `dd_token` với trang quản trị. JS: `js/oppm/OppmForm.js`, `oppm-sv.js`, `oppm-gv.js`.
 
-**Kiểm thử:** `php tools/smoke_oppm.php --config=<CSDL thử>` (45 kiểm tra: nạp mẫu, cam kết, quyền GV khác lớp, mã lớp, chặn khi chưa chấp thuận, trắc nghiệm không lộ đáp án khi còn lượt, giới hạn lượt, kiểm tra thực hành, GV duyệt có căn cứ, nhật ký, audit, rút đồng ý nghiên cứu, phiên bản thỏa thuận mới).
+**Kiểm thử:** `php tools/smoke_oppm.php --config=<CSDL thử>` (52 kiểm tra; thêm lưu trữ cuối kỳ: nạp mẫu, cam kết, quyền GV khác lớp, mã lớp, chặn khi chưa chấp thuận, trắc nghiệm không lộ đáp án khi còn lượt, giới hạn lượt, kiểm tra thực hành, GV duyệt có căn cứ, nhật ký, audit, rút đồng ý nghiên cứu, phiên bản thỏa thuận mới).

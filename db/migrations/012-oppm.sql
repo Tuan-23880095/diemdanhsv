@@ -13,11 +13,66 @@
 --      dùng phân hệ (oppm_agreements / oppm_agreement_acceptances).
 --    - Mọi điểm theo tiêu chí phải kèm căn cứ từ nhật ký (oppm_rubric_scores.EvidenceJSON).
 --
---  Cách chạy: php tools/migrate.php --yes (SSH), hoặc hPanel → phpMyAdmin → chọn CSDL →
---  tab SQL → dán toàn bộ file → Go. Chạy lại an toàn (IF NOT EXISTS; ALTER ENUM ghi đè cùng giá trị).
+--  Cách chạy: php tools/migrate.php --yes (SSH). Dán vào phpMyAdmin thì dùng db/phpmyadmin/012-oppm.sql
+--  (bản không có CREATE PROCEDURE). Chạy lại an toàn (IF NOT EXISTS; ALTER ENUM ghi đè cùng giá trị).
 -- =====================================================================
 
 SET NAMES utf8mb4;
+
+-- Nâng cấp từ bản nháp đầu của migration 012 (PR #150, 18 bảng — oppm_cohorts chưa có cột JoinCode).
+-- Bản đó chưa có trang nào dùng nên các bảng phải RỖNG: khi đó xoá đi để tạo lại theo cấu trúc hiện hành.
+-- Có dữ liệu thì DỪNG, không xoá gì (báo lỗi rõ). CSDL chưa từng chạy 012, hoặc đã là bản hiện hành: không làm gì.
+DROP PROCEDURE IF EXISTS mig012_nang_cap;
+
+CREATE PROCEDURE mig012_nang_cap()
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'oppm_cohorts')
+     AND NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'oppm_cohorts' AND COLUMN_NAME = 'JoinCode') THEN
+    IF (
+      (SELECT COUNT(*) FROM oppm_rubric_scores) +
+      (SELECT COUNT(*) FROM oppm_reflections) +
+      (SELECT COUNT(*) FROM oppm_peer_reviews) +
+      (SELECT COUNT(*) FROM oppm_activity) +
+      (SELECT COUNT(*) FROM oppm_events) +
+      (SELECT COUNT(*) FROM oppm_task_status) +
+      (SELECT COUNT(*) FROM oppm_tasks) +
+      (SELECT COUNT(*) FROM oppm_sheets) +
+      (SELECT COUNT(*) FROM oppm_projects) +
+      (SELECT COUNT(*) FROM oppm_assignments) +
+      (SELECT COUNT(*) FROM oppm_rubrics) +
+      (SELECT COUNT(*) FROM oppm_scenarios) +
+      (SELECT COUNT(*) FROM oppm_team_members) +
+      (SELECT COUNT(*) FROM oppm_teams) +
+      (SELECT COUNT(*) FROM oppm_results) +
+      (SELECT COUNT(*) FROM oppm_cohort_members) +
+      (SELECT COUNT(*) FROM oppm_cohorts) +
+      (SELECT COUNT(*) FROM oppm_learners)
+    ) > 0 THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'oppm_* ban cu da co du lieu: khong tu xoa. Sao luu, xoa 18 bang oppm_* bang tay roi chay lai 012.';
+    END IF;
+    DROP TABLE IF EXISTS oppm_rubric_scores;
+    DROP TABLE IF EXISTS oppm_reflections;
+    DROP TABLE IF EXISTS oppm_peer_reviews;
+    DROP TABLE IF EXISTS oppm_activity;
+    DROP TABLE IF EXISTS oppm_events;
+    DROP TABLE IF EXISTS oppm_task_status;
+    DROP TABLE IF EXISTS oppm_tasks;
+    DROP TABLE IF EXISTS oppm_sheets;
+    DROP TABLE IF EXISTS oppm_projects;
+    DROP TABLE IF EXISTS oppm_assignments;
+    DROP TABLE IF EXISTS oppm_rubrics;
+    DROP TABLE IF EXISTS oppm_scenarios;
+    DROP TABLE IF EXISTS oppm_team_members;
+    DROP TABLE IF EXISTS oppm_teams;
+    DROP TABLE IF EXISTS oppm_results;
+    DROP TABLE IF EXISTS oppm_cohort_members;
+    DROP TABLE IF EXISTS oppm_cohorts;
+    DROP TABLE IF EXISTS oppm_learners;
+  END IF;
+END;
+
+CALL mig012_nang_cap();
+DROP PROCEDURE IF EXISTS mig012_nang_cap;
 
 -- Token đăng nhập phân hệ OPPM cho người học (hạn do api quyết định).
 ALTER TABLE auth_tokens MODIFY Kind ENUM('LECTURER','GRADE','KHTD','OPPM') NOT NULL;
