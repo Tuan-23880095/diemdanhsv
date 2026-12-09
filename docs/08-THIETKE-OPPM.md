@@ -1,12 +1,14 @@
 # 08 — THIẾT KẾ: Phân hệ thực hành quản lý dự án trên một trang (OPPM)
 
 Chủ nhiệm: Đinh Quốc Tuấn — Khoa Địa chất, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM
-Ngày chốt bản này: 09/12/2026 · Tóm tắt trong `docs/01` PHẦN K · CSDL: `db/migrations/012-oppm.sql` (26 bảng `oppm_*`) + `013-oppm-gd2.sql` (27 bảng) + `014-oppm-gd3.sql`
+Ngày chốt bản này: 09/12/2026 · Tóm tắt trong `docs/01` PHẦN K · CSDL: `db/migrations/012-oppm.sql` (26 bảng `oppm_*`) + `013-oppm-gd2.sql` (27 bảng) + `014-oppm-gd3.sql` + `015-oppm-gd4.sql`
 
 > Giai đoạn 0 (thiết kế, CSDL) và giai đoạn 1 (bài tập KC1–KC4 chấm online, Thỏa thuận/Cam kết, nhật ký — hợp đồng API
 > ở docs/04 mục 46) đã làm. Giai đoạn 2 (dự án theo tình huống, phiếu OPPM theo kỳ, biến cố, họp nhóm, tự học, sổ minh chứng
 > từng nhiệm vụ — docs/04 mục 47, migration 013) đã làm. Giai đoạn 3 (GV duyệt phiếu NL1–NL6, đánh giá chéo WebPA + tự nhìn lại,
-> gợi ý KN/TD từ nhật ký, tổng hợp điểm, đẩy vào sổ điểm, CSV ẩn danh — docs/04 mục 48, migration 014) đã làm. Còn: giai đoạn 4 (mục 13).
+> gợi ý KN/TD từ nhật ký, tổng hợp điểm, đẩy vào sổ điểm, CSV ẩn danh — docs/04 mục 48, migration 014) đã làm. Giai đoạn 4:
+> công cụ khảo sát, kiểm định thang, dữ liệu nghiên cứu, lớp mô phỏng đã có (docs/04 mục 49, migration 015); kế hoạch
+> chạy thử với lớp thật ở **docs/09**.
 
 ---
 
@@ -288,7 +290,7 @@ theo kỳ) → đánh giá chéo → phiếu cá nhân cuối kỳ → tổng h�
 | 1 | `api/lib/oppm.php`: đăng nhập, Thỏa thuận/Cam kết, lớp, nhật ký; **bài tập KC1–KC4 chấm online** (12 bài mẫu); `oppm/index.html`, `oppm/gv.html` | Đã làm (docs/04 mục 46) |
 | 2 | Tình huống mẫu (3), chia nhóm, giao dự án, phiếu OPPM theo kỳ (soạn chung, bản in A4 ngang), kỳ 0 lập phiếu, mở kỳ, biến cố mô phỏng, họp nhóm có xác nhận, tự học C.R.A.A.P, sổ minh chứng nhiệm vụ (mục 6.3), hệ thống kiểm tra NL1–NL6 | Đã làm (docs/04 mục 47, migration 013) |
 | 3 | Chấm: hệ thống đề xuất theo thang, GV duyệt có căn cứ; đánh giá chéo; tổng hợp `oppm_results`, đẩy vào sổ điểm/CLO; xuất CSV ẩn danh | Đã làm (docs/04 mục 48, migration 014) |
-| 4 | Thử với một lớp, thu dữ liệu, kiểm định thang | Theo học kỳ |
+| 4 | Thử với một lớp, thu dữ liệu, kiểm định thang | Công cụ đã làm (docs/04 mục 49: khảo sát SUS, tab Kiểm định thang, xuất dạng dài, lớp mô phỏng); **chạy thử lớp thật theo docs/09** |
 
 ## 14. Quyết định đã chốt (09/12/2026)
 

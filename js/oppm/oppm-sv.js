@@ -49,6 +49,13 @@
   async function home(tab, keepMsg) {
     if (!keepMsg) msg('');
     const d = await api.get('oppmExercises', ctx());
+    api.get('oppmSurvey', ctx()).then(q => {
+      const bn = $('ks-banner');
+      if (!bn) return;
+      bn.classList.toggle('hidden', !(q.open && !q.mine));
+      bn.innerHTML = 'Giảng viên đã mở <b>khảo sát cuối kỳ</b> về công cụ (khoảng 5 phút, không ảnh hưởng điểm). <button type="button" class="ml-1 font-semibold text-blue-800 underline">Làm khảo sát</button>';
+      bn.querySelector('button').onclick = () => setTab('kq');
+    }).catch(() => {});
     S.list = d.exercises; S.names = {};
     d.exercises.forEach(x => { S.names[x.exerciseId] = x.code + ' ' + x.title; });
     const b = $('basic'); b.innerHTML = '';
