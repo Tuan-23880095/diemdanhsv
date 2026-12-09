@@ -510,11 +510,13 @@
      "Cách xác định / công thức"
     ],
     "rows": [
-     "Áp lực tiền cố kết pc (kPa)",
+     "Áp lực tiền cố kết pc theo Casagrande (kPa)",
+     "pc kiểm tra chéo theo Pacheco Silva (kPa)",
      "Ứng suất bản thân hữu hiệu σ′v0 tại độ sâu lấy mẫu (kPa)",
-     "Tỷ số tiền cố kết OCR và trạng thái (NC / OC)",
+     "Tỷ số tiền cố kết OCR và trạng thái (NC / OC / UC)",
      "Chỉ số nén Cc (đoạn nén nguyên sinh)",
      "Chỉ số nở Cs (nhánh dỡ tải)",
+     "Hệ số nén thể tích mv, khoảng 100 → 200 kPa (m²/MN)",
      "t₅₀ (phút) và cv theo Casagrande (cm²/s; m²/năm)",
      "t₉₀ (phút) và cv theo Taylor (cm²/s; m²/năm)"
     ],
@@ -565,7 +567,7 @@
     },
     {
      "id": "chiso",
-     "name": "Tính đúng Cc, Cs, cv (2 phương pháp, đúng đơn vị)",
+     "name": "Tính đúng Cc, Cs, mv, cv (2 phương pháp, đúng đơn vị)",
      "max": 3
     },
     {
@@ -580,8 +582,8 @@
    "q2": "OCR = pc/σ′v0. OCR ≈ 1: cố kết bình thường, chưa từng chịu tải lớn hơn hiện tại. OCR > 1: quá cố kết, đã từng chịu tải lớn hơn (bào mòn lớp phủ, mực nước ngầm hạ thấp, khô hạn) nên lún nhỏ khi tải công trình chưa vượt pc.",
    "q3": "1 năm = 365,25 × 86 400 = 31 557 600 s; 1 cm² = 10⁻⁴ m². 1,0·10⁻⁴ cm²/s × 10⁻⁴ m²/cm² × 31 557 600 s/năm ≈ 0,316 m²/năm."
   },
-  "reference": "OCR = pc/σ′v0 (≈ 1 NC; > 1 OC). Cc = Δe/Δlog p trên đoạn nén nguyên sinh (p > pc); Cs trên nhánh dỡ tải. Casagrande: d₀ từ hai thời điểm t và 4t, d₁₀₀ là giao hai tiếp tuyến, d₅₀ = (d₀ + d₁₀₀)/2, cv = 0,197·Hdr²/t₅₀. Taylor: đường thẳng hoành độ gấp 1,15 lần, cv = 0,848·Hdr²/t₉₀. Thoát nước hai mặt: Hdr = chiều cao mẫu trung bình/2. ĐỔI ĐƠN VỊ: 1 cm²/s = 3 155,76 m²/năm (sai 10 lần là lỗi hay gặp). Mẫu chuẩn giáo trình: pc = 135 kPa; σ′v0 = 85 kPa; OCR = 1,59 (quá cố kết nhẹ); Cc = 0,297 (200 → 800 kPa); Cs = 0,0388 (800 → 100 kPa); t₅₀ = 14,5 phút, Hdr = 0,968 cm → cv = 2,12·10⁻⁴ cm²/s = 0,669 m²/năm.",
-  "answer_hints": "Mẫu chuẩn: pc 135; OCR 1,59; Cc 0,297; Cs 0,0388; cv 2,12·10⁻⁴ cm²/s = 0,669 m²/năm.",
+  "reference": "OCR = pc/σ′v0 (≈ 1 NC; > 1 OC). Cc = Δe/Δlog p trên đoạn nén nguyên sinh (p > pc); Cs trên nhánh dỡ tải. Casagrande: d₀ từ hai thời điểm t và 4t, d₁₀₀ là giao hai tiếp tuyến, d₅₀ = (d₀ + d₁₀₀)/2, cv = 0,197·Hdr²/t₅₀. Taylor: đường thẳng hoành độ gấp 1,15 lần, cv = 0,848·Hdr²/t₉₀. Thoát nước hai mặt: Hdr = chiều cao mẫu tính toán của cấp tải/2. Giáo trình lấy chiều cao cuối cấp 100 kPa (19,36 mm) nên Hdr = 0,968 cm; nếu sinh viên lấy trung bình chiều cao đầu và cuối cấp (19,52 mm, Hdr = 0,976 cm, cv lớn hơn khoảng 2 %) vẫn chấm đúng, miễn ghi rõ cách lấy. ĐỔI ĐƠN VỊ: 1 cm²/s = 3 155,76 m²/năm (sai 10 lần là lỗi hay gặp). Pacheco Silva: đường ngang qua e₀ cắt VCL, dóng xuống đường cong, kẻ ngang cắt VCL; pc là hoành độ giao điểm cuối. mv = (e₁ − e₂)/[(1 + e₁)(p₂ − p₁)], ghi kèm khoảng áp lực và đơn vị m²/MN (1 kPa⁻¹ = 1 000 m²/MN). OCR < 1 (UC) chỉ kết luận khi có bằng chứng địa chất; thường là do mẫu bị xáo trộn. pc theo hai phương pháp lệch nhau khoảng 10 % là bình thường. Mẫu chuẩn giáo trình: pc = 135 kPa (Casagrande), ≈ 121 kPa (Pacheco Silva); σ′v0 = 85 kPa; OCR = 1,59 (quá cố kết nhẹ); Cc = 0,297 (200 → 800 kPa); Cs = 0,0388 (800 → 100 kPa); t₅₀ = 14,5 phút, Hdr = 0,968 cm → cv = 2,12·10⁻⁴ cm²/s = 0,669 m²/năm; Taylor t₉₀ = 63,6 phút → cv = 2,08·10⁻⁴ cm²/s; mv (100 → 200 kPa) = 0,054/(1,864 × 100) = 2,90·10⁻⁴ kPa⁻¹ = 0,290 m²/MN.",
+  "answer_hints": "Mẫu chuẩn: pc 135 (Pacheco Silva ≈ 121); OCR 1,59; Cc 0,297; Cs 0,0388; mv(100→200) 0,290 m²/MN; cv 2,12·10⁻⁴ cm²/s = 0,669 m²/năm.",
   "mon": {
    "ma": "CHĐ",
    "ten": "Thực tập Cơ học đất",
