@@ -32,10 +32,10 @@ def phieu(buoi, title, cdr, sections, rubric, key, ref, hints=""):
 
 P = {}
 P[1] = phieu("Buổi 1", "Giới thiệu máy kinh vĩ và máy thủy bình", "G1.1, G2.1", [
-    tbl("caotao", "I. Nhận diện bộ phận máy kinh vĩ", ["Tên bộ phận", "Công dụng"],
+    tbl("caotao", "I. Nhận diện bộ phận máy kinh vĩ", ["Bộ phận (gọi đúng tên)", "Công dụng"],
         ["Ốc cân máy", "Bọt thủy tròn / bọt thủy dài", "Ốc hãm và vi động ngang", "Ốc hãm và vi động đứng", "Ống kính, ốc điều quang, ốc điều ảnh màng chữ thập", "Bàn độ ngang, bàn độ đứng (hoặc màn hình máy điện tử)", "Bộ định tâm quang học / laser"],
         "Chụp máy, khoanh hoặc ghi chú từng bộ phận đã nhận diện."),
-    tbl("thuybinh", "II. Nhận diện bộ phận máy thủy bình", ["Tên bộ phận", "Công dụng"],
+    tbl("thuybinh", "II. Nhận diện bộ phận máy thủy bình", ["Bộ phận (gọi đúng tên)", "Công dụng"],
         ["Ốc cân máy và bọt thủy tròn", "Bộ tự cân bằng (compensator) / bọt thủy dài", "Ốc vi động ngang", "Ống kính và ốc điều quang", "Mia và cách đọc chỉ trên, giữa, dưới"],
         "Chụp máy thủy bình và mia, ghi chú bộ phận."),
     tbl("docthu", "III. Đọc thử bàn độ và mia (3 lần đọc tới cùng một mục tiêu)", ["Lần 1", "Lần 2", "Lần 3", "Trung bình"],

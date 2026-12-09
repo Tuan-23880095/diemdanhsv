@@ -24,7 +24,7 @@
     "type": "table",
     "title": "I. Nhận diện bộ phận máy kinh vĩ",
     "columns": [
-     "Tên bộ phận",
+     "Bộ phận (gọi đúng tên)",
      "Công dụng"
     ],
     "rows": [
@@ -45,7 +45,7 @@
     "type": "table",
     "title": "II. Nhận diện bộ phận máy thủy bình",
     "columns": [
-     "Tên bộ phận",
+     "Bộ phận (gọi đúng tên)",
      "Công dụng"
     ],
     "rows": [

@@ -1482,3 +1482,5 @@ Hợp nhất hai repo cũ (`KHTN-TracDia-ThucHanh` dùng Google Sheets + Firebas
 - Tạo phiếu: `td/quanly.html` → chọn lớp → "Tạo / bổ sung phiếu Trắc địa (9 buổi)" = `khtdSeedWorksheets {bo: 'td'}`.
 - Nội dung phiếu sửa ở `tools/td/build_td_phieu.py` rồi chạy lại để sinh `api/lib/td_phieu.json` (rubric mỗi phiếu = 10 điểm).
 - Tính toán (độ-phút-giây, 2C qua 0°/360°, MO, lượng cự, bình sai tuyến): `td/js/tracdia-calc.js`; kiểm thử `node tools/td/test-tracdia-calc.js`.
+- **Lớp mẫu chạy thử**: `tools/td/lop-mau-trac-dia.sql` (sinh bằng `tools/td/lop_mau.py`) tạo lớp "Thực tập Trắc địa – LỚP MẪU (chạy thử)", 4 SV giả MSSV 9990000001–9990000004, mã vào lớp `TDMU` mở 60 ngày, 9 phiếu và 36 bài đã nộp (SV04 cố ý vượt hạn sai). Chạy trong phpMyAdmin; gỡ bằng `tools/td/xoa-lop-mau-trac-dia.sql`. Đã thử trên MariaDB cục bộ: SV đăng nhập, xem 9 phiếu, GV xem danh sách bài, nút tạo phiếu `bo: 'td'`.
+- Cột bảng không bắt đầu bằng chữ "Tên…": `khtd_exam_colmap()` hiểu là cột tên mẫu Đ&KV và bật thẻ "dự báo điểm thi nhận diện mẫu".
