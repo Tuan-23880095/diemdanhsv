@@ -554,9 +554,12 @@ CREATE TABLE IF NOT EXISTS oppm_cohorts (
   Label       VARCHAR(120) NOT NULL,
   Level       ENUM('DH','THPT','THCS') NOT NULL DEFAULT 'DH',
   OwnerUserID VARCHAR(40)  NOT NULL,                 -- users.UserID của GV phụ trách
+  JoinCode    CHAR(6)      NULL,                     -- mã lớp OPPM 6 ký tự: người học vào bằng MSSV + mã này
+  JoinCodeExpiresAt DATETIME NULL,
   Status      ENUM('ACTIVE','INACTIVE') NOT NULL DEFAULT 'ACTIVE',
   CreatedAt   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (CohortID),
+  UNIQUE KEY uq_oppm_cohort_code (JoinCode),
   KEY idx_oppm_cohort_class (ClassID),
   CONSTRAINT fk_oppm_cohort_class FOREIGN KEY (ClassID) REFERENCES classes(ClassID)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -782,8 +785,9 @@ CREATE TABLE IF NOT EXISTS oppm_peer_reviews (
 -- 12 — Điểm theo từng năng lực của thang đánh giá
 CREATE TABLE IF NOT EXISTS oppm_rubric_scores (
   ScoreID       VARCHAR(40) NOT NULL,                -- ORS_xxxxxxxxxxxx
-  SheetID       VARCHAR(40) NULL,                    -- NL*: gắn phiếu; KN*, TD*: NULL, gắn AssignmentID
-  AssignmentID  VARCHAR(40) NOT NULL,
+  CohortID      VARCHAR(40) NOT NULL,
+  SheetID       VARCHAR(40) NULL,                    -- NL*: gắn phiếu; KN*, TD*, KC*: NULL
+  AssignmentID  VARCHAR(40) NULL,                    -- NL*, KN*, TD*: bài giao; KC*: NULL (căn cứ là bài tập)
   PeriodNo      TINYINT UNSIGNED NOT NULL DEFAULT 0,
   LearnerID     VARCHAR(40) NULL,                    -- NULL = điểm của cả nhóm
   CriterionCode VARCHAR(20) NOT NULL,                -- NL1…NL6 · KN1…KN6 · TD1…TD3 · KC1…KC4 (docs/08 mục 6–7)
@@ -795,9 +799,10 @@ CREATE TABLE IF NOT EXISTS oppm_rubric_scores (
   CreatedAt     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (ScoreID),
   KEY idx_oppm_rs_sheet (SheetID, Source),
-  KEY idx_oppm_rs_learner (AssignmentID, LearnerID, CriterionCode),
+  KEY idx_oppm_rs_learner (CohortID, LearnerID, CriterionCode),
   CONSTRAINT fk_oppm_rs_sheet FOREIGN KEY (SheetID)      REFERENCES oppm_sheets(SheetID) ON DELETE CASCADE,
-  CONSTRAINT fk_oppm_rs_asg   FOREIGN KEY (AssignmentID) REFERENCES oppm_assignments(AssignmentID)
+  CONSTRAINT fk_oppm_rs_asg   FOREIGN KEY (AssignmentID) REFERENCES oppm_assignments(AssignmentID),
+  CONSTRAINT fk_oppm_rs_cohort FOREIGN KEY (CohortID)    REFERENCES oppm_cohorts(CohortID)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 12b — Họp nhóm: biên bản và điểm danh (căn cứ KN1 Tham dự & phối hợp, TD1 Chuyên cần)

@@ -65,5 +65,6 @@ Script thêm sau (GĐ7/8 theo PLAN, ví dụ `create-lecturer.php`,
   ĐÃ GỬI / CHẾ ĐỘ STUB / GỬI THẤT BẠI + lý do. Không chạm CSDL, không in mật
   khẩu. Chạy trước checklist GĐ9 mục 5 (docs/04 mục 25).
 
+- **`smoke_oppm.php`** — kiểm thử phân hệ OPPM giai đoạn 1 (thỏa thuận, cam kết, mã lớp, bài tập KC1–KC4, duyệt điểm có căn cứ, nhật ký) trên CSDL THỬ — docs/04 mục 45.
 - **`smoke_archive.php`** — kiểm thử lưu trữ cuối học kỳ (gói ZIP, khoá an toàn, phạm vi xoá, thống kê ẩn danh) trên CSDL THỬ — docs/04 mục 32. Lưu ý: chức năng xoá dữ liệu lớp nằm trên WEB (pages/luu-tru.html) theo quyết định 14/10/2026, có khoá: đã tải gói, nhập lại mật khẩu, gõ mã lớp, bản cứu 30 ngày.
 
