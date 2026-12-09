@@ -154,6 +154,11 @@ function archive_class_snapshot(string $classId): array
                      'photosPerStudent' => archive_describe($photos, false)];
     }
     $snap['worksheets'] = $sheets;
+    // Phân hệ OPPM (docs/04 mục 46): số người học, chấp thuận, đồng ý nghiên cứu, phân bố điểm KC1–KC4 và C — không định danh.
+    if (function_exists('oppm_archive_stats')) {
+        $o = oppm_archive_stats($classId);
+        if ($o) $snap['oppm'] = $o;
+    }
     return $snap;
 }
 
@@ -172,7 +177,9 @@ function archive_dump_rows(string $classId): array
 {
     $q = static function (string $sql, array $p = []): array { $s = db()->prepare($sql); $s->execute($p); return $s->fetchAll(); };
     $c = ['c' => $classId];
-    return [
+    // Dữ liệu phân hệ OPPM của các lớp OPPM gắn lớp này (khoá oppm_*; rỗng khi chưa dùng hoặc chưa chạy migration 012).
+    $oppm = function_exists('oppm_archive_dump') ? oppm_archive_dump($classId) : [];
+    return $oppm + [
         'classes'             => $q('SELECT * FROM classes WHERE ClassID = :c', $c),
         'students'            => $q('SELECT s.* FROM students s JOIN enrollments e ON e.StudentID = s.StudentID WHERE e.ClassID = :c', $c),
         'enrollments'         => $q('SELECT * FROM enrollments WHERE ClassID = :c', $c),
@@ -209,7 +216,10 @@ function archive_last_change(string $classId): ?string
     );
     $s->execute(['c1' => $classId, 'c2' => $classId, 'c3' => $classId, 'c4' => $classId, 'c5' => $classId, 'c6' => $classId]);
     $v = $s->fetchColumn();
-    return $v ? (string) $v : null;
+    $v = $v ? (string) $v : null;
+    $o = function_exists('oppm_archive_last_change') ? oppm_archive_last_change($classId) : null;
+    if ($o !== null && ($v === null || strcmp($o, $v) > 0)) $v = $o;
+    return $v;
 }
 
 /** Số dòng/tệp sẽ bị xoá + những gì chặn việc xoá. */
@@ -368,6 +378,9 @@ function archive_build_package(string $classId, string $zipPath): array
         $n++;
     }
 
+    // Phân hệ OPPM: điểm kỹ năng và bài nộp (docs/04 mục 46)
+    if (function_exists('oppm_archive_csv')) foreach (oppm_archive_csv($classId) as $name => $rows) $add($name, archive_csv($rows));
+
     $add('du-lieu-goc.json', json_encode(['exportedAt' => date('c'), 'classId' => $classId, 'tables' => $dump], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
     $add('thong-ke-an-danh.json', json_encode($snap, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
     $readme = "GÓI LƯU TRỮ LỚP " . $cls['ClassCode'] . " – " . $cls['CourseCode'] . " " . $cls['CourseName'] . "\r\n"
@@ -501,6 +514,8 @@ function action_archive_reset(array $params): void
         $run('attendance_keys', 'DELETE k FROM attendance_keys k JOIN sessions s ON s.SessionID = k.SessionID WHERE s.ClassID = :c', $c);
         $run('sessions', 'DELETE FROM sessions WHERE ClassID = :c', $c);
         $run('grades', 'DELETE FROM grades WHERE ClassID = :c', $c);
+        // OPPM trước grade_columns / student_groups: oppm_assignments trỏ khoá ngoại tới grade_columns.
+        if (function_exists('oppm_archive_delete')) oppm_archive_delete($pdo, $classId, $run);
         if (archive_has_clo_tables()) {
             $run('grade_clo_scores', 'DELETE FROM grade_clo_scores WHERE ClassID = :c', $c);
             $run('grade_column_clos', 'DELETE x FROM grade_column_clos x JOIN grade_columns g ON g.GradeColumnID = x.GradeColumnID WHERE g.ClassID = :c', $c);

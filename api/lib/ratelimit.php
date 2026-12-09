@@ -59,6 +59,8 @@ const RATE_LIMIT_DEFAULTS = [
     'live_code_ip'        => [120, 600],  // mã phòng / khoá trình chiếu SAI / 10 phút / IP — chặn dò mã 5 ký tự
     'live_poll_ip'        => [1500, 600], // trang trình chiếu hỏi định kỳ / 10 phút / IP: 4 giây/lần = 150 lượt/phòng → đủ ~10 phòng chung IP
     'live_open_ip'        => [30, 3600],  // mở phòng (mọi lượt) / giờ / IP
+    'oppm_login_ip'       => [60, 600],   // OPPM: đăng nhập SAI (MSSV + mã lớp) / 10 phút / IP — 2–3 lớp chung Wi-Fi trường
+    'oppm_submit_learner' => [10, 600],   // OPPM: nộp bài tập / 10 phút / người học
 ];
 
 /** Độ dài tối đa của ClientKey — khớp VARCHAR(64) trong db/schema.sql. */

@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Ghi nhận class_archives.PackagedAt — điều kiện để được xoá dữ liệu lớp (action archiveReset).
  */
 $root = dirname(__DIR__);
-foreach (['response', 'config', 'db', 'audit', 'ratelimit', 'mailer', 'auth', 'roles', 'grading', 'khtd', 'khtd_stats', 'khtd_pdf', 'archive'] as $lib) {
+foreach (['response', 'config', 'db', 'audit', 'ratelimit', 'mailer', 'auth', 'roles', 'grading', 'khtd', 'khtd_stats', 'khtd_pdf', 'oppm', 'archive'] as $lib) {
     require $root . '/api/lib/' . $lib . '.php';
 }
 date_default_timezone_set('Asia/Ho_Chi_Minh');

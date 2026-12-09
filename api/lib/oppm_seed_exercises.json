@@ -1,0 +1,336 @@
+{
+  "_note": "Bộ bài tập kỹ năng cơ bản KC1–KC4, bậc đại học (docs/08 mục 7). QUIZ: answer là chỉ số phương án đúng (từ 0). PRACTICE/PRODUCT: fields là khuôn nhập; checks là các kiểm tra hệ thống chạy khi nộp (api/lib/oppm.php oppm_run_checks); rubric là gợi ý chấm cho giảng viên. Nạp lại bằng action oppmSeed: bài cùng Code được cập nhật nội dung, bài làm cũ giữ nguyên.",
+  "exercises": [
+    {
+      "code": "KC1-B01", "skill": "KC1", "kind": "QUIZ", "order": 11,
+      "title": "Nhận diện mục tiêu SMART",
+      "schema": {
+        "intro": "Mục tiêu SMART: Cụ thể (Specific) – Đo lường được (Measurable) – Khả thi (Achievable) – Liên quan (Relevant) – Có hạn (Time-bound). Chọn một phương án cho mỗi câu.",
+        "questions": [
+          {"id": "q1", "text": "Mục tiêu nào đạt chuẩn SMART?",
+           "options": ["Học tốt môn Địa chất đại cương.", "Đọc nhiều tài liệu về đất hiếm.", "Hoàn thành 3 bản tóm tắt (mỗi bản khoảng 150 từ) về sụt lún ở ĐBSCL trước ngày 20/12/2026 để đưa vào phần Cơ sở khoa học của seminar.", "Cố gắng thuyết trình tự tin hơn."],
+           "answer": 2, "explain": "Chỉ phương án này có việc cụ thể, con số đo được, hạn chót và gắn với mục đích của seminar."},
+          {"id": "q2", "text": "Chữ \"M\" trong SMART là gì?",
+           "options": ["Motivating — tạo động lực", "Measurable — đo lường được", "Meaningful — có ý nghĩa", "Manageable — quản lý được"],
+           "answer": 1, "explain": "Measurable: có con số hoặc tiêu chí để biết đã đạt hay chưa."},
+          {"id": "q3", "text": "\"Tăng điểm trung bình từ 6,0 lên 9,5 trong 1 tuần\" vi phạm yếu tố nào rõ nhất?",
+           "options": ["Cụ thể", "Đo lường được", "Khả thi", "Có hạn"],
+           "answer": 2, "explain": "Mục tiêu có số và có hạn nhưng gần như không thể đạt trong 1 tuần — thiếu tính khả thi."},
+          {"id": "q4", "text": "Trong dự án seminar, \"mỗi thành viên đứng tên người chịu trách nhiệm (A) ở ít nhất 1 đầu việc\" là loại mục tiêu nào?",
+           "options": ["Mục tiêu đề tài (chuyên môn)", "Mục tiêu kỹ năng (dự án là sân tập kỹ năng)", "Mục tiêu cá nhân ngoài học tập", "Không phải mục tiêu"],
+           "answer": 1, "explain": "Đây là mục tiêu rèn kỹ năng làm việc nhóm, tách với mục tiêu chuyên môn của đề tài."},
+          {"id": "q5", "text": "Nên sửa mục tiêu \"Làm slide đẹp\" thành câu nào?",
+           "options": ["Làm slide thật đẹp và chuyên nghiệp.", "Làm 12–15 trang slide, mỗi trang không quá 40 chữ, có ít nhất 5 hình hoặc sơ đồ tự vẽ, xong bản nháp trước ngày 15/12/2026.", "Làm slide nhanh nhất có thể.", "Nhờ bạn giỏi thiết kế làm slide."],
+           "answer": 1, "explain": "Phương án này có tiêu chí đo được (số trang, số chữ, số hình) và hạn chót."},
+          {"id": "q6", "text": "Chữ \"R\" (Relevant) hỏi điều gì?",
+           "options": ["Mục tiêu có hạn chót chưa?", "Mục tiêu có liên quan, phục vụ mục đích lớn hơn của dự án hoặc học phần không?", "Mục tiêu có đo được không?", "Mục tiêu có đủ nguồn lực không?"],
+           "answer": 1, "explain": "Relevant: mục tiêu nhỏ phải đóng góp vào mục tiêu chung."}
+        ]
+      }
+    },
+    {
+      "code": "KC1-B02", "skill": "KC1", "kind": "PRACTICE", "order": 12,
+      "title": "Viết lại mục tiêu mơ hồ thành mục tiêu SMART",
+      "schema": {
+        "intro": "Mỗi dòng là một mục tiêu mơ hồ. Hãy tách thành 5 yếu tố SMART rồi viết lại thành một câu mục tiêu hoàn chỉnh.",
+        "fields": [
+          {"id": "muc_tieu", "type": "table", "label": "Bảng mục tiêu", "minRows": 3, "maxRows": 3, "fixedRows": true,
+           "columns": [
+             {"id": "goc", "label": "Mục tiêu ban đầu", "type": "readonly"},
+             {"id": "cu_the", "label": "Cụ thể: làm gì, phần nào", "type": "text"},
+             {"id": "do_luong", "label": "Đo bằng gì (có con số)", "type": "text"},
+             {"id": "kha_thi", "label": "Vì sao khả thi (nguồn lực, thời gian)", "type": "text"},
+             {"id": "lien_quan", "label": "Phục vụ mục đích nào", "type": "text"},
+             {"id": "han", "label": "Hạn chót", "type": "date"},
+             {"id": "cau_hoan_chinh", "label": "Câu mục tiêu hoàn chỉnh", "type": "textarea"}
+           ],
+           "defaultRows": [
+             {"goc": "Học tốt môn Địa chất đại cương."},
+             {"goc": "Làm slide seminar đẹp."},
+             {"goc": "Đọc nhiều tài liệu về sụt lún ở ĐBSCL."}
+           ]}
+        ],
+        "checks": [
+          {"type": "row_required", "table": "muc_tieu", "cols": ["cu_the", "do_luong", "kha_thi", "lien_quan", "han", "cau_hoan_chinh"], "min": 3, "points": 3, "msg": "Điền đủ 5 yếu tố và câu hoàn chỉnh cho cả 3 mục tiêu."},
+          {"type": "row_digit", "table": "muc_tieu", "col": "do_luong", "points": 2, "msg": "Phần \"đo bằng gì\" có con số."},
+          {"type": "row_date", "table": "muc_tieu", "col": "han", "points": 2, "msg": "Hạn chót là một ngày cụ thể."},
+          {"type": "row_digit", "table": "muc_tieu", "col": "cau_hoan_chinh", "points": 1, "msg": "Câu hoàn chỉnh có con số đo lường."},
+          {"type": "row_words", "table": "muc_tieu", "col": "cau_hoan_chinh", "min": 15, "max": 60, "points": 2, "msg": "Câu hoàn chỉnh dài 15–60 chữ, gộp đủ các yếu tố."}
+        ],
+        "rubric": ["Mỗi câu hoàn chỉnh có đủ 5 yếu tố SMART", "Con số đo lường hợp lý với thời gian", "Mục tiêu gắn với học phần/seminar"]
+      }
+    },
+    {
+      "code": "KC1-B03", "skill": "KC1", "kind": "PRODUCT", "order": 13,
+      "title": "Mục tiêu đề tài và mục tiêu kỹ năng cho dự án nhóm",
+      "schema": {
+        "intro": "Viết mục tiêu cho dự án nhóm của bạn, tách hai tầng: mục tiêu đề tài (chuyên môn) và mục tiêu kỹ năng (dự án là sân tập kỹ năng).",
+        "fields": [
+          {"id": "ten_de_tai", "type": "text", "label": "Tên đề tài"},
+          {"id": "muc_tieu_de_tai", "type": "textarea", "label": "Mục tiêu đề tài (chuyên môn): bài toán thực tế nào, trả lời câu hỏi gì", "rows": 5},
+          {"id": "muc_tieu_ky_nang", "type": "table", "label": "Mục tiêu kỹ năng", "minRows": 2, "maxRows": 6,
+           "columns": [
+             {"id": "ky_nang", "label": "Kỹ năng rèn", "type": "text"},
+             {"id": "chi_so", "label": "Chỉ số đo (có con số)", "type": "text"},
+             {"id": "han", "label": "Hạn", "type": "date"}
+           ]},
+          {"id": "cach_do", "type": "textarea", "label": "Nhóm sẽ kiểm tra việc đạt mục tiêu bằng cách nào, khi nào", "rows": 4}
+        ],
+        "checks": [
+          {"type": "required", "fields": ["ten_de_tai", "muc_tieu_de_tai", "cach_do"], "points": 2, "msg": "Điền đủ tên đề tài, mục tiêu đề tài và cách kiểm tra."},
+          {"type": "words", "fields": ["muc_tieu_de_tai"], "min": 30, "max": 180, "points": 2, "msg": "Mục tiêu đề tài dài 30–180 chữ."},
+          {"type": "row_required", "table": "muc_tieu_ky_nang", "cols": ["ky_nang", "chi_so", "han"], "min": 2, "points": 2, "msg": "Có ít nhất 2 mục tiêu kỹ năng điền đủ."},
+          {"type": "row_digit", "table": "muc_tieu_ky_nang", "col": "chi_so", "points": 2, "msg": "Mỗi mục tiêu kỹ năng có chỉ số đo bằng con số."},
+          {"type": "words", "fields": ["cach_do"], "min": 20, "points": 2, "msg": "Cách kiểm tra viết ít nhất 20 chữ."}
+        ],
+        "rubric": ["Mục tiêu đề tài rõ bài toán và câu hỏi nghiên cứu", "Mục tiêu kỹ năng SMART, gắn với từng thành viên", "Cách kiểm tra cụ thể, có mốc"]
+      }
+    },
+
+    {
+      "code": "KC2-B01", "skill": "KC2", "kind": "QUIZ", "order": 21,
+      "title": "Ma trận Eisenhower, Pomodoro và định luật Parkinson",
+      "schema": {
+        "intro": "Câu 1–4: xếp việc vào đúng ô của ma trận Eisenhower. Câu 5–7: kỹ thuật quản lý thời gian.",
+        "questions": [
+          {"id": "q1", "text": "Nộp đề cương seminar, hạn chót 8 giờ sáng mai, chưa làm xong.",
+           "options": ["Ô I — Quan trọng và khẩn cấp: làm ngay", "Ô II — Quan trọng, không khẩn cấp: lên lịch", "Ô III — Khẩn cấp, không quan trọng: giao bớt hoặc làm nhanh", "Ô IV — Không quan trọng, không khẩn cấp: loại bỏ"],
+           "answer": 0, "explain": "Việc ảnh hưởng trực tiếp đến kết quả và hạn rất gần."},
+          {"id": "q2", "text": "Mỗi ngày đọc một bài báo về đề tài, 45 phút.",
+           "options": ["Ô I — Quan trọng và khẩn cấp: làm ngay", "Ô II — Quan trọng, không khẩn cấp: lên lịch", "Ô III — Khẩn cấp, không quan trọng: giao bớt hoặc làm nhanh", "Ô IV — Không quan trọng, không khẩn cấp: loại bỏ"],
+           "answer": 1, "explain": "Việc quan trọng cho chất lượng lâu dài nhưng không có hạn gấp — cần lên lịch đều đặn."},
+          {"id": "q3", "text": "Một bạn nhắn nhờ chuyển giúp tài liệu ngay bây giờ; việc này người khác trong nhóm cũng làm được.",
+           "options": ["Ô I — Quan trọng và khẩn cấp: làm ngay", "Ô II — Quan trọng, không khẩn cấp: lên lịch", "Ô III — Khẩn cấp, không quan trọng: giao bớt hoặc làm nhanh", "Ô IV — Không quan trọng, không khẩn cấp: loại bỏ"],
+           "answer": 2, "explain": "Gấp nhưng không quan trọng với mục tiêu của bạn và có thể giao cho người khác."},
+          {"id": "q4", "text": "Lướt mạng xã hội xem video giải trí trong giờ làm nhóm.",
+           "options": ["Ô I — Quan trọng và khẩn cấp: làm ngay", "Ô II — Quan trọng, không khẩn cấp: lên lịch", "Ô III — Khẩn cấp, không quan trọng: giao bớt hoặc làm nhanh", "Ô IV — Không quan trọng, không khẩn cấp: loại bỏ"],
+           "answer": 3, "explain": "Không đóng góp vào mục tiêu và không gấp."},
+          {"id": "q5", "text": "Một chu kỳ Pomodoro chuẩn gồm?",
+           "options": ["25 phút tập trung + 5 phút nghỉ", "50 phút tập trung + 1 phút nghỉ", "10 phút tập trung + 10 phút nghỉ", "Làm liên tục đến khi xong"],
+           "answer": 0, "explain": "25 + 5 phút; sau 4 chu kỳ nghỉ dài 15–30 phút."},
+          {"id": "q6", "text": "Định luật Parkinson nói gì?",
+           "options": ["Công việc phình ra cho vừa đủ thời gian được dành cho nó.", "Càng nhiều người làm thì càng nhanh xong.", "80% kết quả đến từ 20% nỗ lực.", "Việc khó nên để làm cuối cùng."],
+           "answer": 0, "explain": "Vì vậy nên tự đặt hạn ngắn hơn hạn chính thức và chia mốc nhỏ."},
+          {"id": "q7", "text": "Cách tốt nhất để tránh dồn việc vào đêm trước hạn?",
+           "options": ["Chia việc lớn thành việc nhỏ có hạn riêng và đặt mốc kiểm tra giữa chừng.", "Chờ đến khi có cảm hứng.", "Dồn tất cả vào cuối tuần.", "Thức khuya hơn."],
+           "answer": 0, "explain": "Mốc nhỏ giúp thấy sớm việc chậm và điều chỉnh kịp."}
+        ]
+      }
+    },
+    {
+      "code": "KC2-B02", "skill": "KC2", "kind": "PRACTICE", "order": 22,
+      "title": "Lập lịch tuần có khối Pomodoro và thời gian dự phòng",
+      "schema": {
+        "intro": "Lập lịch học và làm dự án cho một tuần thật của bạn. Mỗi dòng là một khối thời gian. Ghi ô Eisenhower cho từng khối. Nhớ để ít nhất một khối \"dự phòng\".",
+        "fields": [
+          {"id": "lich", "type": "table", "label": "Lịch tuần", "minRows": 8, "maxRows": 40,
+           "columns": [
+             {"id": "thu", "label": "Thứ", "type": "select", "options": ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]},
+             {"id": "bat_dau", "label": "Bắt đầu", "type": "time"},
+             {"id": "ket_thuc", "label": "Kết thúc", "type": "time"},
+             {"id": "viec", "label": "Việc", "type": "text"},
+             {"id": "o_phan", "label": "Ô Eisenhower", "type": "select", "options": ["I", "II", "III", "IV"]},
+             {"id": "pomodoro", "label": "Số Pomodoro", "type": "number"}
+           ]},
+          {"id": "ghi_chu", "type": "textarea", "label": "Vì sao bạn xếp lịch như vậy?", "rows": 3}
+        ],
+        "checks": [
+          {"type": "row_required", "table": "lich", "cols": ["thu", "bat_dau", "ket_thuc", "viec", "o_phan"], "min": 8, "points": 2, "msg": "Có ít nhất 8 khối thời gian điền đủ."},
+          {"type": "no_overlap", "table": "lich", "day": "thu", "start": "bat_dau", "end": "ket_thuc", "points": 2, "msg": "Các khối không chồng giờ nhau và giờ kết thúc sau giờ bắt đầu."},
+          {"type": "time_share", "table": "lich", "col": "o_phan", "value": "II", "min": 40, "start": "bat_dau", "end": "ket_thuc", "points": 2, "msg": "Ít nhất 40% thời gian dành cho việc ô II (quan trọng, không khẩn cấp)."},
+          {"type": "row_match", "table": "lich", "col": "viec", "pattern": "d[ựu]\\s*ph[òo]ng|buffer", "min": 1, "points": 1, "msg": "Có ít nhất một khối thời gian dự phòng."},
+          {"type": "distinct", "table": "lich", "col": "thu", "min": 5, "points": 1, "msg": "Lịch trải ra ít nhất 5 ngày trong tuần."},
+          {"type": "total_hours", "table": "lich", "start": "bat_dau", "end": "ket_thuc", "min": 8, "max": 45, "points": 1, "msg": "Tổng thời gian trong khoảng 8–45 giờ/tuần."},
+          {"type": "words", "fields": ["ghi_chu"], "min": 20, "points": 1, "msg": "Giải thích cách xếp lịch ít nhất 20 chữ."}
+        ],
+        "rubric": ["Lịch thực tế, khớp thời khóa biểu", "Ưu tiên ô II", "Có dự phòng và nghỉ ngơi hợp lý"]
+      }
+    },
+    {
+      "code": "KC2-B03", "skill": "KC2", "kind": "PRODUCT", "order": 23,
+      "title": "Đối chiếu kế hoạch tuần với thực tế",
+      "schema": {
+        "intro": "Cuối tuần, so sánh thời gian dự kiến với thời gian thực làm cho từng việc. Rút ra bài học và điều chỉnh cho tuần sau.",
+        "fields": [
+          {"id": "doi_chieu", "type": "table", "label": "Kế hoạch và thực tế", "minRows": 5, "maxRows": 20,
+           "columns": [
+             {"id": "viec", "label": "Việc", "type": "text"},
+             {"id": "du_kien", "label": "Dự kiến (phút)", "type": "number"},
+             {"id": "thuc_te", "label": "Thực tế (phút)", "type": "number"},
+             {"id": "ly_do", "label": "Lý do chênh lệch", "type": "text"}
+           ]},
+          {"id": "bai_hoc", "type": "textarea", "label": "Bài học rút ra", "rows": 4},
+          {"id": "dieu_chinh", "type": "textarea", "label": "Điều chỉnh cho tuần sau (cụ thể)", "rows": 4}
+        ],
+        "checks": [
+          {"type": "row_required", "table": "doi_chieu", "cols": ["viec", "du_kien", "thuc_te"], "min": 5, "points": 3, "msg": "Có ít nhất 5 việc với đủ số phút dự kiến và thực tế."},
+          {"type": "row_digit", "table": "doi_chieu", "col": "thuc_te", "points": 1, "msg": "Số phút thực tế là con số."},
+          {"type": "words", "fields": ["bai_hoc"], "min": 40, "points": 3, "msg": "Bài học viết ít nhất 40 chữ."},
+          {"type": "words", "fields": ["dieu_chinh"], "min": 30, "points": 3, "msg": "Điều chỉnh viết ít nhất 30 chữ."}
+        ],
+        "rubric": ["Số liệu trung thực, khớp nhật ký tự học", "Bài học chỉ ra nguyên nhân gốc", "Điều chỉnh cụ thể, đo được"]
+      }
+    },
+
+    {
+      "code": "KC3-B01", "skill": "KC3", "kind": "QUIZ", "order": 31,
+      "title": "Chọn nguồn tin cậy: C.R.A.A.P và S.I.F.T",
+      "schema": {
+        "intro": "C.R.A.A.P: Cập nhật (Currency) – Liên quan (Relevance) – Uy tín (Authority) – Chính xác (Accuracy) – Mục đích (Purpose). S.I.F.T: Dừng lại – Kiểm tra nguồn – Tìm nguồn tốt hơn – Truy vết thông tin gốc.",
+        "questions": [
+          {"id": "q1", "text": "Bạn cần số liệu tốc độ sụt lún đất ở ĐBSCL. Nên ưu tiên nguồn nào?",
+           "options": ["Bài đăng chia sẻ trên mạng xã hội, không ghi nguồn.", "Bài báo khoa học có bình duyệt hoặc báo cáo của cơ quan nghiên cứu, quản lý nhà nước có nêu phương pháp đo.", "Video tổng hợp trên một kênh giải trí.", "Bài quảng cáo của công ty bán đất nền."],
+           "answer": 1, "explain": "Nguồn có bình duyệt hoặc của cơ quan chuyên môn, có nêu phương pháp đo, đáp ứng tiêu chí Uy tín và Chính xác."},
+          {"id": "q2", "text": "Chữ \"C\" đầu tiên trong C.R.A.A.P là gì?",
+           "options": ["Credibility — độ tin cậy", "Currency — tính cập nhật", "Content — nội dung", "Clarity — độ rõ ràng"],
+           "answer": 1, "explain": "Currency: thông tin xuất bản khi nào, đã được cập nhật chưa."},
+          {"id": "q3", "text": "Tiêu chí \"P\" (Purpose) hỏi điều gì?",
+           "options": ["Nguồn có hình ảnh đẹp không?", "Mục đích của bài viết: cung cấp thông tin khách quan hay quảng cáo, thuyết phục?", "Bài viết dài bao nhiêu trang?", "Tác giả có nổi tiếng không?"],
+           "answer": 1, "explain": "Bài viết nhằm bán hàng hoặc thuyết phục dễ thiên lệch."},
+          {"id": "q4", "text": "Bước đầu tiên của S.I.F.T khi gặp một thông tin gây sốc?",
+           "options": ["Stop — dừng lại, chưa chia sẻ vội", "Investigate the source — kiểm tra nguồn", "Find better coverage — tìm nguồn tốt hơn", "Trace claims — truy vết thông tin gốc"],
+           "answer": 0, "explain": "Dừng lại trước khi tin hoặc chia sẻ."},
+          {"id": "q5", "text": "Hai nguồn cho hai con số trữ lượng khác nhau (một nguồn cũ, một nguồn cập nhật). Bạn nên làm gì?",
+           "options": ["Lấy số lớn hơn cho ấn tượng.", "Ghi cả hai, nêu năm và nguồn của từng số, giải thích vì sao khác nhau và dùng số cập nhật có căn cứ.", "Bỏ cả hai con số.", "Lấy số cũ vì xuất hiện trước."],
+           "answer": 1, "explain": "Minh bạch nguồn và năm, ưu tiên số cập nhật có căn cứ."},
+          {"id": "q6", "text": "Công cụ phù hợp nhất để tìm bài báo khoa học về một chủ đề?",
+           "options": ["Google Scholar hoặc cơ sở dữ liệu của thư viện trường", "Ứng dụng mua sắm", "Diễn đàn trò chơi", "Danh bạ điện thoại"],
+           "answer": 0, "explain": "Công cụ tìm kiếm học thuật cho kết quả là bài báo, sách, luận văn."}
+        ]
+      }
+    },
+    {
+      "code": "KC3-B02", "skill": "KC3", "kind": "PRACTICE", "order": 32,
+      "title": "Chấm 3 nguồn theo C.R.A.A.P",
+      "schema": {
+        "intro": "Tìm 3 nguồn về đề tài của bạn (ít nhất 1 bài báo khoa học). Chấm từng tiêu chí từ 1 (kém) đến 3 (tốt), nêu lý do, rồi kết luận có dùng hay không. Gợi ý: điểm trung bình từ 2,4 trở lên thì nên dùng.",
+        "fields": [
+          {"id": "nguon", "type": "table", "label": "Bảng chấm nguồn", "minRows": 3, "maxRows": 5,
+           "columns": [
+             {"id": "ten", "label": "Tên nguồn", "type": "text"},
+             {"id": "url", "label": "Đường dẫn", "type": "url"},
+             {"id": "nam", "label": "Năm", "type": "number"},
+             {"id": "tac_gia", "label": "Tác giả / cơ quan", "type": "text"},
+             {"id": "c", "label": "C", "type": "select", "options": ["1", "2", "3"]},
+             {"id": "r", "label": "R", "type": "select", "options": ["1", "2", "3"]},
+             {"id": "a1", "label": "A (uy tín)", "type": "select", "options": ["1", "2", "3"]},
+             {"id": "a2", "label": "A (chính xác)", "type": "select", "options": ["1", "2", "3"]},
+             {"id": "p", "label": "P", "type": "select", "options": ["1", "2", "3"]},
+             {"id": "ly_do", "label": "Lý do chấm", "type": "textarea"},
+             {"id": "ket_luan", "label": "Kết luận", "type": "select", "options": ["Dùng", "Không dùng"]}
+           ]},
+          {"id": "sift", "type": "textarea", "label": "Bạn đã làm 4 bước S.I.F.T với nguồn đáng ngờ nhất như thế nào?", "rows": 4}
+        ],
+        "checks": [
+          {"type": "row_required", "table": "nguon", "cols": ["ten", "url", "nam", "tac_gia", "c", "r", "a1", "a2", "p", "ly_do", "ket_luan"], "min": 3, "points": 2, "msg": "Chấm đủ 3 nguồn, mọi cột đều điền."},
+          {"type": "row_url", "table": "nguon", "col": "url", "points": 1, "msg": "Đường dẫn hợp lệ (http/https)."},
+          {"type": "row_year", "table": "nguon", "col": "nam", "points": 1, "msg": "Năm xuất bản hợp lệ."},
+          {"type": "row_words", "table": "nguon", "col": "ly_do", "min": 12, "points": 2, "msg": "Lý do chấm mỗi nguồn ít nhất 12 chữ."},
+          {"type": "craap", "table": "nguon", "cols": ["c", "r", "a1", "a2", "p"], "verdict": "ket_luan", "yes": "Dùng", "threshold": 2.4, "points": 2, "msg": "Kết luận khớp với điểm C.R.A.A.P (trung bình ≥ 2,4 thì Dùng)."},
+          {"type": "words", "fields": ["sift"], "min": 40, "points": 2, "msg": "Mô tả 4 bước S.I.F.T ít nhất 40 chữ."}
+        ],
+        "rubric": ["Có ít nhất 1 bài báo khoa học", "Lý do chấm cụ thể, không chung chung", "S.I.F.T có truy vết về nguồn gốc"]
+      }
+    },
+    {
+      "code": "KC3-B03", "skill": "KC3", "kind": "PRODUCT", "order": 33,
+      "title": "Danh mục 5 tài liệu có tóm tắt",
+      "schema": {
+        "intro": "Lập danh mục 5 tài liệu cho đề tài. Trích dẫn theo định dạng APA (Tác giả, năm, tên, nơi đăng). Tóm tắt mỗi tài liệu khoảng 3 câu bằng lời của bạn và ghi dùng cho phần nào của báo cáo.",
+        "fields": [
+          {"id": "tai_lieu", "type": "table", "label": "Danh mục tài liệu", "minRows": 5, "maxRows": 10,
+           "columns": [
+             {"id": "trich_dan", "label": "Trích dẫn (APA)", "type": "textarea"},
+             {"id": "url", "label": "Đường dẫn (nếu có)", "type": "url"},
+             {"id": "tom_tat", "label": "Tóm tắt (khoảng 3 câu)", "type": "textarea"},
+             {"id": "dung_cho", "label": "Dùng cho phần nào", "type": "text"}
+           ]}
+        ],
+        "checks": [
+          {"type": "row_required", "table": "tai_lieu", "cols": ["trich_dan", "tom_tat", "dung_cho"], "min": 5, "points": 3, "msg": "Có đủ 5 tài liệu với trích dẫn, tóm tắt và nơi dùng."},
+          {"type": "row_match", "table": "tai_lieu", "col": "trich_dan", "pattern": "(19|20)\\d{2}", "min": 5, "points": 2, "msg": "Mỗi trích dẫn có năm xuất bản."},
+          {"type": "row_words", "table": "tai_lieu", "col": "tom_tat", "min": 30, "max": 150, "points": 3, "msg": "Mỗi tóm tắt dài 30–150 chữ."},
+          {"type": "distinct", "table": "tai_lieu", "col": "dung_cho", "min": 2, "points": 2, "msg": "Tài liệu phục vụ ít nhất 2 phần khác nhau của báo cáo."}
+        ],
+        "rubric": ["Trích dẫn đúng định dạng APA", "Tóm tắt bằng lời của mình, nêu ý chính", "Nguồn đa dạng, tin cậy"]
+      }
+    },
+
+    {
+      "code": "KC4-B01", "skill": "KC4", "kind": "QUIZ", "order": 41,
+      "title": "Trình bày văn bản khoa học đúng cách",
+      "schema": {
+        "intro": "Chọn phương án đúng về cấu trúc, trích dẫn và cách trình bày văn bản khoa học.",
+        "questions": [
+          {"id": "q1", "text": "Thứ tự hợp lý của một báo cáo khoa học ngắn?",
+           "options": ["Kết luận → Kết quả → Đặt vấn đề", "Đặt vấn đề → Cơ sở và phương pháp → Kết quả → Thảo luận → Kết luận → Tài liệu tham khảo", "Tài liệu tham khảo → Kết quả → Tóm tắt", "Không cần theo thứ tự nào"],
+           "answer": 1, "explain": "Người đọc đi từ câu hỏi, cách làm, kết quả đến ý nghĩa và kết luận."},
+          {"id": "q2", "text": "Chữ viết tắt xuất hiện lần đầu trong văn bản nên viết thế nào?",
+           "options": ["Viết tắt luôn, người đọc tự hiểu.", "Viết đầy đủ trước, kèm chữ viết tắt trong ngoặc, ví dụ: Đồng bằng sông Cửu Long (ĐBSCL).", "Không bao giờ được viết tắt.", "Chỉ viết tắt ở phần kết luận."],
+           "answer": 1, "explain": "Lần đầu viết đầy đủ kèm viết tắt; từ lần sau dùng viết tắt."},
+          {"id": "q3", "text": "Câu nào trình bày số liệu đúng chuẩn? (tên tác giả trong câu chỉ để minh hoạ định dạng)",
+           "options": ["Sụt lún 2.5cm/1 năm, rất nghiêm trọng!!!", "Tốc độ sụt lún đo được tại điểm quan trắc là 2,5 cm/năm (Nguyễn và cs., 2024).", "Sụt lún nhiều lắm (nguồn: mạng).", "Sụt lún khoảng 2-3"],
+           "answer": 1, "explain": "Có đơn vị chuẩn, dấu thập phân tiếng Việt, giọng văn khách quan và trích dẫn nguồn."},
+          {"id": "q4", "text": "Báo cáo tiến độ tuần nên có những phần nào?",
+           "options": ["Chỉ liệt kê việc đã làm.", "Việc đã xong; việc đang chậm và lý do; kế hoạch tuần tới có mốc; việc cần hỗ trợ.", "Cảm nghĩ cá nhân về môn học.", "Danh sách thành viên nhóm."],
+           "answer": 1, "explain": "Đủ bốn phần thì người đọc biết tình trạng và quyết định được việc cần làm."},
+          {"id": "q5", "text": "Khi dùng ý của người khác nhưng viết lại bằng lời của mình?",
+           "options": ["Không cần trích dẫn vì đã viết lại.", "Vẫn phải trích dẫn nguồn.", "Chỉ trích dẫn khi chép nguyên văn trên 3 trang.", "Ghi \"theo internet\" là đủ."],
+           "answer": 1, "explain": "Ý tưởng của người khác luôn phải ghi nguồn, kể cả khi diễn đạt lại."},
+          {"id": "q6", "text": "Tiêu đề nào phù hợp cho một báo cáo seminar?",
+           "options": ["Báo cáo", "Sụt lún đất ở Đồng bằng sông Cửu Long: nguyên nhân và giải pháp", "Bài của nhóm 12 nè", "Địa chất"],
+           "answer": 1, "explain": "Tiêu đề nêu rõ đối tượng, nơi chốn và nội dung chính."}
+        ]
+      }
+    },
+    {
+      "code": "KC4-B02", "skill": "KC4", "kind": "PRACTICE", "order": 42,
+      "title": "Viết báo cáo tiến độ một trang",
+      "schema": {
+        "intro": "Viết báo cáo tiến độ tuần này của nhóm (hoặc của việc bạn phụ trách) theo khuôn. Tổng độ dài khoảng 150–450 chữ.",
+        "fields": [
+          {"id": "tieu_de", "type": "text", "label": "Tiêu đề báo cáo"},
+          {"id": "ngay", "type": "date", "label": "Ngày báo cáo"},
+          {"id": "da_xong", "type": "textarea", "label": "1. Việc đã xong", "rows": 3},
+          {"id": "dang_cham", "type": "textarea", "label": "2. Việc đang chậm và lý do", "rows": 3},
+          {"id": "ke_hoach", "type": "textarea", "label": "3. Kế hoạch tuần tới (có mốc ngày)", "rows": 3},
+          {"id": "can_ho_tro", "type": "textarea", "label": "4. Việc cần hỗ trợ", "rows": 2},
+          {"id": "nguon", "type": "textarea", "label": "Minh chứng, nguồn tham khảo (đường dẫn hoặc trích dẫn)", "rows": 2}
+        ],
+        "checks": [
+          {"type": "required", "fields": ["tieu_de", "ngay", "da_xong", "dang_cham", "ke_hoach", "can_ho_tro", "nguon"], "points": 3, "msg": "Đủ tiêu đề, ngày và 4 phần nội dung, có minh chứng."},
+          {"type": "date", "fields": ["ngay"], "points": 1, "msg": "Ngày báo cáo hợp lệ."},
+          {"type": "words", "fields": ["da_xong", "dang_cham", "ke_hoach", "can_ho_tro"], "min": 150, "max": 450, "points": 3, "msg": "Phần nội dung dài 150–450 chữ."},
+          {"type": "regex", "fields": ["ke_hoach"], "pattern": "\\d{1,2}\\s*[/.-]\\s*\\d{1,2}|ng[àa]y\\s*\\d", "min": 1, "points": 2, "msg": "Kế hoạch tuần tới có mốc ngày."},
+          {"type": "regex", "fields": ["nguon"], "pattern": "https?://|\\((19|20)\\d{2}\\)|,\\s*(19|20)\\d{2}", "min": 1, "points": 1, "msg": "Có đường dẫn minh chứng hoặc trích dẫn có năm."}
+        ],
+        "rubric": ["Ngắn gọn, đúng trọng tâm", "Nêu lý do chậm trung thực, có giải pháp", "Văn phong khách quan, không lỗi chính tả"]
+      }
+    },
+    {
+      "code": "KC4-B03", "skill": "KC4", "kind": "PRODUCT", "order": 43,
+      "title": "Báo cáo tổng kết dự án",
+      "schema": {
+        "intro": "Viết báo cáo tổng kết dự án/seminar theo cấu trúc khoa học. Tóm tắt 100–200 chữ; cả bài 600–2.000 chữ; ít nhất 3 tài liệu tham khảo có năm.",
+        "fields": [
+          {"id": "tieu_de", "type": "text", "label": "Tiêu đề"},
+          {"id": "tom_tat", "type": "textarea", "label": "Tóm tắt", "rows": 5},
+          {"id": "dat_van_de", "type": "textarea", "label": "1. Đặt vấn đề", "rows": 6},
+          {"id": "phuong_phap", "type": "textarea", "label": "2. Cơ sở và phương pháp", "rows": 6},
+          {"id": "ket_qua", "type": "textarea", "label": "3. Kết quả (có số liệu)", "rows": 8},
+          {"id": "thao_luan", "type": "textarea", "label": "4. Thảo luận", "rows": 6},
+          {"id": "ket_luan", "type": "textarea", "label": "5. Kết luận", "rows": 4},
+          {"id": "tai_lieu", "type": "textarea", "label": "Tài liệu tham khảo (mỗi tài liệu một dòng, APA)", "rows": 5}
+        ],
+        "checks": [
+          {"type": "required", "fields": ["tieu_de", "tom_tat", "dat_van_de", "phuong_phap", "ket_qua", "thao_luan", "ket_luan", "tai_lieu"], "points": 2, "msg": "Đủ các phần của báo cáo."},
+          {"type": "words", "fields": ["tom_tat"], "min": 100, "max": 200, "points": 2, "msg": "Tóm tắt dài 100–200 chữ."},
+          {"type": "words", "fields": ["dat_van_de", "phuong_phap", "ket_qua", "thao_luan", "ket_luan"], "min": 600, "max": 2000, "points": 2, "msg": "Thân bài dài 600–2.000 chữ."},
+          {"type": "regex", "fields": ["ket_qua"], "pattern": "\\d", "min": 3, "points": 2, "msg": "Phần kết quả có số liệu."},
+          {"type": "regex", "fields": ["tai_lieu"], "pattern": "(19|20)\\d{2}", "min": 3, "points": 2, "msg": "Có ít nhất 3 tài liệu tham khảo có năm."}
+        ],
+        "rubric": ["Lập luận mạch lạc từ vấn đề đến kết luận", "Số liệu có nguồn, giải thích đúng cơ chế", "Trình bày, trích dẫn đúng chuẩn", "Văn phong khoa học, không lỗi chính tả"]
+      }
+    }
+  ]
+}
