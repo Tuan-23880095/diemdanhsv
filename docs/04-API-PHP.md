@@ -1472,3 +1472,13 @@ Xuất **không qua máy chủ**: `js/ui/XlsxWriter.js` (ghi .xlsx thuần JS) +
 - `grade_column_clos` trả theo thứ tự CLO của môn (CLO1, CLO2…).
 - Kiểm thử: `tools/smoke_clo.php` thêm 10 kiểm tra kiemtra (43 tổng); `tools/test_score_import.js` (14).
 
+
+## 45. Thực tập Trắc địa `td/` trên module phiếu online (09/12/2026) — `api/lib/td.php`, `api/lib/td_phieu.json`
+
+Hợp nhất hai repo cũ (`KHTN-TracDia-ThucHanh` dùng Google Sheets + Firebase, `trac-dia-app` Next.js) thành một môn trên diemdanhsv.com. **Không thêm bảng, không thêm action, không migration**: dữ liệu nằm trong MySQL Hostinger (`khtd_worksheets`, `khtd_submissions`, `khtd_photos`) như bộ CHĐ (mục 34).
+
+- `td/index.html` trang lớp (9 buổi, hạn sai) · `td/online.html` làm phiếu (MSSV + mã 4 ký tự / mã ôn tập 6 ký tự) · `td/quanly.html` quản lý & duyệt điểm · `td/tinh-toan.html` công cụ tự kiểm tra · `td/anh.php`, `td/xuat-pdf.php` dùng chung bản khtd.
+- Lớp phải có tên khớp `KHTD_CLASS_FILTER` = `Tr(ắ|a)c (đ|d)(ị|i)a|Trac ?Dia|TRDIA` (vd "Thực tập Trắc địa – 25DCH").
+- Tạo phiếu: `td/quanly.html` → chọn lớp → "Tạo / bổ sung phiếu Trắc địa (9 buổi)" = `khtdSeedWorksheets {bo: 'td'}`.
+- Nội dung phiếu sửa ở `tools/td/build_td_phieu.py` rồi chạy lại để sinh `api/lib/td_phieu.json` (rubric mỗi phiếu = 10 điểm).
+- Tính toán (độ-phút-giây, 2C qua 0°/360°, MO, lượng cự, bình sai tuyến): `td/js/tracdia-calc.js`; kiểm thử `node tools/td/test-tracdia-calc.js`.

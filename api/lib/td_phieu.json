@@ -1,0 +1,1198 @@
+{
+ "1": {
+  "title": "Giới thiệu máy kinh vĩ và máy thủy bình",
+  "buoi": "Buổi 1",
+  "cdr": "G1.1, G2.1",
+  "sections": [
+   {
+    "id": "thongtin",
+    "type": "table",
+    "title": "Thông tin nhóm thực hành",
+    "columns": [
+     "Nội dung"
+    ],
+    "rows": [
+     "Nhóm / tổ",
+     "Thành viên cùng đo (họ tên, MSSV)",
+     "Ngày đo, thời tiết",
+     "Loại máy và số hiệu máy"
+    ],
+    "photos": false
+   },
+   {
+    "id": "caotao",
+    "type": "table",
+    "title": "I. Nhận diện bộ phận máy kinh vĩ",
+    "columns": [
+     "Tên bộ phận",
+     "Công dụng"
+    ],
+    "rows": [
+     "Ốc cân máy",
+     "Bọt thủy tròn / bọt thủy dài",
+     "Ốc hãm và vi động ngang",
+     "Ốc hãm và vi động đứng",
+     "Ống kính, ốc điều quang, ốc điều ảnh màng chữ thập",
+     "Bàn độ ngang, bàn độ đứng (hoặc màn hình máy điện tử)",
+     "Bộ định tâm quang học / laser"
+    ],
+    "photos": true,
+    "photo_label": "Ảnh minh chứng",
+    "photo_hint": "Chụp máy, khoanh hoặc ghi chú từng bộ phận đã nhận diện."
+   },
+   {
+    "id": "thuybinh",
+    "type": "table",
+    "title": "II. Nhận diện bộ phận máy thủy bình",
+    "columns": [
+     "Tên bộ phận",
+     "Công dụng"
+    ],
+    "rows": [
+     "Ốc cân máy và bọt thủy tròn",
+     "Bộ tự cân bằng (compensator) / bọt thủy dài",
+     "Ốc vi động ngang",
+     "Ống kính và ốc điều quang",
+     "Mia và cách đọc chỉ trên, giữa, dưới"
+    ],
+    "photos": true,
+    "photo_label": "Ảnh minh chứng",
+    "photo_hint": "Chụp máy thủy bình và mia, ghi chú bộ phận."
+   },
+   {
+    "id": "docthu",
+    "type": "table",
+    "title": "III. Đọc thử bàn độ và mia (3 lần đọc tới cùng một mục tiêu)",
+    "columns": [
+     "Lần 1",
+     "Lần 2",
+     "Lần 3",
+     "Trung bình"
+    ],
+    "rows": [
+     "Số đọc bàn độ ngang (° ' \")",
+     "Số đọc mia chỉ giữa (mm)"
+    ],
+    "photos": true,
+    "photo_label": "Ảnh minh chứng",
+    "photo_hint": "Chụp màn hình / ống kính khi đọc số."
+   },
+   {
+    "id": "vandung",
+    "type": "questions",
+    "title": "Câu hỏi phân tích – vận dụng",
+    "items": [
+     {
+      "id": "q1",
+      "text": "Phân biệt chức năng ốc hãm và ốc vi động. Vì sao phải khoá ốc hãm trước khi dùng vi động?"
+     },
+     {
+      "id": "q2",
+      "text": "Trục ngắm, trục quay (trục đứng) và trục quay ống kính (trục ngang) của máy kinh vĩ phải thoả các điều kiện hình học nào?"
+     },
+     {
+      "id": "q3",
+      "text": "Vì sao ba lần đọc mia tới cùng một mục tiêu lại có thể khác nhau vài mm? Nêu ít nhất hai nguyên nhân."
+     }
+    ]
+   },
+   {
+    "id": "tdg",
+    "type": "self",
+    "title": "Tự đánh giá (Chưa / Tạm được / Tự tin)",
+    "items": [
+     "Gọi đúng tên các bộ phận máy",
+     "Dùng đúng ốc hãm, vi động",
+     "Điều quang rõ màng chữ thập và mục tiêu",
+     "Đọc số bàn độ, đọc mia"
+    ]
+   }
+  ],
+  "rubric": {
+   "criteria": [
+    {
+     "id": "caotao",
+     "name": "Nhận diện đúng bộ phận máy kinh vĩ, có ảnh",
+     "max": 3.5
+    },
+    {
+     "id": "thuybinh",
+     "name": "Nhận diện máy thủy bình và mia",
+     "max": 2.5
+    },
+    {
+     "id": "docthu",
+     "name": "Đọc thử hợp lý, trung bình đúng",
+     "max": 2
+    },
+    {
+     "id": "vd",
+     "name": "Câu hỏi vận dụng",
+     "max": 2
+    }
+   ]
+  },
+  "answer_key": {
+   "q1": "Ốc hãm khoá chuyển động thô; ốc vi động chỉ có tác dụng khi đã hãm, dùng để ngắm chính xác. Vặn vi động khi chưa hãm không có tác dụng, vặn hãm khi vi động đã hết hành trình làm hỏng ren.",
+   "q2": "Trục bọt thủy dài vuông góc trục đứng; trục ngắm vuông góc trục ngang (sai số 2C); trục ngang vuông góc trục đứng; màng chữ thập đứng thẳng; (máy thủy bình: trục ngắm song song trục bọt thủy dài – sai số i).",
+   "q3": "Thị sai do chưa điều quang hết; mia nghiêng hoặc rung; ảnh hưởng chiết quang, khí rung khi nắng; máy lún, chân máy chưa chặt; đọc ước lượng mm khác nhau."
+  },
+  "reference": "Trung bình = (x1 + x2 + x3)/3. Ba lần đọc mia tới cùng một điểm thường lệch ≤ 2 mm; bàn độ ngang lệch vài giây với máy điện tử, ≤ 30\" với máy quang học.",
+  "answer_hints": "",
+  "mon": {
+   "ma": "TĐ",
+   "ten": "Thực tập Trắc địa",
+   "hoc_phan": "Trắc địa (thực hành)",
+   "url": "https://diemdanhsv.com/td/online.html"
+  },
+  "cham": {
+   "vai_tro": "Bạn là trợ giảng môn Trắc địa (phần thực hành, Khoa Địa chất, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM), chấm phiếu báo cáo thực hành đo đạc ngoài trời của sinh viên ngành Địa chất.",
+   "quy_tac_bang": "Bảng số liệu: mỗi nhóm đo ở trạm và mục tiêu RIÊNG nên KHÔNG so với một đáp số cố định. Hãy TỰ TÍNH LẠI các đại lượng dẫn xuất từ chính số đọc thô sinh viên ghi theo công thức ở 'reference': góc nhập theo độ-phút-giây; 2C = T − (P ± 180°) đưa về (−180°, 180°]; hướng TB = T − 2C/2; góc bằng β = hướng phải − hướng trái đưa về [0°, 360°); MO = (T + P − 360°)/2 với bàn độ thiên đỉnh, V = 90° − Z; S = 100·n·cos²V; h = a(sau) − b(trước); fh = Σh (tuyến khép kín), fcp = 50√L mm. Lệch ≤ 1\" (góc) hoặc ≤ 1 mm (chênh cao) hoặc ≤ 0,5 % (khoảng cách) là đúng; lệch do làm tròn là đúng một phần; sai công thức hoặc nhầm dấu là sai. Kiểm tra tính hợp lý: |2C| thường ≤ 60\", chỉ giữa ≈ (trên + dưới)/2 trong ±2 mm, các lần đo chênh cao lệch nhau ≤ 3–5 mm. Một ô sai kéo theo các ô sau thì chỉ trừ ở ô gốc nếu các bước sau làm đúng phương pháp. Số liệu quá 'đẹp' (2C = 0 mọi hướng, các lần đo trùng tuyệt đối) ghi vào 'sua_bai' để giảng viên kiểm tra.",
+   "quy_tac_sua": "Ở 'sua_bai' chỉ rõ ô nào (vd 'Bảng II – Hướng B, cột 2C'), sai thế nào (công thức, đơn vị độ-phút-giây, dấu, làm tròn) và cách tự kiểm lại; không chép nguyên đáp số. Hàng không có ảnh minh chứng thì ghi là thiếu minh chứng (không trừ quá 0,25 điểm mỗi bảng)."
+  },
+  "max_attempts": 2,
+  "score_policy": "BEST"
+ },
+ "2": {
+  "title": "Cân bằng máy và định tâm",
+  "buoi": "Buổi 2",
+  "cdr": "G1.2, G2.1",
+  "sections": [
+   {
+    "id": "thongtin",
+    "type": "table",
+    "title": "Thông tin nhóm thực hành",
+    "columns": [
+     "Nội dung"
+    ],
+    "rows": [
+     "Nhóm / tổ",
+     "Thành viên cùng đo (họ tên, MSSV)",
+     "Ngày đo, thời tiết",
+     "Loại máy và số hiệu máy"
+    ],
+    "photos": false
+   },
+   {
+    "id": "quytrinh",
+    "type": "table",
+    "title": "I. Quy trình dựng máy (ghi thao tác đã làm ở từng bước)",
+    "columns": [
+     "Thao tác và kết quả kiểm tra"
+    ],
+    "rows": [
+     "Dựng chân máy sơ bộ trên mốc, mặt đế gần nằm ngang",
+     "Định tâm sơ bộ (dịch chân máy)",
+     "Cân bọt thủy tròn bằng chân máy",
+     "Cân bọt thủy dài bằng 3 ốc cân (quy tắc hai ngón cái)",
+     "Kiểm tra bọt dài khi quay máy 90° và 180°",
+     "Định tâm chính xác (trượt đế máy), kiểm lại bọt thủy",
+     "Khoá chặt, kiểm tra lần cuối"
+    ],
+    "photos": true,
+    "photo_label": "Ảnh minh chứng",
+    "photo_hint": "Chụp bọt thủy tròn, bọt thủy dài và vòng định tâm trên mốc sau khi dựng xong."
+   },
+   {
+    "id": "thoigian",
+    "type": "table",
+    "title": "II. Ba lần dựng máy liên tiếp",
+    "columns": [
+     "Thời gian (giây)",
+     "Độ lệch tâm ước tính (mm)",
+     "Bọt dài lệch khi quay 180° (vạch)"
+    ],
+    "rows": [
+     "Lần 1",
+     "Lần 2",
+     "Lần 3",
+     "Trung bình"
+    ],
+    "photos": true,
+    "photo_label": "Ảnh minh chứng",
+    "photo_hint": "Ảnh đồng hồ bấm giờ / ảnh mốc qua bộ định tâm."
+   },
+   {
+    "id": "vandung",
+    "type": "questions",
+    "title": "Câu hỏi phân tích – vận dụng",
+    "items": [
+     {
+      "id": "q1",
+      "text": "Quy tắc 'hai ngón cái' khi cân bọt thủy dài bằng hai ốc cân là gì? Bọt di chuyển theo chiều ngón nào?"
+     },
+     {
+      "id": "q2",
+      "text": "Khi quay máy 180° bọt thủy dài lệch 2 vạch. Nguyên nhân và cách xử lý tại hiện trường (chưa kiểm nghiệm máy) là gì?"
+     },
+     {
+      "id": "q3",
+      "text": "Định tâm lệch 5 mm ảnh hưởng thế nào tới góc bằng khi cạnh ngắm dài 20 m và 200 m?"
+     }
+    ]
+   },
+   {
+    "id": "tdg",
+    "type": "self",
+    "title": "Tự đánh giá (Chưa / Tạm được / Tự tin)",
+    "items": [
+     "Dựng chân máy chắc, đế gần nằm ngang",
+     "Cân bọt thủy tròn và dài",
+     "Định tâm chính xác ≤ 2 mm",
+     "Dựng máy dưới 3 phút"
+    ]
+   }
+  ],
+  "rubric": {
+   "criteria": [
+    {
+     "id": "quytrinh",
+     "name": "Quy trình đúng thứ tự, có ảnh minh chứng",
+     "max": 4
+    },
+    {
+     "id": "thoigian",
+     "name": "Ba lần dựng máy, thời gian và độ lệch hợp lý",
+     "max": 2.5
+    },
+    {
+     "id": "vd",
+     "name": "Câu hỏi vận dụng",
+     "max": 3.5
+    }
+   ]
+  },
+  "answer_key": {
+   "q1": "Hai ngón cái vặn hai ốc cân ngược chiều nhau cùng lúc; bọt nước di chuyển theo chiều ngón cái tay trái. Sau đó dùng ốc thứ ba cho hướng vuông góc.",
+   "q2": "Trục bọt dài không vuông góc trục đứng. Tại hiện trường: dùng ốc cân đưa bọt về một nửa độ lệch (1 vạch), khi đó trục đứng thẳng đứng; kiểm lại ở các hướng; ghi chú để kiểm nghiệm máy sau.",
+   "q3": "Sai số góc do lệch tâm e ≈ e/S (rad): 5 mm/20 m = 2,5·10⁻⁴ rad ≈ 52\"; 5 mm/200 m ≈ 5\". Cạnh ngắn càng phải định tâm kỹ."
+  },
+  "reference": "Yêu cầu: dựng máy ≤ 180 s; lệch tâm ≤ 2 mm; bọt dài lệch ≤ 1 vạch khi quay 180°. 1 rad = 206 265\".",
+  "answer_hints": "",
+  "mon": {
+   "ma": "TĐ",
+   "ten": "Thực tập Trắc địa",
+   "hoc_phan": "Trắc địa (thực hành)",
+   "url": "https://diemdanhsv.com/td/online.html"
+  },
+  "cham": {
+   "vai_tro": "Bạn là trợ giảng môn Trắc địa (phần thực hành, Khoa Địa chất, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM), chấm phiếu báo cáo thực hành đo đạc ngoài trời của sinh viên ngành Địa chất.",
+   "quy_tac_bang": "Bảng số liệu: mỗi nhóm đo ở trạm và mục tiêu RIÊNG nên KHÔNG so với một đáp số cố định. Hãy TỰ TÍNH LẠI các đại lượng dẫn xuất từ chính số đọc thô sinh viên ghi theo công thức ở 'reference': góc nhập theo độ-phút-giây; 2C = T − (P ± 180°) đưa về (−180°, 180°]; hướng TB = T − 2C/2; góc bằng β = hướng phải − hướng trái đưa về [0°, 360°); MO = (T + P − 360°)/2 với bàn độ thiên đỉnh, V = 90° − Z; S = 100·n·cos²V; h = a(sau) − b(trước); fh = Σh (tuyến khép kín), fcp = 50√L mm. Lệch ≤ 1\" (góc) hoặc ≤ 1 mm (chênh cao) hoặc ≤ 0,5 % (khoảng cách) là đúng; lệch do làm tròn là đúng một phần; sai công thức hoặc nhầm dấu là sai. Kiểm tra tính hợp lý: |2C| thường ≤ 60\", chỉ giữa ≈ (trên + dưới)/2 trong ±2 mm, các lần đo chênh cao lệch nhau ≤ 3–5 mm. Một ô sai kéo theo các ô sau thì chỉ trừ ở ô gốc nếu các bước sau làm đúng phương pháp. Số liệu quá 'đẹp' (2C = 0 mọi hướng, các lần đo trùng tuyệt đối) ghi vào 'sua_bai' để giảng viên kiểm tra.",
+   "quy_tac_sua": "Ở 'sua_bai' chỉ rõ ô nào (vd 'Bảng II – Hướng B, cột 2C'), sai thế nào (công thức, đơn vị độ-phút-giây, dấu, làm tròn) và cách tự kiểm lại; không chép nguyên đáp số. Hàng không có ảnh minh chứng thì ghi là thiếu minh chứng (không trừ quá 0,25 điểm mỗi bảng)."
+  },
+  "max_attempts": 2,
+  "score_policy": "BEST"
+ },
+ "3": {
+  "title": "Đo góc bằng (phương pháp đo đơn, thuận – đảo kính)",
+  "buoi": "Buổi 3",
+  "cdr": "G1.2, G2.2, G3.1",
+  "sections": [
+   {
+    "id": "thongtin",
+    "type": "table",
+    "title": "Thông tin nhóm thực hành",
+    "columns": [
+     "Nội dung"
+    ],
+    "rows": [
+     "Nhóm / tổ",
+     "Thành viên cùng đo (họ tên, MSSV)",
+     "Ngày đo, thời tiết",
+     "Loại máy và số hiệu máy"
+    ],
+    "photos": false
+   },
+   {
+    "id": "sodo",
+    "type": "table",
+    "title": "I. Sổ đo góc bằng — trạm O, hướng A (trái) và B (phải)",
+    "columns": [
+     "Số đọc thuận kính T (° ' \")",
+     "Số đọc đảo kính P (° ' \")",
+     "2C (\")",
+     "Hướng TB (° ' \")"
+    ],
+    "rows": [
+     "Hướng A – lần đo 1",
+     "Hướng B – lần đo 1",
+     "Hướng A – lần đo 2 (đặt bàn độ lệch 90°)",
+     "Hướng B – lần đo 2"
+    ],
+    "photos": true,
+    "photo_label": "Ảnh minh chứng",
+    "photo_hint": "Chụp màn hình/bàn độ ở mỗi lần đọc thuận, đảo kính."
+   },
+   {
+    "id": "ketqua",
+    "type": "table",
+    "title": "II. Kết quả góc bằng β = hướng B − hướng A",
+    "columns": [
+     "Giá trị (° ' \")"
+    ],
+    "rows": [
+     "β lần đo 1",
+     "β lần đo 2",
+     "Chênh lệch giữa 2 lần (\")",
+     "β trung bình"
+    ],
+    "photos": false
+   },
+   {
+    "id": "vandung",
+    "type": "questions",
+    "title": "Câu hỏi phân tích – vận dụng",
+    "items": [
+     {
+      "id": "q1",
+      "text": "2C là gì? Vì sao lấy trung bình thuận – đảo kính thì loại được sai số 2C?"
+     },
+     {
+      "id": "q2",
+      "text": "Số đọc thuận kính 359°59'50\", đảo kính 180°00'10\". Tính 2C và hướng trung bình, giải thích cách xử lý khi vắt qua 0°."
+     },
+     {
+      "id": "q3",
+      "text": "Vì sao lần đo thứ hai đặt bàn độ lệch 180°/n (ở đây 90°)?"
+     }
+    ]
+   },
+   {
+    "id": "tdg",
+    "type": "self",
+    "title": "Tự đánh giá (Chưa / Tạm được / Tự tin)",
+    "items": [
+     "Ngắm chính xác tâm tiêu",
+     "Đọc và ghi sổ độ-phút-giây",
+     "Tính 2C, hướng TB",
+     "Tính β và kiểm tra hạn sai"
+    ]
+   }
+  ],
+  "rubric": {
+   "criteria": [
+    {
+     "id": "sodo",
+     "name": "Sổ đo đủ số đọc, 2C và hướng TB tính đúng, có ảnh",
+     "max": 4.5
+    },
+    {
+     "id": "ketqua",
+     "name": "β từng lần và β TB đúng, đạt hạn sai",
+     "max": 3
+    },
+    {
+     "id": "vd",
+     "name": "Câu hỏi vận dụng",
+     "max": 2.5
+    }
+   ]
+  },
+  "answer_key": {
+   "q1": "2C là hai lần sai số trục ngắm không vuông góc trục quay ống kính (sai số chuẩn trực). Ở thuận và đảo kính sai số này có cùng độ lớn, ngược dấu nên trung bình triệt tiêu.",
+   "q2": "P + 180° = 360°00'10\" ≡ 0°00'10\"; 2C = 359°59'50\" − 0°00'10\" = −20\" (đưa về ±180°); hướng TB = T − 2C/2 = 0°00'00\". Không được lấy (T+P±180)/2 trực tiếp vì sẽ ra 180°.",
+   "q3": "Để số đọc phân bố đều trên bàn độ, giảm ảnh hưởng sai số khắc vạch bàn độ; đồng thời là lần đo độc lập để kiểm tra."
+  },
+  "reference": "2C = T − (P ± 180°) đưa về (−180°, 180°]; hướng TB = T − 2C/2; β = hướng B − hướng A (+360° nếu âm). Hạn sai: |2C| ≤ 20\" (máy 2\"–5\") hoặc ≤ 60\" (máy quang học 30\"); chênh β giữa 2 lần đo ≤ 2t (t = độ chính xác máy).",
+  "answer_hints": "",
+  "mon": {
+   "ma": "TĐ",
+   "ten": "Thực tập Trắc địa",
+   "hoc_phan": "Trắc địa (thực hành)",
+   "url": "https://diemdanhsv.com/td/online.html"
+  },
+  "cham": {
+   "vai_tro": "Bạn là trợ giảng môn Trắc địa (phần thực hành, Khoa Địa chất, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM), chấm phiếu báo cáo thực hành đo đạc ngoài trời của sinh viên ngành Địa chất.",
+   "quy_tac_bang": "Bảng số liệu: mỗi nhóm đo ở trạm và mục tiêu RIÊNG nên KHÔNG so với một đáp số cố định. Hãy TỰ TÍNH LẠI các đại lượng dẫn xuất từ chính số đọc thô sinh viên ghi theo công thức ở 'reference': góc nhập theo độ-phút-giây; 2C = T − (P ± 180°) đưa về (−180°, 180°]; hướng TB = T − 2C/2; góc bằng β = hướng phải − hướng trái đưa về [0°, 360°); MO = (T + P − 360°)/2 với bàn độ thiên đỉnh, V = 90° − Z; S = 100·n·cos²V; h = a(sau) − b(trước); fh = Σh (tuyến khép kín), fcp = 50√L mm. Lệch ≤ 1\" (góc) hoặc ≤ 1 mm (chênh cao) hoặc ≤ 0,5 % (khoảng cách) là đúng; lệch do làm tròn là đúng một phần; sai công thức hoặc nhầm dấu là sai. Kiểm tra tính hợp lý: |2C| thường ≤ 60\", chỉ giữa ≈ (trên + dưới)/2 trong ±2 mm, các lần đo chênh cao lệch nhau ≤ 3–5 mm. Một ô sai kéo theo các ô sau thì chỉ trừ ở ô gốc nếu các bước sau làm đúng phương pháp. Số liệu quá 'đẹp' (2C = 0 mọi hướng, các lần đo trùng tuyệt đối) ghi vào 'sua_bai' để giảng viên kiểm tra.",
+   "quy_tac_sua": "Ở 'sua_bai' chỉ rõ ô nào (vd 'Bảng II – Hướng B, cột 2C'), sai thế nào (công thức, đơn vị độ-phút-giây, dấu, làm tròn) và cách tự kiểm lại; không chép nguyên đáp số. Hàng không có ảnh minh chứng thì ghi là thiếu minh chứng (không trừ quá 0,25 điểm mỗi bảng)."
+  },
+  "max_attempts": 2,
+  "score_policy": "BEST"
+ },
+ "4": {
+  "title": "Đo góc đứng và chênh cao lượng giác",
+  "buoi": "Buổi 4",
+  "cdr": "G1.2, G2.2, G3.1",
+  "sections": [
+   {
+    "id": "thongtin",
+    "type": "table",
+    "title": "Thông tin nhóm thực hành",
+    "columns": [
+     "Nội dung"
+    ],
+    "rows": [
+     "Nhóm / tổ",
+     "Thành viên cùng đo (họ tên, MSSV)",
+     "Ngày đo, thời tiết",
+     "Loại máy và số hiệu máy"
+    ],
+    "photos": false
+   },
+   {
+    "id": "gocdung",
+    "type": "table",
+    "title": "I. Sổ đo góc đứng (bàn độ thiên đỉnh)",
+    "columns": [
+     "Thuận kính T (° ' \")",
+     "Đảo kính P (° ' \")",
+     "MO (\")",
+     "Z (° ' \")",
+     "V = 90° − Z"
+    ],
+    "rows": [
+     "Mục tiêu 1 (đỉnh tiêu)",
+     "Mục tiêu 2 (chỉ giữa trên mia)",
+     "Mục tiêu 3"
+    ],
+    "photos": true,
+    "photo_label": "Ảnh minh chứng",
+    "photo_hint": "Chụp màn hình góc đứng ở thuận và đảo kính."
+   },
+   {
+    "id": "chenhcao",
+    "type": "table",
+    "title": "II. Chênh cao lượng giác h = S·tanV + i − l",
+    "columns": [
+     "Giá trị"
+    ],
+    "rows": [
+     "Chiều cao máy i (m)",
+     "Chỉ giữa l hoặc chiều cao tiêu (m)",
+     "Khoảng cách ngang S (m, thước dây hoặc máy)",
+     "Góc đứng V (° ' \")",
+     "Chênh cao h (m)"
+    ],
+    "photos": true,
+    "photo_label": "Ảnh minh chứng",
+    "photo_hint": "Ảnh đo chiều cao máy bằng thước."
+   },
+   {
+    "id": "vandung",
+    "type": "questions",
+    "title": "Câu hỏi phân tích – vận dụng",
+    "items": [
+     {
+      "id": "q1",
+      "text": "MO là gì? Từ 3 mục tiêu đo được, MO có ổn định không và vì sao phải kiểm tra?"
+     },
+     {
+      "id": "q2",
+      "text": "Máy có bàn độ đứng ghi thiên đỉnh: T = 85°00'10\", P = 275°00'10\". Tính MO, Z, V."
+     },
+     {
+      "id": "q3",
+      "text": "Khi nào phải cộng thêm hiệu chỉnh độ cong Trái đất và chiết quang cho chênh cao lượng giác?"
+     }
+    ]
+   },
+   {
+    "id": "tdg",
+    "type": "self",
+    "title": "Tự đánh giá (Chưa / Tạm được / Tự tin)",
+    "items": [
+     "Đọc góc đứng thuận – đảo kính",
+     "Tính MO, Z, V",
+     "Đo chiều cao máy i",
+     "Tính chênh cao lượng giác"
+    ]
+   }
+  ],
+  "rubric": {
+   "criteria": [
+    {
+     "id": "gocdung",
+     "name": "Sổ góc đứng đủ, MO – Z – V tính đúng, MO ổn định",
+     "max": 4.5
+    },
+    {
+     "id": "chenhcao",
+     "name": "Chênh cao lượng giác đúng công thức, có ảnh đo i",
+     "max": 3
+    },
+    {
+     "id": "vd",
+     "name": "Câu hỏi vận dụng",
+     "max": 2.5
+    }
+   ]
+  },
+  "answer_key": {
+   "q1": "MO (sai số chỉ tiêu) là số đọc bàn độ đứng khi trục ngắm nằm ngang lệch khỏi giá trị lý thuyết. MO là hằng số của máy nên các mục tiêu phải cho MO gần bằng nhau (dao động ≤ 2t); MO dao động lớn cho thấy ngắm hoặc đọc sai.",
+   "q2": "MO = (T + P − 360°)/2 = (360°00'20\" − 360°)/2 = +10\"; Z = (T − P + 360°)/2 = 85°00'00\"; V = 90° − Z = +5°00'00\".",
+   "q3": "Khi cạnh dài (thường S > 300 m): f = 0,42·S²/R ≈ 6,6 mm với S = 300 m; ở thực tập cạnh < 100 m nên bỏ qua."
+  },
+  "reference": "Bàn độ thiên đỉnh: MO = (T + P − 360°)/2; Z = (T − P + 360°)/2; V = 90° − Z. Máy ghi góc đứng (0° ở nằm ngang): MO = (T + P)/2, V = (T − P)/2 — ghi rõ loại máy. Hạn sai MO dao động ≤ 2t. h = S·tanV + i − l.",
+  "answer_hints": "",
+  "mon": {
+   "ma": "TĐ",
+   "ten": "Thực tập Trắc địa",
+   "hoc_phan": "Trắc địa (thực hành)",
+   "url": "https://diemdanhsv.com/td/online.html"
+  },
+  "cham": {
+   "vai_tro": "Bạn là trợ giảng môn Trắc địa (phần thực hành, Khoa Địa chất, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM), chấm phiếu báo cáo thực hành đo đạc ngoài trời của sinh viên ngành Địa chất.",
+   "quy_tac_bang": "Bảng số liệu: mỗi nhóm đo ở trạm và mục tiêu RIÊNG nên KHÔNG so với một đáp số cố định. Hãy TỰ TÍNH LẠI các đại lượng dẫn xuất từ chính số đọc thô sinh viên ghi theo công thức ở 'reference': góc nhập theo độ-phút-giây; 2C = T − (P ± 180°) đưa về (−180°, 180°]; hướng TB = T − 2C/2; góc bằng β = hướng phải − hướng trái đưa về [0°, 360°); MO = (T + P − 360°)/2 với bàn độ thiên đỉnh, V = 90° − Z; S = 100·n·cos²V; h = a(sau) − b(trước); fh = Σh (tuyến khép kín), fcp = 50√L mm. Lệch ≤ 1\" (góc) hoặc ≤ 1 mm (chênh cao) hoặc ≤ 0,5 % (khoảng cách) là đúng; lệch do làm tròn là đúng một phần; sai công thức hoặc nhầm dấu là sai. Kiểm tra tính hợp lý: |2C| thường ≤ 60\", chỉ giữa ≈ (trên + dưới)/2 trong ±2 mm, các lần đo chênh cao lệch nhau ≤ 3–5 mm. Một ô sai kéo theo các ô sau thì chỉ trừ ở ô gốc nếu các bước sau làm đúng phương pháp. Số liệu quá 'đẹp' (2C = 0 mọi hướng, các lần đo trùng tuyệt đối) ghi vào 'sua_bai' để giảng viên kiểm tra.",
+   "quy_tac_sua": "Ở 'sua_bai' chỉ rõ ô nào (vd 'Bảng II – Hướng B, cột 2C'), sai thế nào (công thức, đơn vị độ-phút-giây, dấu, làm tròn) và cách tự kiểm lại; không chép nguyên đáp số. Hàng không có ảnh minh chứng thì ghi là thiếu minh chứng (không trừ quá 0,25 điểm mỗi bảng)."
+  },
+  "max_attempts": 2,
+  "score_policy": "BEST"
+ },
+ "5": {
+  "title": "Đo khoảng cách bằng chỉ lượng cự",
+  "buoi": "Buổi 5",
+  "cdr": "G1.2, G2.2, G3.1",
+  "sections": [
+   {
+    "id": "thongtin",
+    "type": "table",
+    "title": "Thông tin nhóm thực hành",
+    "columns": [
+     "Nội dung"
+    ],
+    "rows": [
+     "Nhóm / tổ",
+     "Thành viên cùng đo (họ tên, MSSV)",
+     "Ngày đo, thời tiết",
+     "Loại máy và số hiệu máy"
+    ],
+    "photos": false
+   },
+   {
+    "id": "luongcu",
+    "type": "table",
+    "title": "I. Sổ đo khoảng cách lượng cự (đọc mia, mm)",
+    "columns": [
+     "Chỉ trên (mm)",
+     "Chỉ giữa (mm)",
+     "Chỉ dưới (mm)",
+     "n = trên − dưới (m)",
+     "Góc đứng V",
+     "S = 100·n·cos²V (m)"
+    ],
+    "rows": [
+     "Điểm 1 – thuận",
+     "Điểm 1 – đo lại",
+     "Điểm 2 – thuận",
+     "Điểm 2 – đo lại",
+     "Điểm 3 – thuận",
+     "Điểm 3 – đo lại"
+    ],
+    "photos": true,
+    "photo_label": "Ảnh minh chứng",
+    "photo_hint": "Chụp ảnh mia qua ống kính (thấy 3 chỉ) hoặc ghi chú vị trí."
+   },
+   {
+    "id": "sosanh",
+    "type": "table",
+    "title": "II. So sánh với thước dây",
+    "columns": [
+     "S lượng cự TB (m)",
+     "S thước dây (m)",
+     "ΔS (m)",
+     "1/T = ΔS/S"
+    ],
+    "rows": [
+     "Điểm 1",
+     "Điểm 2",
+     "Điểm 3"
+    ],
+    "photos": true,
+    "photo_label": "Ảnh minh chứng",
+    "photo_hint": "Ảnh đo thước dây."
+   },
+   {
+    "id": "vandung",
+    "type": "questions",
+    "title": "Câu hỏi phân tích – vận dụng",
+    "items": [
+     {
+      "id": "q1",
+      "text": "Vì sao phải kiểm tra chỉ giữa ≈ (chỉ trên + chỉ dưới)/2 trước khi tính khoảng cách?"
+     },
+     {
+      "id": "q2",
+      "text": "Chỉ trên 1600, chỉ dưới 1300, V = 10°. Tính S và nêu sai lầm thường gặp khi bỏ qua cos²V."
+     },
+     {
+      "id": "q3",
+      "text": "Độ chính xác đo dài lượng cự khoảng bao nhiêu (1/T)? Khi nào dùng được trong khảo sát địa chất?"
+     }
+    ]
+   },
+   {
+    "id": "tdg",
+    "type": "self",
+    "title": "Tự đánh giá (Chưa / Tạm được / Tự tin)",
+    "items": [
+     "Đọc 3 chỉ trên mia",
+     "Kiểm tra chỉ giữa",
+     "Tính S có hiệu chỉnh góc đứng",
+     "So sánh thước dây và đánh giá"
+    ]
+   }
+  ],
+  "rubric": {
+   "criteria": [
+    {
+     "id": "luongcu",
+     "name": "Sổ lượng cự đúng, kiểm tra chỉ giữa, S tính đúng",
+     "max": 4.5
+    },
+    {
+     "id": "sosanh",
+     "name": "So sánh thước dây, 1/T hợp lý",
+     "max": 3
+    },
+    {
+     "id": "vd",
+     "name": "Câu hỏi vận dụng",
+     "max": 2.5
+    }
+   ]
+  },
+  "answer_key": {
+   "q1": "Để phát hiện đọc nhầm (nhầm dm, đọc sai chỉ): chỉ giữa lệch trung bình hai chỉ quá ±2 mm thì phải đọc lại; đây là kiểm tra nội tại của số đọc.",
+   "q2": "n = 0,300 m; S = 100·0,3·cos²10° = 29,10 m (không hiệu chỉnh là 30,00 m, sai 0,9 m ≈ 3 %). Sai lầm: quên cos², dùng cos một lần hoặc nhập V theo độ thập phân sai.",
+   "q3": "Khoảng 1/300 – 1/500. Dùng cho đo vẽ chi tiết, định vị điểm lộ, hố khoan, khảo sát sơ bộ; không dùng cho lưới khống chế."
+  },
+  "reference": "n = (chỉ trên − chỉ dưới)/1000 (m); S = K·n·cos²V, K = 100. Kiểm tra |chỉ giữa − (trên + dưới)/2| ≤ 2 mm. Yêu cầu 1/T ≥ 1/300 so với thước dây.",
+  "answer_hints": "",
+  "mon": {
+   "ma": "TĐ",
+   "ten": "Thực tập Trắc địa",
+   "hoc_phan": "Trắc địa (thực hành)",
+   "url": "https://diemdanhsv.com/td/online.html"
+  },
+  "cham": {
+   "vai_tro": "Bạn là trợ giảng môn Trắc địa (phần thực hành, Khoa Địa chất, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM), chấm phiếu báo cáo thực hành đo đạc ngoài trời của sinh viên ngành Địa chất.",
+   "quy_tac_bang": "Bảng số liệu: mỗi nhóm đo ở trạm và mục tiêu RIÊNG nên KHÔNG so với một đáp số cố định. Hãy TỰ TÍNH LẠI các đại lượng dẫn xuất từ chính số đọc thô sinh viên ghi theo công thức ở 'reference': góc nhập theo độ-phút-giây; 2C = T − (P ± 180°) đưa về (−180°, 180°]; hướng TB = T − 2C/2; góc bằng β = hướng phải − hướng trái đưa về [0°, 360°); MO = (T + P − 360°)/2 với bàn độ thiên đỉnh, V = 90° − Z; S = 100·n·cos²V; h = a(sau) − b(trước); fh = Σh (tuyến khép kín), fcp = 50√L mm. Lệch ≤ 1\" (góc) hoặc ≤ 1 mm (chênh cao) hoặc ≤ 0,5 % (khoảng cách) là đúng; lệch do làm tròn là đúng một phần; sai công thức hoặc nhầm dấu là sai. Kiểm tra tính hợp lý: |2C| thường ≤ 60\", chỉ giữa ≈ (trên + dưới)/2 trong ±2 mm, các lần đo chênh cao lệch nhau ≤ 3–5 mm. Một ô sai kéo theo các ô sau thì chỉ trừ ở ô gốc nếu các bước sau làm đúng phương pháp. Số liệu quá 'đẹp' (2C = 0 mọi hướng, các lần đo trùng tuyệt đối) ghi vào 'sua_bai' để giảng viên kiểm tra.",
+   "quy_tac_sua": "Ở 'sua_bai' chỉ rõ ô nào (vd 'Bảng II – Hướng B, cột 2C'), sai thế nào (công thức, đơn vị độ-phút-giây, dấu, làm tròn) và cách tự kiểm lại; không chép nguyên đáp số. Hàng không có ảnh minh chứng thì ghi là thiếu minh chứng (không trừ quá 0,25 điểm mỗi bảng)."
+  },
+  "max_attempts": 2,
+  "score_policy": "BEST"
+ },
+ "6": {
+  "title": "Đo cao hình học từ giữa (một trạm máy thủy bình)",
+  "buoi": "Buổi 6",
+  "cdr": "G1.2, G2.2, G3.1",
+  "sections": [
+   {
+    "id": "thongtin",
+    "type": "table",
+    "title": "Thông tin nhóm thực hành",
+    "columns": [
+     "Nội dung"
+    ],
+    "rows": [
+     "Nhóm / tổ",
+     "Thành viên cùng đo (họ tên, MSSV)",
+     "Ngày đo, thời tiết",
+     "Loại máy và số hiệu máy"
+    ],
+    "photos": false
+   },
+   {
+    "id": "tram",
+    "type": "table",
+    "title": "I. Sổ đo chênh cao một trạm — mia sau A, mia trước B",
+    "columns": [
+     "Mia sau a (mm)",
+     "Mia trước b (mm)",
+     "h = a − b (mm)",
+     "Khoảng cách sau / trước (m)"
+    ],
+    "rows": [
+     "Lần 1",
+     "Lần 2 (thay đổi chiều cao máy ≥ 10 cm)",
+     "Lần 3",
+     "Trung bình"
+    ],
+    "photos": true,
+    "photo_label": "Ảnh minh chứng",
+    "photo_hint": "Chụp ảnh mia qua ống kính ở mỗi lần đọc."
+   },
+   {
+    "id": "kiemtra",
+    "type": "table",
+    "title": "II. Kiểm tra",
+    "columns": [
+     "Giá trị"
+    ],
+    "rows": [
+     "Chênh lệch lớn nhất giữa các lần đo (mm)",
+     "Chênh khoảng cách sau − trước (m)",
+     "Kết luận đạt / không đạt và lý do"
+    ],
+    "photos": false
+   },
+   {
+    "id": "vandung",
+    "type": "questions",
+    "title": "Câu hỏi phân tích – vận dụng",
+    "items": [
+     {
+      "id": "q1",
+      "text": "Vì sao đặt máy ở giữa hai mia (khoảng cách sau ≈ trước) lại loại được sai số góc i của máy thủy bình?"
+     },
+     {
+      "id": "q2",
+      "text": "Đổi chiều cao máy giữa các lần đo nhằm kiểm tra điều gì?"
+     },
+     {
+      "id": "q3",
+      "text": "Mia sau 1523, mia trước 1987. Điểm B cao hơn hay thấp hơn A bao nhiêu?"
+     }
+    ]
+   },
+   {
+    "id": "tdg",
+    "type": "self",
+    "title": "Tự đánh giá (Chưa / Tạm được / Tự tin)",
+    "items": [
+     "Đặt máy cân bằng ở giữa hai mia",
+     "Đọc chỉ giữa chính xác mm",
+     "Tính h và kiểm tra các lần đo",
+     "Ghi sổ đúng mẫu"
+    ]
+   }
+  ],
+  "rubric": {
+   "criteria": [
+    {
+     "id": "tram",
+     "name": "Sổ đo đủ 3 lần, h tính đúng, có ảnh",
+     "max": 4.5
+    },
+    {
+     "id": "kiemtra",
+     "name": "Kiểm tra hạn sai và kết luận đúng",
+     "max": 2.5
+    },
+    {
+     "id": "vd",
+     "name": "Câu hỏi vận dụng",
+     "max": 3
+    }
+   ]
+  },
+  "answer_key": {
+   "q1": "Sai số góc i làm số đọc lệch một lượng tỷ lệ với khoảng cách (S·tan i). Khi S_sau = S_trước, hai số đọc lệch như nhau nên h = a − b triệt tiêu sai số này (cả độ cong Trái đất, chiết quang).",
+   "q2": "Kiểm tra số đọc độc lập: hai lần cho h gần bằng nhau chứng tỏ không đọc nhầm; phát hiện sai số thô.",
+   "q3": "h = 1523 − 1987 = −464 mm: B thấp hơn A 0,464 m."
+  },
+  "reference": "h = a − b. Hạn sai: các lần đo lệch nhau ≤ 3 mm (máy kỹ thuật); chênh khoảng cách sau – trước ≤ 2 m; khoảng cách máy – mia ≤ 50 m.",
+  "answer_hints": "",
+  "mon": {
+   "ma": "TĐ",
+   "ten": "Thực tập Trắc địa",
+   "hoc_phan": "Trắc địa (thực hành)",
+   "url": "https://diemdanhsv.com/td/online.html"
+  },
+  "cham": {
+   "vai_tro": "Bạn là trợ giảng môn Trắc địa (phần thực hành, Khoa Địa chất, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM), chấm phiếu báo cáo thực hành đo đạc ngoài trời của sinh viên ngành Địa chất.",
+   "quy_tac_bang": "Bảng số liệu: mỗi nhóm đo ở trạm và mục tiêu RIÊNG nên KHÔNG so với một đáp số cố định. Hãy TỰ TÍNH LẠI các đại lượng dẫn xuất từ chính số đọc thô sinh viên ghi theo công thức ở 'reference': góc nhập theo độ-phút-giây; 2C = T − (P ± 180°) đưa về (−180°, 180°]; hướng TB = T − 2C/2; góc bằng β = hướng phải − hướng trái đưa về [0°, 360°); MO = (T + P − 360°)/2 với bàn độ thiên đỉnh, V = 90° − Z; S = 100·n·cos²V; h = a(sau) − b(trước); fh = Σh (tuyến khép kín), fcp = 50√L mm. Lệch ≤ 1\" (góc) hoặc ≤ 1 mm (chênh cao) hoặc ≤ 0,5 % (khoảng cách) là đúng; lệch do làm tròn là đúng một phần; sai công thức hoặc nhầm dấu là sai. Kiểm tra tính hợp lý: |2C| thường ≤ 60\", chỉ giữa ≈ (trên + dưới)/2 trong ±2 mm, các lần đo chênh cao lệch nhau ≤ 3–5 mm. Một ô sai kéo theo các ô sau thì chỉ trừ ở ô gốc nếu các bước sau làm đúng phương pháp. Số liệu quá 'đẹp' (2C = 0 mọi hướng, các lần đo trùng tuyệt đối) ghi vào 'sua_bai' để giảng viên kiểm tra.",
+   "quy_tac_sua": "Ở 'sua_bai' chỉ rõ ô nào (vd 'Bảng II – Hướng B, cột 2C'), sai thế nào (công thức, đơn vị độ-phút-giây, dấu, làm tròn) và cách tự kiểm lại; không chép nguyên đáp số. Hàng không có ảnh minh chứng thì ghi là thiếu minh chứng (không trừ quá 0,25 điểm mỗi bảng)."
+  },
+  "max_attempts": 2,
+  "score_policy": "BEST"
+ },
+ "7": {
+  "title": "Dẫn chuyền độ cao tuyến thủy chuẩn khép kín",
+  "buoi": "Buổi 7",
+  "cdr": "G2.2, G3.1, G4.1",
+  "sections": [
+   {
+    "id": "thongtin",
+    "type": "table",
+    "title": "Thông tin nhóm thực hành",
+    "columns": [
+     "Nội dung"
+    ],
+    "rows": [
+     "Nhóm / tổ",
+     "Thành viên cùng đo (họ tên, MSSV)",
+     "Ngày đo, thời tiết",
+     "Loại máy và số hiệu máy"
+    ],
+    "photos": false
+   },
+   {
+    "id": "tuyen",
+    "type": "table",
+    "title": "I. Sổ đo tuyến thủy chuẩn khép kín (xuất phát và kết thúc tại mốc gốc)",
+    "columns": [
+     "Điểm sau – trước",
+     "Mia sau a (mm)",
+     "Mia trước b (mm)",
+     "h = a − b (mm)",
+     "Chiều dài đoạn (m)"
+    ],
+    "rows": [
+     "Trạm 1",
+     "Trạm 2",
+     "Trạm 3",
+     "Trạm 4",
+     "Trạm 5",
+     "Trạm 6",
+     "Tổng"
+    ],
+    "photos": true,
+    "photo_label": "Ảnh minh chứng",
+    "photo_hint": "Chụp ảnh mia mỗi trạm, ảnh mốc và điểm chuyển (cóc mia)."
+   },
+   {
+    "id": "khep",
+    "type": "table",
+    "title": "II. Sai số khép",
+    "columns": [
+     "Giá trị"
+    ],
+    "rows": [
+     "Tổng chiều dài tuyến L (km)",
+     "fh = Σh (mm)",
+     "fcp = ±50√L (mm)",
+     "Kết luận |fh| ≤ fcp?"
+    ],
+    "photos": false
+   },
+   {
+    "id": "vandung",
+    "type": "questions",
+    "title": "Câu hỏi phân tích – vận dụng",
+    "items": [
+     {
+      "id": "q1",
+      "text": "Vì sao tuyến khép kín lý thuyết có Σh = 0? fh khác 0 do những nguồn sai số nào?"
+     },
+     {
+      "id": "q2",
+      "text": "Tuyến dài 0,5 km có fh = +18 mm. Tuyến có đạt yêu cầu thủy chuẩn kỹ thuật không?"
+     },
+     {
+      "id": "q3",
+      "text": "Vì sao điểm chuyển phải dùng cóc mia và không được di chuyển mia khi máy chuyển trạm?"
+     }
+    ]
+   },
+   {
+    "id": "tdg",
+    "type": "self",
+    "title": "Tự đánh giá (Chưa / Tạm được / Tự tin)",
+    "items": [
+     "Bố trí trạm đo và điểm chuyển",
+     "Ghi sổ tuyến liên tục",
+     "Tính fh, fcp",
+     "Phối hợp nhóm"
+    ]
+   }
+  ],
+  "rubric": {
+   "criteria": [
+    {
+     "id": "tuyen",
+     "name": "Sổ tuyến đủ trạm, h và tổng đúng, có ảnh",
+     "max": 4.5
+    },
+    {
+     "id": "khep",
+     "name": "fh, fcp tính đúng, kết luận đúng",
+     "max": 2.5
+    },
+    {
+     "id": "vd",
+     "name": "Câu hỏi vận dụng",
+     "max": 3
+    }
+   ]
+  },
+  "answer_key": {
+   "q1": "Đi và về cùng một mốc nên tổng chênh cao lý thuyết bằng 0. fh khác 0 do sai số đọc mia, mia nghiêng, máy/mia lún, sai số góc i khi khoảng cách sau – trước không bằng, chiết quang.",
+   "q2": "fcp = 50√0,5 ≈ 35 mm; |fh| = 18 mm ≤ 35 mm → đạt.",
+   "q3": "Điểm chuyển là điểm nối hai trạm (đọc trước ở trạm này, đọc sau ở trạm kia). Mia xê dịch hoặc lún làm chênh cao hai trạm không liên kết, tạo sai số không phát hiện được."
+  },
+  "reference": "fh = Σh (tuyến khép kín); fcp = ±50√L mm (thủy chuẩn kỹ thuật, L km) hoặc ±10√n mm theo số trạm — ghi rõ tiêu chuẩn giảng viên công bố.",
+  "answer_hints": "",
+  "mon": {
+   "ma": "TĐ",
+   "ten": "Thực tập Trắc địa",
+   "hoc_phan": "Trắc địa (thực hành)",
+   "url": "https://diemdanhsv.com/td/online.html"
+  },
+  "cham": {
+   "vai_tro": "Bạn là trợ giảng môn Trắc địa (phần thực hành, Khoa Địa chất, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM), chấm phiếu báo cáo thực hành đo đạc ngoài trời của sinh viên ngành Địa chất.",
+   "quy_tac_bang": "Bảng số liệu: mỗi nhóm đo ở trạm và mục tiêu RIÊNG nên KHÔNG so với một đáp số cố định. Hãy TỰ TÍNH LẠI các đại lượng dẫn xuất từ chính số đọc thô sinh viên ghi theo công thức ở 'reference': góc nhập theo độ-phút-giây; 2C = T − (P ± 180°) đưa về (−180°, 180°]; hướng TB = T − 2C/2; góc bằng β = hướng phải − hướng trái đưa về [0°, 360°); MO = (T + P − 360°)/2 với bàn độ thiên đỉnh, V = 90° − Z; S = 100·n·cos²V; h = a(sau) − b(trước); fh = Σh (tuyến khép kín), fcp = 50√L mm. Lệch ≤ 1\" (góc) hoặc ≤ 1 mm (chênh cao) hoặc ≤ 0,5 % (khoảng cách) là đúng; lệch do làm tròn là đúng một phần; sai công thức hoặc nhầm dấu là sai. Kiểm tra tính hợp lý: |2C| thường ≤ 60\", chỉ giữa ≈ (trên + dưới)/2 trong ±2 mm, các lần đo chênh cao lệch nhau ≤ 3–5 mm. Một ô sai kéo theo các ô sau thì chỉ trừ ở ô gốc nếu các bước sau làm đúng phương pháp. Số liệu quá 'đẹp' (2C = 0 mọi hướng, các lần đo trùng tuyệt đối) ghi vào 'sua_bai' để giảng viên kiểm tra.",
+   "quy_tac_sua": "Ở 'sua_bai' chỉ rõ ô nào (vd 'Bảng II – Hướng B, cột 2C'), sai thế nào (công thức, đơn vị độ-phút-giây, dấu, làm tròn) và cách tự kiểm lại; không chép nguyên đáp số. Hàng không có ảnh minh chứng thì ghi là thiếu minh chứng (không trừ quá 0,25 điểm mỗi bảng)."
+  },
+  "max_attempts": 2,
+  "score_policy": "BEST"
+ },
+ "8": {
+  "title": "Bình sai tuyến thủy chuẩn và tính độ cao",
+  "buoi": "Buổi 8",
+  "cdr": "G2.2, G3.1, G4.1",
+  "sections": [
+   {
+    "id": "thongtin",
+    "type": "table",
+    "title": "Thông tin nhóm thực hành",
+    "columns": [
+     "Nội dung"
+    ],
+    "rows": [
+     "Nhóm / tổ",
+     "Thành viên cùng đo (họ tên, MSSV)",
+     "Ngày đo, thời tiết",
+     "Loại máy và số hiệu máy"
+    ],
+    "photos": false
+   },
+   {
+    "id": "binhsai",
+    "type": "table",
+    "title": "I. Bảng bình sai (dùng số liệu Buổi 7)",
+    "columns": [
+     "h đo (mm)",
+     "Chiều dài (m)",
+     "Số hiệu chỉnh v (mm)",
+     "h hiệu chỉnh (mm)",
+     "Độ cao H (m)"
+    ],
+    "rows": [
+     "Mốc gốc (H₀ giả định)",
+     "Đoạn 1",
+     "Đoạn 2",
+     "Đoạn 3",
+     "Đoạn 4",
+     "Đoạn 5",
+     "Đoạn 6",
+     "Tổng / kiểm tra"
+    ],
+    "photos": true,
+    "photo_label": "Ảnh minh chứng",
+    "photo_hint": "Ảnh bảng tính Excel hoặc bản tính tay."
+   },
+   {
+    "id": "kiemtra",
+    "type": "table",
+    "title": "II. Kiểm tra",
+    "columns": [
+     "Giá trị"
+    ],
+    "rows": [
+     "fh (mm)",
+     "Σv (mm) — phải bằng −fh",
+     "Độ cao tính về mốc gốc (m) — phải bằng H₀",
+     "Nhận xét"
+    ],
+    "photos": false
+   },
+   {
+    "id": "vandung",
+    "type": "questions",
+    "title": "Câu hỏi phân tích – vận dụng",
+    "items": [
+     {
+      "id": "q1",
+      "text": "Nguyên tắc phân phối số hiệu chỉnh v theo chiều dài (hoặc số trạm) là gì? Viết công thức."
+     },
+     {
+      "id": "q2",
+      "text": "Khi làm tròn v đến mm mà Σv ≠ −fh thì xử lý thế nào?"
+     },
+     {
+      "id": "q3",
+      "text": "Độ cao các điểm đã bình sai được dùng thế nào trong khảo sát địa chất (vd cao độ miệng hố khoan)?"
+     }
+    ]
+   },
+   {
+    "id": "tdg",
+    "type": "self",
+    "title": "Tự đánh giá (Chưa / Tạm được / Tự tin)",
+    "items": [
+     "Phân phối số hiệu chỉnh đúng",
+     "Tính độ cao các điểm",
+     "Kiểm tra khép về mốc gốc",
+     "Trình bày bảng tính"
+    ]
+   }
+  ],
+  "rubric": {
+   "criteria": [
+    {
+     "id": "binhsai",
+     "name": "Bảng bình sai đúng, v tỷ lệ chiều dài, H đúng",
+     "max": 5
+    },
+    {
+     "id": "kiemtra",
+     "name": "Σv = −fh, khép đúng về H₀",
+     "max": 2
+    },
+    {
+     "id": "vd",
+     "name": "Câu hỏi vận dụng",
+     "max": 3
+    }
+   ]
+  },
+  "answer_key": {
+   "q1": "Sai số tích luỹ tỷ lệ với chiều dài (hoặc số trạm) nên vᵢ = −fh·Lᵢ/ΣL (hoặc −fh·nᵢ/Σn); Σv = −fh.",
+   "q2": "Dồn phần dư 1–2 mm vào các đoạn dài nhất (hoặc đoạn có nhiều trạm) để Σv = −fh tuyệt đối.",
+   "q3": "Làm cao độ miệng hố khoan, điểm lộ, mực nước ngầm; dựng mặt cắt địa chất; quy đổi độ sâu lớp đất đá về cao độ tuyệt đối."
+  },
+  "reference": "vᵢ = −fh·Lᵢ/ΣL (làm tròn mm, phần dư dồn đoạn dài nhất); h hiệu chỉnh = h đo + v; Hᵢ = Hᵢ₋₁ + h hiệu chỉnh/1000. Kiểm tra: Σv = −fh, H cuối = H₀.",
+  "answer_hints": "Giảng viên quy định Buổi 8; nếu lớp học nội dung 'đo vẽ chi tiết' thay vì bình sai thì sửa phiếu này trong tools/td/build_td_phieu.py.",
+  "mon": {
+   "ma": "TĐ",
+   "ten": "Thực tập Trắc địa",
+   "hoc_phan": "Trắc địa (thực hành)",
+   "url": "https://diemdanhsv.com/td/online.html"
+  },
+  "cham": {
+   "vai_tro": "Bạn là trợ giảng môn Trắc địa (phần thực hành, Khoa Địa chất, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM), chấm phiếu báo cáo thực hành đo đạc ngoài trời của sinh viên ngành Địa chất.",
+   "quy_tac_bang": "Bảng số liệu: mỗi nhóm đo ở trạm và mục tiêu RIÊNG nên KHÔNG so với một đáp số cố định. Hãy TỰ TÍNH LẠI các đại lượng dẫn xuất từ chính số đọc thô sinh viên ghi theo công thức ở 'reference': góc nhập theo độ-phút-giây; 2C = T − (P ± 180°) đưa về (−180°, 180°]; hướng TB = T − 2C/2; góc bằng β = hướng phải − hướng trái đưa về [0°, 360°); MO = (T + P − 360°)/2 với bàn độ thiên đỉnh, V = 90° − Z; S = 100·n·cos²V; h = a(sau) − b(trước); fh = Σh (tuyến khép kín), fcp = 50√L mm. Lệch ≤ 1\" (góc) hoặc ≤ 1 mm (chênh cao) hoặc ≤ 0,5 % (khoảng cách) là đúng; lệch do làm tròn là đúng một phần; sai công thức hoặc nhầm dấu là sai. Kiểm tra tính hợp lý: |2C| thường ≤ 60\", chỉ giữa ≈ (trên + dưới)/2 trong ±2 mm, các lần đo chênh cao lệch nhau ≤ 3–5 mm. Một ô sai kéo theo các ô sau thì chỉ trừ ở ô gốc nếu các bước sau làm đúng phương pháp. Số liệu quá 'đẹp' (2C = 0 mọi hướng, các lần đo trùng tuyệt đối) ghi vào 'sua_bai' để giảng viên kiểm tra.",
+   "quy_tac_sua": "Ở 'sua_bai' chỉ rõ ô nào (vd 'Bảng II – Hướng B, cột 2C'), sai thế nào (công thức, đơn vị độ-phút-giây, dấu, làm tròn) và cách tự kiểm lại; không chép nguyên đáp số. Hàng không có ảnh minh chứng thì ghi là thiếu minh chứng (không trừ quá 0,25 điểm mỗi bảng)."
+  },
+  "max_attempts": 2,
+  "score_policy": "BEST"
+ },
+ "9": {
+  "title": "Thi thực hành tổng hợp",
+  "buoi": "Buổi 9",
+  "cdr": "G1.2, G2.2, G3.1, G4.1",
+  "sections": [
+   {
+    "id": "thongtin",
+    "type": "table",
+    "title": "Thông tin nhóm thực hành",
+    "columns": [
+     "Nội dung"
+    ],
+    "rows": [
+     "Nhóm / tổ",
+     "Thành viên cùng đo (họ tên, MSSV)",
+     "Ngày đo, thời tiết",
+     "Loại máy và số hiệu máy"
+    ],
+    "photos": false
+   },
+   {
+    "id": "dungmay",
+    "type": "table",
+    "title": "I. Dựng máy (giám khảo ghi thời gian)",
+    "columns": [
+     "Kết quả"
+    ],
+    "rows": [
+     "Thời gian dựng máy (giây)",
+     "Lệch tâm (mm)",
+     "Bọt dài khi quay 180° (vạch)"
+    ],
+    "photos": true,
+    "photo_label": "Ảnh minh chứng",
+    "photo_hint": "Ảnh máy đã dựng trên mốc."
+   },
+   {
+    "id": "goc",
+    "type": "table",
+    "title": "II. Đo góc bằng một lần đo đủ",
+    "columns": [
+     "T (° ' \")",
+     "P (° ' \")",
+     "2C (\")",
+     "Hướng TB"
+    ],
+    "rows": [
+     "Hướng A",
+     "Hướng B",
+     "β = B − A"
+    ],
+    "photos": true,
+    "photo_label": "Ảnh minh chứng",
+    "photo_hint": "Ảnh số đọc."
+   },
+   {
+    "id": "cao",
+    "type": "table",
+    "title": "III. Đo chênh cao một trạm và khoảng cách lượng cự",
+    "columns": [
+     "Mia sau / chỉ trên (mm)",
+     "Mia trước / chỉ dưới (mm)",
+     "Kết quả"
+    ],
+    "rows": [
+     "Chênh cao h (mm)",
+     "Khoảng cách S tới mia sau (m)"
+    ],
+    "photos": true,
+    "photo_label": "Ảnh minh chứng",
+    "photo_hint": "Ảnh mia qua ống kính."
+   },
+   {
+    "id": "vandung",
+    "type": "questions",
+    "title": "Câu hỏi nhanh",
+    "items": [
+     {
+      "id": "q1",
+      "text": "Nêu ba sai số chính được loại khi đo thuận – đảo kính và đo cao từ giữa."
+     }
+    ]
+   },
+   {
+    "id": "tdg",
+    "type": "self",
+    "title": "Tự đánh giá (Chưa / Tạm được / Tự tin)",
+    "items": [
+     "Dựng máy nhanh và chính xác",
+     "Đo góc bằng đạt hạn sai",
+     "Đo cao và khoảng cách đúng"
+    ]
+   }
+  ],
+  "rubric": {
+   "criteria": [
+    {
+     "id": "dungmay",
+     "name": "Dựng máy ≤ 180 s, lệch tâm ≤ 2 mm",
+     "max": 3
+    },
+    {
+     "id": "goc",
+     "name": "Góc bằng đúng, 2C đạt hạn sai",
+     "max": 3.5
+    },
+    {
+     "id": "cao",
+     "name": "Chênh cao và khoảng cách đúng",
+     "max": 2.5
+    },
+    {
+     "id": "vd",
+     "name": "Câu hỏi nhanh",
+     "max": 1
+    }
+   ]
+  },
+  "answer_key": {
+   "q1": "Thuận – đảo kính: sai số trục ngắm (2C), sai số trục ngang, sai số lệch tâm bàn độ (và MO với góc đứng). Đo từ giữa: sai số góc i, độ cong Trái đất, chiết quang."
+  },
+  "reference": "Tiêu chí như các buổi 2, 3, 5, 6. Giảng viên có thể đặt giờ thi và giới hạn lần nộp ở trang quản lý.",
+  "answer_hints": "",
+  "mon": {
+   "ma": "TĐ",
+   "ten": "Thực tập Trắc địa",
+   "hoc_phan": "Trắc địa (thực hành)",
+   "url": "https://diemdanhsv.com/td/online.html"
+  },
+  "cham": {
+   "vai_tro": "Bạn là trợ giảng môn Trắc địa (phần thực hành, Khoa Địa chất, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM), chấm phiếu báo cáo thực hành đo đạc ngoài trời của sinh viên ngành Địa chất.",
+   "quy_tac_bang": "Bảng số liệu: mỗi nhóm đo ở trạm và mục tiêu RIÊNG nên KHÔNG so với một đáp số cố định. Hãy TỰ TÍNH LẠI các đại lượng dẫn xuất từ chính số đọc thô sinh viên ghi theo công thức ở 'reference': góc nhập theo độ-phút-giây; 2C = T − (P ± 180°) đưa về (−180°, 180°]; hướng TB = T − 2C/2; góc bằng β = hướng phải − hướng trái đưa về [0°, 360°); MO = (T + P − 360°)/2 với bàn độ thiên đỉnh, V = 90° − Z; S = 100·n·cos²V; h = a(sau) − b(trước); fh = Σh (tuyến khép kín), fcp = 50√L mm. Lệch ≤ 1\" (góc) hoặc ≤ 1 mm (chênh cao) hoặc ≤ 0,5 % (khoảng cách) là đúng; lệch do làm tròn là đúng một phần; sai công thức hoặc nhầm dấu là sai. Kiểm tra tính hợp lý: |2C| thường ≤ 60\", chỉ giữa ≈ (trên + dưới)/2 trong ±2 mm, các lần đo chênh cao lệch nhau ≤ 3–5 mm. Một ô sai kéo theo các ô sau thì chỉ trừ ở ô gốc nếu các bước sau làm đúng phương pháp. Số liệu quá 'đẹp' (2C = 0 mọi hướng, các lần đo trùng tuyệt đối) ghi vào 'sua_bai' để giảng viên kiểm tra.",
+   "quy_tac_sua": "Ở 'sua_bai' chỉ rõ ô nào (vd 'Bảng II – Hướng B, cột 2C'), sai thế nào (công thức, đơn vị độ-phút-giây, dấu, làm tròn) và cách tự kiểm lại; không chép nguyên đáp số. Hàng không có ảnh minh chứng thì ghi là thiếu minh chứng (không trừ quá 0,25 điểm mỗi bảng)."
+  },
+  "max_attempts": 2,
+  "score_policy": "BEST"
+ }
+}

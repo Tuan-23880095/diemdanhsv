@@ -63,6 +63,12 @@
       { ten: 'Giảng viên', url: D + 'chd-tt/gv.html', ai: 'GV' },
       { ten: 'Quản lý', url: D + 'chd-tt/quanly.html', ai: 'GV' },
     ] },
+    { ten: 'Thực tập Trắc địa', muc: [
+      { ten: 'Trang học phần', url: D + 'td/index.html', ai: 'SV' },
+      { ten: 'Làm phiếu online', url: D + 'td/online.html', ai: 'SV' },
+      { ten: 'Công cụ tính', url: D + 'td/tinh-toan.html', ai: 'SV' },
+      { ten: 'Quản lý', url: D + 'td/quanly.html', ai: 'GV' },
+    ] },
     { ten: 'Tuyển sinh & sự kiện', muc: [
       { ten: 'La bàn Hướng nghiệp 1', url: D + 'tvts01', ai: '' },
       { ten: 'La bàn Hướng nghiệp 2', url: D + 'TVTS02.html', ai: '' },
