@@ -172,6 +172,12 @@ const KNOWN_ACTIONS = [
     'oppmGvResults'         => 'GET',
     'oppmGvPublish'         => 'POST',
     'oppmGvExport'          => 'GET',
+    // OPPM giai đoạn 4 — khảo sát cuối kỳ, kiểm định thang (docs/04 mục 49)
+    'oppmSurvey'            => 'GET',
+    'oppmSurveySubmit'      => 'POST',
+    'oppmGvSurveyOpen'      => 'POST',
+    'oppmGvValidity'        => 'GET',
+    'oppmGvExportLong'      => 'GET',
 ];
 
 /** Điều hướng theo $action, gọi thẳng api_ok()/api_fail() (hai hàm này tự exit). */
@@ -376,6 +382,11 @@ function api_dispatch(string $action, string $method, array $params): void
         case 'oppmGvResults':         action_oppm_gv_results($params);        return;
         case 'oppmGvPublish':         action_oppm_gv_publish($params);        return;
         case 'oppmGvExport':          action_oppm_gv_export($params);         return;
+        case 'oppmSurvey':            action_oppm_survey($params);            return;
+        case 'oppmSurveySubmit':      action_oppm_survey_submit($params);     return;
+        case 'oppmGvSurveyOpen':      action_oppm_gv_survey_open($params);    return;
+        case 'oppmGvValidity':        action_oppm_gv_validity($params);       return;
+        case 'oppmGvExportLong':      action_oppm_gv_export_long($params);    return;
     }
 }
 

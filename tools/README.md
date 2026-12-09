@@ -68,5 +68,7 @@ Script thêm sau (GĐ7/8 theo PLAN, ví dụ `create-lecturer.php`,
 - **`smoke_oppm.php`** — kiểm thử phân hệ OPPM giai đoạn 1 (thỏa thuận, cam kết, mã lớp, bài tập KC1–KC4, duyệt điểm có căn cứ, nhật ký) trên CSDL THỬ — docs/04 mục 46.
 - **`smoke_oppm_gd2.php`** — kiểm thử OPPM giai đoạn 2 (chia nhóm, giao dự án, phiếu theo kỳ chống ghi đè, kiểm tra NL1–NL6, biến cố, họp, tự học, sổ minh chứng nhiệm vụ, lưu trữ) trên CSDL THỬ — docs/04 mục 47.
 - **`smoke_oppm_gd3.php`** — kiểm thử OPPM giai đoạn 3 (GV duyệt phiếu NL1–NL6, đánh giá chéo WebPA + tự nhìn lại, gợi ý KN/TD từ nhật ký, chốt mức, sửa f, tổng hợp theo công thức, chỉ tính người đã chấp thuận, đẩy vào sổ điểm, người học xem kết quả, CSV ẩn danh, lưu trữ) trên CSDL THỬ — docs/04 mục 48.
+- **`smoke_oppm_gd4.php`** — kiểm thử OPPM giai đoạn 4 (công thức α, kappa trọng số, r, d_z, độ khó/độ phân biệt câu, SUS đối chiếu số tính độc lập; khảo sát; kiểm định chỉ dùng người đồng ý nghiên cứu; xuất dạng dài ẩn danh; lưu trữ) trên CSDL THỬ — docs/04 mục 49.
+- **`sim_oppm_pilot.php`** — sinh lớp OPPM mô phỏng `SIM-01` (giảng viên `sim_gv`/`demo123`) trên CSDL THỬ để xem trước tab Kiểm định thang; `--clean` để xoá — docs/09 mục 5.
 - **`smoke_archive.php`** — kiểm thử lưu trữ cuối học kỳ (gói ZIP, khoá an toàn, phạm vi xoá, thống kê ẩn danh) trên CSDL THỬ — docs/04 mục 32. Lưu ý: chức năng xoá dữ liệu lớp nằm trên WEB (pages/luu-tru.html) theo quyết định 14/10/2026, có khoá: đã tải gói, nhập lại mật khẩu, gõ mã lớp, bản cứu 30 ngày.
 

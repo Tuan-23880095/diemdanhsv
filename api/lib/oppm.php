@@ -1157,6 +1157,14 @@ function oppm_class_cohorts(string $classId): array
  * Bảng OPPM và câu lọc theo danh sách lớp OPPM, theo THỨ TỰ XOÁ an toàn khoá ngoại (con trước, cha sau).
  * {IN} được thay bằng danh sách tham số CohortID.
  */
+/** Bảng oppm_* đang có trong CSDL (để lưu trữ không gãy khi máy chủ chưa chạy migration mới nhất). */
+function oppm_existing_tables(): array
+{
+    static $t = null;
+    if ($t === null) $t = array_flip(db()->query("SHOW TABLES LIKE 'oppm\\_%'")->fetchAll(PDO::FETCH_COLUMN));
+    return $t;
+}
+
 function oppm_archive_tables(): array
 {
     $byPrj = 'ProjectID IN (SELECT p.ProjectID FROM oppm_projects p JOIN oppm_assignments a ON a.AssignmentID = p.AssignmentID WHERE a.CohortID IN ({IN}))';
@@ -1180,6 +1188,7 @@ function oppm_archive_tables(): array
         'oppm_team_members'          => 'TeamID IN (SELECT TeamID FROM oppm_teams WHERE CohortID IN ({IN}))',
         'oppm_teams'                 => 'CohortID IN ({IN})',
         'oppm_results'               => 'CohortID IN ({IN})',
+        'oppm_surveys'               => 'CohortID IN ({IN})',
         'oppm_activity'              => 'CohortID IN ({IN})',
         'oppm_agreement_acceptances' => 'CohortID IN ({IN})',
         'oppm_cohort_members'        => 'CohortID IN ({IN})',
@@ -1201,6 +1210,7 @@ function oppm_archive_dump(string $classId): array
     if (!$ids) return [];
     $out = [];
     foreach (array_reverse(oppm_archive_tables(), true) as $t => $w) {
+        if (!isset(oppm_existing_tables()[$t])) continue;
         [$sql, $args] = oppm_in($ids, $w);
         $s = db()->prepare("SELECT * FROM $t WHERE $sql");
         $s->execute($args);
@@ -1226,6 +1236,7 @@ function oppm_archive_delete(PDO $pdo, string $classId, callable $run): void
     $s->execute($args);
     $learners = $s->fetchAll(PDO::FETCH_COLUMN);
     foreach (oppm_archive_tables() as $t => $w) {
+        if (!isset(oppm_existing_tables()[$t])) continue;
         [$sql, $args] = oppm_in($ids, $w);
         $run($t, "DELETE FROM $t WHERE $sql", $args);
     }

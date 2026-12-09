@@ -67,8 +67,37 @@
     box.appendChild(form);
   }
 
+  /* Khảo sát cuối kỳ: SUS 10 câu + mức hữu ích 6 phần + 3 câu mở. Hiện trên tab Kết quả khi giảng viên mở. */
+  async function survey(box) {
+    let q;
+    try { q = await sv().api.get('oppmSurvey', sv().ctx()); } catch (e) { return; }
+    if (!q.open && !q.mine) return;
+    const mine = q.mine || { sus: {}, use: {}, open: {} };
+    const c = el('details', 'rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm shadow-sm');
+    c.open = q.open && !q.mine;
+    const scale = (part, k, text) => '<tr class="border-b border-amber-100"><td class="py-1 pr-3">' + esc(text) + '</td>' + Object.keys(q.likert).map(v =>
+      '<td class="px-1 py-1 text-center"><input type="radio" aria-label="' + esc(q.likert[v]) + '" name="' + part + '_' + k + '" value="' + v + '"' + (Number(mine[part][k]) === Number(v) ? ' checked' : '') + (q.open ? '' : ' disabled') + '></td>').join('') + '</tr>';
+    const head = '<tr class="text-xs text-slate-600"><th></th>' + Object.values(q.likert).map(l => '<th class="px-1 font-normal">' + esc(l) + '</th>').join('') + '</tr>';
+    c.innerHTML = '<summary class="cursor-pointer font-bold">Khảo sát cuối kỳ về công cụ ' + (q.mine ? '<span class="font-normal text-emerald-700">— đã nộp, cảm ơn bạn</span>' : '<span class="font-normal text-amber-800">— khoảng 5 phút</span>') + '</summary>' +
+      '<p class="mt-2 text-slate-700">Ý kiến của bạn giúp cải tiến công cụ. Không ảnh hưởng điểm. Kết quả chỉ được xem ở dạng tổng hợp, không kèm tên.</p>' +
+      '<form class="mt-2 space-y-3"><p class="font-semibold">A. Mức dễ dùng</p><div class="overflow-x-auto"><table class="min-w-full">' + head + Object.entries(q.sus).map(([k, t]) => scale('sus', k, t)).join('') + '</table></div>' +
+      '<p class="font-semibold">B. Mức hữu ích</p><div class="overflow-x-auto"><table class="min-w-full">' + head + Object.entries(q.use).map(([k, t]) => scale('use', k, t)).join('') + '</table></div>' +
+      '<p class="font-semibold">C. Ý kiến</p>' + Object.entries(q.open_q).map(([k, t]) => '<label class="block">' + esc(t) + '<textarea data-o="' + k + '" rows="2" class="' + inp + ' w-full"' + (q.open ? '' : ' disabled') + '>' + esc(mine.open[k] || '') + '</textarea></label>').join('') +
+      (q.open ? '<button class="' + btn + '">' + (q.mine ? 'Nộp lại khảo sát' : 'Nộp khảo sát') + '</button>' : '') + '</form>';
+    const f = c.querySelector('form');
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const pick = (part, items) => Object.fromEntries(Object.keys(items).map(k => { const x = f.querySelector('input[name="' + part + '_' + k + '"]:checked'); return [k, x ? Number(x.value) : 0]; }));
+      const open = Object.fromEntries(Object.keys(q.open_q).map(k => [k, f.querySelector('[data-o="' + k + '"]').value]));
+      try { await sv().api.post('oppmSurveySubmit', sv().ctx({ sus: pick('sus', q.sus), use: pick('use', q.use), open })); sv().msg('Đã nộp khảo sát. Cảm ơn bạn!', 'ok'); window.scrollTo(0, 0); result(box); }
+      catch (err) { sv().fail(err); window.scrollTo(0, 0); }
+    };
+    box.appendChild(c);
+  }
+
   async function result(box) {
     box.innerHTML = '';
+    await survey(box);
     let r;
     try { r = await sv().api.get('oppmMyResult', sv().ctx()); } catch (e) { sv().fail(e); return; }
     if (!r.published) { box.appendChild(el('p', 'rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600', 'Giảng viên chưa công bố điểm tổng hợp. Điểm từng bài tập, từng kỳ phiếu xem ở tab Bài tập và Dự án nhóm.')); return; }

@@ -45,7 +45,7 @@ Subdomain tạo trong mục *Subdomains* của diemdanhsv.com (không tốn su�
 | Seminar Giới thiệu ngành Địa chất (tân SV) | `gtn-dc/index.html` (cẩm nang, khám phá bản thân chạy trên máy SV), `gtn-dc/huong-dan.html` (hướng dẫn SV và GV), `gtn-dc/online.html`, `gtn-dc/bao-tang.html` (tham quan Bảo tàng) | `gtn-dc/quanly.html`, `gtn-dc/bao-tang-gv.html` (mã QR 24 giờ) | `gtn.php`, `gtn_phieu.json` (bộ `gtn`, 7 phiếu) · mục 41–42 |
 | Đá và Khoáng vật (LEC10001) | `dkv/index.html`, `dkv/online.html`, `dkv/sv.html` | `dkv/gv.html`, `dkv/trinhchieu.html`, `dkv/quanly.html` | `dkv.php`, `liveroom.php`, `dkv/tai-lieu.php`, `khtd_giamsat.php`, `khtd_ontap.php` · mục 35–40 (phiếu 6 có giám sát + PIN; mã ôn tập ở nhà, phiếu ôn tập 11–15) |
 | Kiểm tra trực tuyến | `kiemtra/`, `kiemtra/sv.html?c=MÃ` | `kiemtra/gv.html` | `kiemtra/api/` · bảng `kt_*` · gốc ở repo `KIEMTRA` |
-| Kỹ năng cơ bản & quản lý dự án OPPM (GĐ1: bài tập KC1–KC4, thỏa thuận, nhật ký; GĐ2: dự án nhóm theo tình huống, phiếu OPPM theo kỳ, sổ minh chứng nhiệm vụ; GĐ3: chấm phiếu, đánh giá chéo, tổng hợp điểm, đẩy vào sổ điểm) | `oppm/index.html` (MSSV + mã lớp) | `oppm/gv.html` | `api/lib/oppm.php`, `api/lib/oppm_project.php`, `api/lib/oppm_grade.php`, `oppm_seed_*.json` · bảng `oppm_*` · migration 012–014 · docs/04 mục 46–48, docs/08 |
+| Kỹ năng cơ bản & quản lý dự án OPPM (GĐ1: bài tập KC1–KC4, thỏa thuận, nhật ký; GĐ2: dự án nhóm theo tình huống, phiếu OPPM theo kỳ, sổ minh chứng nhiệm vụ; GĐ3: chấm phiếu, đánh giá chéo, tổng hợp điểm, đẩy vào sổ điểm; GĐ4: khảo sát, kiểm định thang, dữ liệu nghiên cứu) | `oppm/index.html` (MSSV + mã lớp) | `oppm/gv.html` | `api/lib/oppm.php`, `api/lib/oppm_project.php`, `api/lib/oppm_grade.php`, `api/lib/oppm_research.php`, `oppm_seed_*.json` · bảng `oppm_*` · migration 012–015 · docs/04 mục 46–49, docs/08, docs/09 |
 
 ### Tuyển sinh & sự kiện
 
@@ -76,7 +76,7 @@ Backend riêng `bdvh/api.php` (+ `phong-thi-api.php`), dùng chung CSDL qua `../
 | Sao lưu | cron hằng ngày `tools/backup.php` → `private/backups/` |
 | SSH | `ssh -p 65002 u464424582@<host>` rồi `cd domains/diemdanhsv.com/public_html` |
 | Email | `noreply@diemdanhsv.com` (SMTP Hostinger) |
-| Tài liệu | `docs/01` thiết kế · `docs/02` bàn giao trạng thái · `docs/04` hợp đồng API · `docs/05–06` bảo mật, checklist · `docs/08` phân hệ OPPM |
+| Tài liệu | `docs/01` thiết kế · `docs/02` bàn giao trạng thái · `docs/04` hợp đồng API · `docs/05–06` bảo mật, checklist · `docs/08` phân hệ OPPM · `docs/09` chạy thử & kiểm định OPPM |
 | Kho tri thức | NotebookLM `web-diemdanh-xemdiem` · Drive `Claude-Agent/diemdanhsv/` (STATE mới nhất) |
 | Repo liên quan | `KIEMTRA` (gốc của `kiemtra/`) · `bdvh` (bản sao của `bdvh/`) · `hop-viec` · `dqtuanMETAchatgpt` |
 
@@ -94,6 +94,6 @@ Backend riêng `bdvh/api.php` (+ `phong-thi-api.php`), dùng chung CSDL qua `../
 | Khi rảnh | Giới hạn xem `bdvh/ket-qua.html?sub_id=` | Bài luyện tập xem được nếu đoán số; bài trong phòng thi đã chặn |
 | Khi rảnh | Ẩn/hiện link "Quản trị" trên trang chủ; xuất bảng điểm CSV/Excel | docs/02 mục 4 |
 | Khi rảnh | Giữ hay xoá dữ liệu demo `DEMO101` | |
-| Sớm | OPPM: chạy migration 014 (sau 012, 013); dùng thử trọn vòng với một lớp: giao dự án → kỳ báo cáo → duyệt phiếu → đánh giá chéo → tổng hợp → đẩy điểm. Giai đoạn 4: thu dữ liệu, kiểm định thang | docs/04 mục 46–48, docs/08 mục 5.3, 13 |
+| Sớm | OPPM: chạy migration 015 (sau 012–014); chạy thử một lớp thật theo kế hoạch docs/09 (4 tuần), xem tab Kiểm định thang, quyết định sửa thang | docs/04 mục 46–49, docs/09 |
 
 Việc xong thì xoá dòng ở đây và đóng việc trong Hộp việc.

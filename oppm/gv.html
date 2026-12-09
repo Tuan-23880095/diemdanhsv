@@ -73,6 +73,7 @@
         <button data-tab="duyet" class="tab rounded-lg border px-3 py-1.5 font-semibold">Bài chờ duyệt <span id="n-pending"></span></button>
         <button data-tab="da" class="tab rounded-lg border px-3 py-1.5 font-semibold">Dự án nhóm</button>
         <button data-tab="kq" class="tab rounded-lg border px-3 py-1.5 font-semibold">Chấm & tổng hợp</button>
+        <button data-tab="kd" class="tab rounded-lg border px-3 py-1.5 font-semibold">Kiểm định thang</button>
       </nav>
 
       <div id="tab-giao" class="space-y-4">
@@ -168,6 +169,17 @@
           </div>
         </div>
       </div>
+
+      <div id="tab-kd" class="hidden space-y-4">
+        <div class="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm shadow-sm">
+          <label>Dự án nhóm dùng để phân tích <select id="kd-asg" class="mt-1 block rounded-lg border border-slate-300 px-2 py-1.5"></select></label>
+          <button id="kd-reload" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold hover:border-blue-600">Tính lại</button>
+          <button id="kd-survey" class="rounded-lg border px-3 py-1.5 font-semibold">Mở khảo sát cuối kỳ</button>
+          <button id="kd-export" class="rounded-lg bg-blue-700 px-3 py-1.5 font-semibold text-white hover:bg-blue-800" title="Một dòng một quan sát: phiếu, tiêu chí, nguồn chấm, câu trắc nghiệm, khảo sát — mã giả, chỉ người đồng ý nghiên cứu">Xuất dữ liệu nghiên cứu (dạng dài)</button>
+          <p id="kd-n" class="w-full text-slate-700"></p>
+        </div>
+        <div id="kd-body" class="space-y-4"></div>
+      </div>
     </div>
   </section>
 </main>
@@ -175,9 +187,10 @@
 <script src="../js/config/config.js?v=20261104-ontap"></script>
 <script src="../js/services/APIService.js?v=20261104-ontap"></script>
 <script src="../js/oppm/OppmForm.js?v=20261209-oppm"></script>
-<script src="../js/oppm/OppmSheet.js?v=20261209-oppm3"></script>
-<script src="../js/oppm/oppm-gv.js?v=20261209-oppm3"></script>
-<script src="../js/oppm/oppm-gv-du-an.js?v=20261209-oppm3"></script>
-<script src="../js/oppm/oppm-gv-cham.js?v=20261209-oppm3"></script>
+<script src="../js/oppm/OppmSheet.js?v=20261209-oppm4"></script>
+<script src="../js/oppm/oppm-gv.js?v=20261209-oppm4"></script>
+<script src="../js/oppm/oppm-gv-du-an.js?v=20261209-oppm4"></script>
+<script src="../js/oppm/oppm-gv-cham.js?v=20261209-oppm4"></script>
+<script src="../js/oppm/oppm-gv-kiem-dinh.js?v=20261209-oppm4"></script>
 </body>
 </html>

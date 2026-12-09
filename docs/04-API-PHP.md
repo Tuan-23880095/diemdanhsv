@@ -1566,3 +1566,29 @@ Thiết kế: `docs/08` mục 5 (công thức, f theo WebPA), 8 (thang NL/KN/TD)
 **Giao diện.** Người học: tab dự án **Đánh giá chéo** (khi mở), tab chính **Kết quả** (sau khi công bố); "Các kỳ đã nộp" hiện mức GV duyệt. GV: tab Dự án nhóm → chi tiết dự án → "Kỳ đã nộp" có biểu mẫu duyệt NL1–NL6; nút Mở/Đóng đánh giá chéo ở danh sách dự án giao; tab mới **Chấm & tổng hợp** (bảng KN/TD có căn cứ, f sửa tay, tính điểm, đẩy vào sổ điểm, xuất CSV ẩn danh).
 
 Kiểm thử: `php tools/smoke_oppm_gd3.php --config=…` (65 kiểm tra).
+
+## 49. OPPM giai đoạn 4 — Khảo sát cuối kỳ, kiểm định thang, dữ liệu nghiên cứu (09/12/2026) — `api/lib/oppm_research.php`, `js/oppm/oppm-gv-kiem-dinh.js`, `db/migrations/015-oppm-gd4.sql`, `tools/sim_oppm_pilot.php`
+
+Kế hoạch chạy thử: `docs/09`. **Phải chạy migration 015** (`php tools/migrate.php --yes`; phpMyAdmin: dán `db/phpmyadmin/015-oppm-gd4.sql`) — thêm `oppm_cohorts.SurveyOpen`, bảng `oppm_surveys` (có trong gói lưu trữ cuối kỳ). Lưu trữ bỏ qua bảng `oppm_*` chưa có trên máy chủ (`oppm_existing_tables`) để không gãy khi chưa chạy migration mới nhất.
+
+**Nguyên tắc dữ liệu:** mọi số liệu kiểm định và tệp xuất nghiên cứu **chỉ dùng người học đồng ý nghiên cứu** (Thỏa thuận hiện hành, `ResearchOptIn = 1`, chưa rút) — `oppm_research_ids()`. Câu hỏi mở trả về không kèm tên, đã xáo.
+
+**Người học:**
+- GET `oppmSurvey` → `open`, `code` (OPPM-KS-v1), `sus` (S1–S10), `use` (U1–U6), `open_q` (O1–O3), `likert` (1–5), `mine`.
+- POST `oppmSurveySubmit` {sus:{S1..S10: 1–5}, use:{U1..U6: 1–5}, open:{O1, O2 (mỗi câu ≥ 5 chữ), O3}} — khi GV mở; nộp lại = ghi đè; lưu `SusScore` = (Σ câu lẻ − 1 + Σ 5 − câu chẵn) × 2,5.
+
+**Giảng viên** (ghi `audit_log`):
+- POST `oppmGvSurveyOpen` {cohortId, open}.
+- GET `oppmGvValidity` {cohortId, groupAsgId? (mặc định dự án nhóm đầu tiên)} → `consented`, `learners`, `groups`, `surveyOpen`, `labels`, `stats` (null nếu chưa ai đồng ý):
+  - `sheets`: phiếu FINAL có thành viên đồng ý — `agreement` từng NL và `ALL` {n, exact, adjacent, qwk, meanDiff (hệ thống − GV)}, `scoreR` (r điểm hệ thống – điểm GV), `alpha` NL1–NL6 (đơn vị = phiếu), `dist` mức GV.
+  - `skills`: `alphaKN` (KN1–KN4, KN6), `alphaTD`, `dist`, `selfPeer` {n, bias = tự − TB bạn, r}, `sysGv` (đồng thuận gợi ý hệ thống – mức GV chốt), `f` {n, mean, sd, min, max, atMin, atMax} (f chưa giới hạn).
+  - `results`: `desc` (n, TB, ĐLC, min, max của G, I, C, K, T, final — từ lần Tính điểm gần nhất), `corr` (Pearson), `prepost` {n, meanBefore, meanAfter, meanDiff, sd, dz, t} (Pre → I).
+  - `quiz[]`: mỗi bài trắc nghiệm KC (lần nộp đầu tiên của mỗi người) — `alpha` (= KR-20), `items[]` {id, p, rpb (bỏ câu đó khỏi tổng), flags: quá khó p < 0,2 · quá dễ p > 0,9 · phân biệt kém r < 0,2}.
+  - `survey`: n, `susMean`, `susSd`, `susLabel` (Bangor 2009: ≥ 85 xuất sắc, ≥ 71 tốt, ≥ 51 tạm được), `susAlpha`, `use` {mean, agree = tỉ lệ 4–5}, `open` (câu trả lời mở, không tên).
+- GET `oppmGvExportLong` {cohortId, groupAsgId?} → `{filename, csv, rows, learners}` — CSV UTF-8 (BOM) `ma_gia, nhom_gia, loai, tieu_chi, ky, nguon, gia_tri`; `loai` ∈ NL_<chế độ> (đơn vị = phiếu, mã giả `P…`), KN, TD (nguồn SELF, PEER1.., SYS, GV, FINAL), KC_ITEM (0/1), KHAO_SAT (S1–S10, U1–U6, SUS), THANH_PHAN; mã người/nhóm giả hoá theo lớp; không MSSV, họ tên, mã thật.
+
+Hàm thống kê thuần (kiểm thử đối chiếu số tính độc lập): `oppm_st_alpha`, `oppm_st_agreement` (kappa trọng số bậc hai), `oppm_st_pearson`, `oppm_st_paired`, `oppm_st_items`, `oppm_sus_score`.
+
+**Giao diện.** GV: tab **Kiểm định thang** (mở/đóng khảo sát, 5 khối số liệu có ngưỡng diễn giải, xuất dạng dài). Người học: thông báo khảo sát ở trang chính, phiếu khảo sát ở tab **Kết quả**.
+
+**Lớp mô phỏng:** `php tools/sim_oppm_pilot.php --config=… [--n=24] [--seed=7] [--clean]` — chỉ CSDL thử (docs/09 mục 5). Kiểm thử: `php tools/smoke_oppm_gd4.php --config=…` (43 kiểm tra).

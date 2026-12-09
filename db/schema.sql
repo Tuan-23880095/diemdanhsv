@@ -556,6 +556,7 @@ CREATE TABLE IF NOT EXISTS oppm_cohorts (
   OwnerUserID VARCHAR(40)  NOT NULL,                 -- users.UserID của GV phụ trách
   JoinCode    CHAR(6)      NULL,                     -- mã lớp OPPM 6 ký tự: người học vào bằng MSSV + mã này
   JoinCodeExpiresAt DATETIME NULL,
+  SurveyOpen  TINYINT(1)   NOT NULL DEFAULT 0,       -- mở khảo sát cuối kỳ (migration 015)
   Status      ENUM('ACTIVE','INACTIVE') NOT NULL DEFAULT 'ACTIVE',
   CreatedAt   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (CohortID),
@@ -955,6 +956,20 @@ CREATE TABLE IF NOT EXISTS oppm_reflections (
   PRIMARY KEY (AssignmentID, LearnerID, PeriodNo),
   CONSTRAINT fk_oppm_rf_asg     FOREIGN KEY (AssignmentID) REFERENCES oppm_assignments(AssignmentID),
   CONSTRAINT fk_oppm_rf_learner FOREIGN KEY (LearnerID)    REFERENCES oppm_learners(LearnerID)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 13b — Khảo sát cuối kỳ (migration 015): SUS 10 câu, mức hữu ích từng phần, câu hỏi mở. docs/09.
+CREATE TABLE IF NOT EXISTS oppm_surveys (
+  CohortID    VARCHAR(40) NOT NULL,
+  LearnerID   VARCHAR(40) NOT NULL,
+  Code        VARCHAR(30) NOT NULL,                  -- phiên bản bảng hỏi, vd OPPM-KS-v1
+  AnswersJSON TEXT NOT NULL,                         -- {sus:{S1..S10:1–5}, use:{U1..U6:1–5}, open:{O1..O3}}
+  SusScore    DECIMAL(5,2) NULL,                     -- điểm SUS 0–100
+  CreatedAt   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UpdatedAt   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (CohortID, LearnerID, Code),
+  CONSTRAINT fk_oppm_sv_cohort  FOREIGN KEY (CohortID)  REFERENCES oppm_cohorts(CohortID),
+  CONSTRAINT fk_oppm_sv_learner FOREIGN KEY (LearnerID) REFERENCES oppm_learners(LearnerID)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 14 — Kết quả tổng hợp mỗi người học (công thức docs/08 mục 5). DetailJSON giữ cách tính và căn cứ.
