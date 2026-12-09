@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giảng viên — Kỹ năng cơ bản & quản lý dự án (OPPM)</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg?v=20261014-logo">
+<link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="../favicon.ico?v=20261014-logo">
+<link rel="apple-touch-icon" sizes="180x180" href="../images/apple-touch-icon.png?v=20261014-logo">
+<meta name="theme-color" content="#0b4f9e">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="/js/ui/menu-he-thong.js?v=20261209-oppm" defer></script>
+<link rel="stylesheet" href="../css/main.css?v=20261104-ontap">
+<script src="../js/ui/logo-fallback.js?v=20261104-ontap"></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+
+<header class="brand-bar text-white">
+  <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
+    <img src="https://firebasestorage.googleapis.com/v0/b/link-anh-web.firebasestorage.app/o/Logo-chinh-hcmus.png?alt=media&amp;token=9cf3a1de-75f1-493b-8711-fd22c7b98738"
+         alt="Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM" class="logo-img h-10 w-auto max-w-[110px] shrink-0 rounded bg-white/90 p-1 object-contain">
+    <div class="min-w-0"><h1 class="truncate text-base font-bold">Giảng viên — Kỹ năng cơ bản & quản lý dự án (OPPM)</h1><p id="who" class="truncate text-xs text-white/80"></p></div>
+    <div class="ml-auto flex shrink-0 items-center text-slate-900"><span data-menu-he-thong></span></div>
+    <button id="btn-logout" class="hidden rounded border border-white/40 px-2 py-1 text-xs hover:bg-white/10">Thoát</button>
+    <img src="../images/logo-sen.svg?v=20261014-logo" alt="Biểu tượng hệ thống: hoa sen đọng sương"
+         class="logo-img h-11 w-11 shrink-0 rounded-lg bg-white/90 p-1 object-contain sm:h-14 sm:w-14">
+  </div>
+</header>
+
+<main class="mx-auto max-w-6xl px-4 py-6">
+  <div id="msg" class="mb-4 hidden rounded-lg border p-3 text-sm"></div>
+
+  <section id="v-login" class="hidden mx-auto max-w-md">
+    <form id="f-login" class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <h2 class="text-lg font-bold">Đăng nhập giảng viên</h2>
+      <p class="text-sm text-slate-600">Dùng tài khoản của trang điểm danh.</p>
+      <div><label for="u" class="block text-sm font-semibold">Tên đăng nhập</label><input id="u" autocomplete="username" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" required></div>
+      <div><label for="p" class="block text-sm font-semibold">Mật khẩu</label><input id="p" type="password" autocomplete="current-password" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" required></div>
+      <button class="w-full rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white hover:bg-blue-800">Đăng nhập</button>
+    </form>
+  </section>
+
+  <section id="v-commit" class="hidden mx-auto max-w-3xl">
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <h2 id="c-title" class="text-lg font-bold"></h2>
+      <p id="c-ver" class="text-xs text-slate-500"></p>
+      <div id="c-body" class="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed"></div>
+      <form id="f-commit" class="mt-4 space-y-3 text-sm">
+        <label class="flex items-start gap-2"><input type="checkbox" class="mt-1" required><span>Tôi đã đọc và <b>cam kết</b> thực hiện đúng các điều trên.</span></label>
+        <div><label for="c-name" class="block font-semibold">Gõ họ tên để ký</label><input id="c-name" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" required></div>
+        <button class="rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white hover:bg-blue-800">Ký cam kết</button>
+      </form>
+      <div id="c-seed" class="mt-4 hidden rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
+        Chưa có văn bản Cam kết trong CSDL. Tài khoản quản trị bấm <button id="btn-seed0" class="rounded border border-amber-600 px-2 py-0.5 font-semibold">Nạp dữ liệu mẫu</button> để nạp Thỏa thuận, Cam kết và bộ bài tập.
+      </div>
+    </div>
+  </section>
+
+  <section id="v-main" class="hidden space-y-4">
+    <div class="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div><label for="sel-class" class="block text-xs font-semibold text-slate-600">Lớp học phần</label><select id="sel-class" class="mt-1 min-w-[16rem] rounded-lg border border-slate-300 px-2 py-1.5 text-sm"></select></div>
+      <div><label for="sel-cohort" class="block text-xs font-semibold text-slate-600">Lớp OPPM</label><select id="sel-cohort" class="mt-1 min-w-[14rem] rounded-lg border border-slate-300 px-2 py-1.5 text-sm"></select></div>
+      <form id="f-cohort" class="flex items-end gap-2"><div><label for="new-label" class="block text-xs font-semibold text-slate-600">Tạo lớp OPPM mới</label>
+        <input id="new-label" placeholder="vd OPPM — Seminar GTN-ĐC" class="mt-1 rounded-lg border border-slate-300 px-2 py-1.5 text-sm"></div>
+        <button class="rounded-lg border border-blue-600 px-3 py-1.5 text-sm font-semibold text-blue-700 hover:bg-blue-50">Tạo</button></form>
+      <button id="btn-seed" class="ml-auto hidden rounded-lg border border-amber-600 px-3 py-1.5 text-sm font-semibold text-amber-800 hover:bg-amber-50" title="Nạp lại Thỏa thuận, Cam kết và bộ bài tập mẫu">Nạp dữ liệu mẫu</button>
+    </div>
+
+    <div id="cohort-panel" class="hidden space-y-4">
+      <nav class="flex flex-wrap gap-2 text-sm">
+        <button data-tab="giao" class="tab rounded-lg border px-3 py-1.5 font-semibold">Mã lớp & giao bài</button>
+        <button data-tab="ds" class="tab rounded-lg border px-3 py-1.5 font-semibold">Danh sách lớp</button>
+        <button data-tab="duyet" class="tab rounded-lg border px-3 py-1.5 font-semibold">Bài chờ duyệt <span id="n-pending"></span></button>
+      </nav>
+
+      <div id="tab-giao" class="space-y-4">
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <h3 class="font-bold">Mã lớp cho người học</h3>
+          <p class="text-sm text-slate-600">Người học vào <b>diemdanhsv.com/oppm</b>, nhập MSSV (phải có trong danh sách lớp học phần) và mã này.</p>
+          <div class="mt-2 flex flex-wrap items-center gap-3">
+            <span id="code-show" class="rounded-lg bg-slate-100 px-4 py-2 font-mono text-2xl font-bold tracking-widest">—</span>
+            <span id="code-exp" class="text-sm text-slate-600"></span>
+            <label class="text-sm">Hiệu lực <input id="code-days" type="number" min="1" max="180" value="120" class="w-20 rounded border border-slate-300 px-2 py-1"> ngày</label>
+            <button id="btn-code" class="rounded-lg bg-blue-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-800">Tạo mã mới</button>
+            <button id="btn-revoke" class="rounded-lg border border-red-500 px-3 py-1.5 text-sm font-semibold text-red-600 hover:bg-red-50">Thu hồi mã</button>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <h3 class="font-bold">Giao bài tập kỹ năng cơ bản</h3>
+          <p class="text-sm text-slate-600">Đánh dấu bài giao cho lớp, đặt hạn và số lượt. Trắc nghiệm: điểm chính thức ngay. Thực hành, sản phẩm: hệ thống đề xuất, thầy/cô duyệt.</p>
+          <div id="bank" class="mt-3 overflow-x-auto"></div>
+          <button id="btn-assign" class="mt-3 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">Lưu giao bài</button>
+        </div>
+      </div>
+
+      <div id="tab-ds" class="hidden space-y-3">
+        <p class="text-sm text-slate-600">Mọi lần xem danh sách, bài làm, nhật ký người học đều được ghi nhật ký quản trị (Cam kết bảo mật).</p>
+        <div id="roster" class="overflow-x-auto"></div>
+        <div id="act-box" class="hidden space-y-2"><h3 id="act-title" class="font-bold"></h3><div id="act"></div></div>
+      </div>
+
+      <div id="tab-duyet" class="hidden space-y-3">
+        <div class="flex gap-2 text-sm"><select id="sub-filter" class="rounded-lg border border-slate-300 px-2 py-1.5"><option value="PENDING">Chờ duyệt</option><option value="FINAL">Đã duyệt</option><option value="ALL">Tất cả</option></select></div>
+        <div id="subs" class="overflow-x-auto"></div>
+        <div id="sub-detail" class="hidden space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="../js/config/config.js?v=20261104-ontap"></script>
+<script src="../js/services/APIService.js?v=20261104-ontap"></script>
+<script src="../js/oppm/OppmForm.js?v=20261209-oppm"></script>
+<script src="../js/oppm/oppm-gv.js?v=20261209-oppm"></script>
+</body>
+</html>

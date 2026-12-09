@@ -1484,3 +1484,31 @@ Hợp nhất hai repo cũ (`KHTN-TracDia-ThucHanh` dùng Google Sheets + Firebas
 - Tính toán (độ-phút-giây, 2C qua 0°/360°, MO, lượng cự, bình sai tuyến): `td/js/tracdia-calc.js`; kiểm thử `node tools/td/test-tracdia-calc.js`.
 - **Lớp mẫu chạy thử**: `tools/td/lop-mau-trac-dia.sql` (sinh bằng `tools/td/lop_mau.py`) tạo lớp "Thực tập Trắc địa – LỚP MẪU (chạy thử)", 4 SV giả MSSV 9990000001–9990000004, mã vào lớp `TDMU` mở 60 ngày, 9 phiếu và 36 bài đã nộp (SV04 cố ý vượt hạn sai). Chạy trong phpMyAdmin; gỡ bằng `tools/td/xoa-lop-mau-trac-dia.sql`. Đã thử trên MariaDB cục bộ: SV đăng nhập, xem 9 phiếu, GV xem danh sách bài, nút tạo phiếu `bo: 'td'`.
 - Cột bảng không bắt đầu bằng chữ "Tên…": `khtd_exam_colmap()` hiểu là cột tên mẫu Đ&KV và bật thẻ "dự báo điểm thi nhận diện mẫu".
+
+## 46. OPPM giai đoạn 1 — Kỹ năng cơ bản KC1–KC4, Thỏa thuận tham gia, nhật ký (09/12/2026) — `api/lib/oppm.php`, `oppm/`, `db/migrations/012-oppm.sql`
+
+Thiết kế: `docs/08-THIETKE-OPPM.md` (mục 4 thỏa thuận, 6 lưu vết, 7 bài tập). **Phải chạy migration 012** (`php tools/migrate.php --yes`; phpMyAdmin: dán `db/phpmyadmin/012-oppm.sql`) rồi tài khoản ADMIN bấm **Nạp dữ liệu mẫu** ở `oppm/gv.html` (= POST `oppmSeed`) để có Thỏa thuận, Cam kết và 12 bài tập. Chưa đúng cấu trúc thì mọi action `oppm*` báo rõ cần chạy migration (`oppm_require_schema`), không trả "Lỗi máy chủ".
+
+**Nâng cấp từ bản nháp đầu của 012** (PR #150, 18 bảng, `oppm_cohorts` chưa có `JoinCode`): migration 012 hiện hành tự phát hiện; bảng rỗng → xoá và tạo lại 26 bảng; có dữ liệu → dừng với lỗi 45000, không xoá gì. Bản phpMyAdmin ghi sẵn 18 câu DROP (đang là chú thích) để làm tay.
+
+**Lưu trữ cuối học kỳ** (mục 32): gói ZIP có thêm `oppm/<CohortID>-diem-ky-nang.csv`, `oppm/<CohortID>-bai-nop.csv` và mọi bảng `oppm_*` của lớp trong `du-lieu-goc.json`/bản cứu; `thong-ke-an-danh.json` thêm mục `oppm` (số người học, chấp thuận, đồng ý nghiên cứu, phân bố KC1–KC4 và C — không định danh); thay đổi OPPM sau khi tạo gói cũng chặn xoá. `archiveReset` xoá dữ liệu OPPM của lớp **trước** `grade_columns` (vì `oppm_assignments.GradeColumnID`), người học không còn lớp OPPM nào bị xoá hồ sơ và token `OPPM`.
+
+**Quy ước:** phần chấm tự động gọi là **hệ thống** (cột `Sys*`). Trắc nghiệm: điểm chính thức ngay. Thực hành/sản phẩm: hệ thống chạy các kiểm tra khai báo trong bài (`schema.checks`) → điểm đề xuất; GV duyệt mới chính thức. Mỗi điểm chính thức ghi `oppm_rubric_scores` (mã KC1–KC4, mức 1–4: ≥ 8,5 → 4; ≥ 7 → 3; ≥ 5 → 2) kèm `EvidenceJSON`. Người học thao tác → `oppm_activity` (không IP); GV xem danh sách/bài/nhật ký, duyệt điểm, ký cam kết → `audit_log`.
+
+**Dữ liệu mẫu** (`api/lib/oppm_seed_agreements.json`, `api/lib/oppm_seed_exercises.json`; nằm trong `api/lib` nên web không đọc được — đáp án an toàn): văn bản bất biến theo (Code, Version) — sửa nội dung thì tăng Version, mọi người phải chấp thuận lại (so `BodySha256`); bài tập cập nhật theo Code, bài làm cũ giữ nguyên. Kiểu kiểm tra hỗ trợ: `required`, `words`, `digit`, `date`, `regex`, `rows`, `row_required`, `row_digit`, `row_date`, `row_url`, `row_year`, `row_words`, `row_match`, `distinct`, `no_overlap`, `time_share`, `total_hours`, `craap`.
+
+**Người học** (token `OPPM`, 6 giờ; mọi action trừ `oppmLogin` nhận `{token, cohortId}`; trừ `oppmMe`, `oppmAccept`, `oppmLog`, `oppmMyActivity`, action đều **chặn khi chưa chấp thuận** Thỏa thuận hiện hành):
+- POST `oppmLogin` {mssv, code} — mã lớp OPPM 6 ký tự (còn hạn) + MSSV phải ghi danh lớp gốc (`identify_student`); tự tạo `oppm_learners`, `oppm_cohort_members`. Sai → bucket `oppm_login_ip` (60/10 phút).
+- GET `oppmMe` → hồ sơ, lớp, `agreement` (toàn văn), `accepted`, `researchOptIn`.
+- POST `oppmAccept` {agreementId, signerName, researchOptIn} — họ tên phải khớp; đồng ý nghiên cứu là tuỳ chọn riêng. POST `oppmResearch` {optIn} — đổi/rút (ghi `WithdrawnAt`).
+- POST `oppmLog` {verb: viewed|read, objectType: page|exercise|agreement|guide|activity, objectId?, durationSec ≤ 3600} — trang chỉ tự ghi được lượt xem/đọc. GET `oppmMyActivity` → toàn bộ nhật ký của mình.
+- GET `oppmExercises` → bài đã giao + tóm tắt lượt/điểm + `basic` {skills: KC1..KC4, c}. Điểm KC = TB các bài có điểm chính thức; C = TB các KC có điểm.
+- GET `oppmExercise` {exerciseId} → đề (trắc nghiệm bỏ `answer`/`explain`; bỏ `rubric`), nháp, lịch sử; `key` (đáp án + giải thích) **chỉ khi đã hết lượt**.
+- POST `oppmSaveDraft` {exerciseId, answers} · POST `oppmSubmit` {exerciseId, answers} (bucket `oppm_submit_learner` 10/10 phút) → `submission` (+ `key` nếu vừa hết lượt). Bài làm được lọc theo khuôn, bỏ dòng trống, ≤ 200 KB.
+
+**Giảng viên** (token `LECTURER`/`ADMIN`; mọi action trừ `oppmGvMe`, `oppmGvAccept` **chặn khi chưa ký Cam kết bảo mật** hiện hành; lớp OPPM: ADMIN, người tạo, hoặc GV của lớp gốc qua `assert_class_access`):
+GET `oppmGvMe` · POST `oppmGvAccept` {agreementId, signerName} · GET `oppmGvClasses` · POST `oppmGvSaveCohort` {classId, label} · POST `oppmGvJoinCode` {cohortId, op: create|revoke, days 1–180} (hạn tính theo đồng hồ CSDL) · GET `oppmGvBank` {cohortId} · POST `oppmGvAssign` {cohortId, items[{exerciseId, assigned, status OPEN|CLOSED, openAt, closeAt, maxAttempts 0–20 (0 = không giới hạn), scorePolicy BEST|LAST}]} · GET `oppmGvRoster` {cohortId} · GET `oppmGvSubmissions` {cohortId, status: PENDING|FINAL|ALL} · GET `oppmGvSubmission` {submissionId} (đề đủ đáp án + gợi ý chấm + căn cứ thời gian làm bài) · POST `oppmGvGrade` {submissionId, finalScore 0–10 (nhận dấu phẩy), note} · GET `oppmGvActivity` {cohortId, mssv} · POST `oppmSeed` (ADMIN).
+
+**Trang:** `oppm/index.html` (người học, dùng tốt trên điện thoại: vào lớp → Thỏa thuận → 4 nhóm bài, tự lưu nháp 20 giây, kết quả từng tiêu chí, Nhật ký của tôi, quyền & rút đồng ý nghiên cứu) · `oppm/gv.html` (Cam kết → chọn lớp → tạo lớp OPPM, mã lớp, giao bài · Danh sách lớp KC1–KC4, C, thỏa thuận, nhật ký · Bài chờ duyệt). Dùng chung `dd_token` với trang quản trị. JS: `js/oppm/OppmForm.js`, `oppm-sv.js`, `oppm-gv.js`.
+
+**Kiểm thử:** `php tools/smoke_oppm.php --config=<CSDL thử>` (52 kiểm tra; thêm lưu trữ cuối kỳ: nạp mẫu, cam kết, quyền GV khác lớp, mã lớp, chặn khi chưa chấp thuận, trắc nghiệm không lộ đáp án khi còn lượt, giới hạn lượt, kiểm tra thực hành, GV duyệt có căn cứ, nhật ký, audit, rút đồng ý nghiên cứu, phiên bản thỏa thuận mới).

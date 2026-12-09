@@ -119,6 +119,30 @@ const KNOWN_ACTIONS = [
     'roomPoll'               => 'POST',
     'roomSetLesson'          => 'POST',
     'roomClose'              => 'POST',
+    // OPPM giai đoạn 1 — kỹ năng cơ bản, thỏa thuận, nhật ký (api/lib/oppm.php, docs/04 mục 46).
+    'oppmLogin'             => 'POST',
+    'oppmMe'                => 'GET',
+    'oppmAccept'            => 'POST',
+    'oppmResearch'          => 'POST',
+    'oppmLog'               => 'POST',
+    'oppmMyActivity'        => 'GET',
+    'oppmExercises'         => 'GET',
+    'oppmExercise'          => 'GET',
+    'oppmSaveDraft'         => 'POST',
+    'oppmSubmit'            => 'POST',
+    'oppmGvMe'              => 'GET',
+    'oppmGvAccept'          => 'POST',
+    'oppmGvClasses'         => 'GET',
+    'oppmGvSaveCohort'      => 'POST',
+    'oppmGvJoinCode'        => 'POST',
+    'oppmGvBank'            => 'GET',
+    'oppmGvAssign'          => 'POST',
+    'oppmGvRoster'          => 'GET',
+    'oppmGvSubmissions'     => 'GET',
+    'oppmGvSubmission'      => 'GET',
+    'oppmGvGrade'           => 'POST',
+    'oppmGvActivity'        => 'GET',
+    'oppmSeed'              => 'POST',
 ];
 
 /** Điều hướng theo $action, gọi thẳng api_ok()/api_fail() (hai hàm này tự exit). */
@@ -273,6 +297,29 @@ function api_dispatch(string $action, string $method, array $params): void
         case 'roomPoll':               action_room_poll($params);                 return;
         case 'roomSetLesson':          action_room_set_lesson($params);           return;
         case 'roomClose':              action_room_close($params);                return;
+        case 'oppmLogin':             action_oppm_login($params);             return;
+        case 'oppmMe':                action_oppm_me($params);                return;
+        case 'oppmAccept':            action_oppm_accept($params);            return;
+        case 'oppmResearch':          action_oppm_research($params);          return;
+        case 'oppmLog':               action_oppm_log($params);               return;
+        case 'oppmMyActivity':        action_oppm_my_activity($params);       return;
+        case 'oppmExercises':         action_oppm_exercises($params);         return;
+        case 'oppmExercise':          action_oppm_exercise($params);          return;
+        case 'oppmSaveDraft':         action_oppm_save_draft($params);        return;
+        case 'oppmSubmit':            action_oppm_submit($params);            return;
+        case 'oppmGvMe':              action_oppm_gv_me($params);             return;
+        case 'oppmGvAccept':          action_oppm_gv_accept($params);         return;
+        case 'oppmGvClasses':         action_oppm_gv_classes($params);        return;
+        case 'oppmGvSaveCohort':      action_oppm_gv_save_cohort($params);    return;
+        case 'oppmGvJoinCode':        action_oppm_gv_join_code($params);      return;
+        case 'oppmGvBank':            action_oppm_gv_bank($params);           return;
+        case 'oppmGvAssign':          action_oppm_gv_assign($params);         return;
+        case 'oppmGvRoster':          action_oppm_gv_roster($params);         return;
+        case 'oppmGvSubmissions':     action_oppm_gv_submissions($params);    return;
+        case 'oppmGvSubmission':      action_oppm_gv_submission($params);     return;
+        case 'oppmGvGrade':           action_oppm_gv_grade($params);          return;
+        case 'oppmGvActivity':        action_oppm_gv_activity($params);       return;
+        case 'oppmSeed':              action_oppm_seed($params);              return;
     }
 }
 
