@@ -5,6 +5,11 @@ của dự án: "Code quản trị (import điểm, sửa dữ liệu hàng lo�
 khoản giảng viên...) chỉ được viết dưới dạng script CLI trong tools/,
 không bao giờ để lộ ra web công khai."
 
+> Ngoại lệ thầy quyết 09/12/2026: tạo tài khoản giảng viên, đặt lại mật khẩu,
+> khoá/mở khoá đã có trên web (tab **Giảng viên** của `pages/admin.html`, chỉ
+> ADMIN, bắt nhập lại mật khẩu — docs/04 mục 50). `user.php`/`set_password.php`
+> dưới đây vẫn giữ làm đường dự phòng.
+
 Quy ước cho mọi script thêm vào đây (từ GĐ6 trở đi theo PLAN):
 
 - Mở đầu file bằng kiểm tra chạy CLI, từ chối nếu bị gọi qua web (phòng
@@ -70,5 +75,6 @@ Script thêm sau (GĐ7/8 theo PLAN, ví dụ `create-lecturer.php`,
 - **`smoke_oppm_gd3.php`** — kiểm thử OPPM giai đoạn 3 (GV duyệt phiếu NL1–NL6, đánh giá chéo WebPA + tự nhìn lại, gợi ý KN/TD từ nhật ký, chốt mức, sửa f, tổng hợp theo công thức, chỉ tính người đã chấp thuận, đẩy vào sổ điểm, người học xem kết quả, CSV ẩn danh, lưu trữ) trên CSDL THỬ — docs/04 mục 48.
 - **`smoke_oppm_gd4.php`** — kiểm thử OPPM giai đoạn 4 (công thức α, kappa trọng số, r, d_z, độ khó/độ phân biệt câu, SUS đối chiếu số tính độc lập; khảo sát; kiểm định chỉ dùng người đồng ý nghiên cứu; xuất dạng dài ẩn danh; lưu trữ) trên CSDL THỬ — docs/04 mục 49.
 - **`sim_oppm_pilot.php`** — sinh lớp OPPM mô phỏng `SIM-01` (giảng viên `sim_gv`/`demo123`) trên CSDL THỬ để xem trước tab Kiểm định thang; `--clean` để xoá — docs/09 mục 5.
+- **`smoke_admin_users.php`** — kiểm thử tab Giảng viên của trang quản trị (chỉ ADMIN, nhập lại mật khẩu, mật khẩu trả một lần và không vào audit_log, khoá/đặt lại huỷ phiên, không tự khoá/hạ quyền mình, chặn dò mật khẩu xác nhận) trên CSDL THỬ — docs/04 mục 50.
 - **`smoke_archive.php`** — kiểm thử lưu trữ cuối học kỳ (gói ZIP, khoá an toàn, phạm vi xoá, thống kê ẩn danh) trên CSDL THỬ — docs/04 mục 32. Lưu ý: chức năng xoá dữ liệu lớp nằm trên WEB (pages/luu-tru.html) theo quyết định 14/10/2026, có khoá: đã tải gói, nhập lại mật khẩu, gõ mã lớp, bản cứu 30 ngày.
 

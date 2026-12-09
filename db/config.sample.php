@@ -46,6 +46,7 @@ return [
         'rate_limits' => [
             'login_ip'         => ['limit' => 20, 'window_sec' => 900],  // login SAI / IP
             'login_user'       => ['limit' => 10, 'window_sec' => 900],  // login SAI / tên đăng nhập
+            'admin_confirm_user' => ['limit' => 5, 'window_sec' => 900], // quản lý tài khoản GV: mật khẩu xác nhận SAI / ADMIN
             // Các bucket *_ip dưới tính chung cho MỌI SV của trường: cả trường ra Internet
             // bằng cùng một IP Wi-Fi, nên số được đặt cho 2–3 lớp × 50 SV học song song.
             // Đừng hạ về số cũ (60/30/30/600) — lớp thứ hai sẽ bị chặn oan.

@@ -10,8 +10,9 @@ declare(strict_types=1);
  *   - ĐƯỢC làm trên web: tính năng có token LECTURER/ADMIN, kiểm vai trò và
  *     giới hạn đúng lớp mình dạy (assert_class_access) — chính là các action
  *     trong file này.
- *   - VẪN CLI trong tools/: tạo tài khoản giảng viên, di dời/nhập điểm hàng
- *     loạt không ràng buộc lớp, sửa dữ liệu thật một lần.
+ *   - VẪN CLI trong tools/: di dời/nhập điểm hàng loạt không ràng buộc lớp,
+ *     sửa dữ liệu thật một lần. (Tạo tài khoản giảng viên: đã lên web từ
+ *     09/12/2026 — api/lib/admin_users.php, docs/04 mục 50; CLI vẫn dự phòng.)
  *
  * Phân quyền (thầy quyết 01/10/2026):
  *   - ADMIN: tạo/sửa mọi môn, lớp, sinh viên, buổi học; gán giảng viên.
