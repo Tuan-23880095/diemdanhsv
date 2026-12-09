@@ -45,6 +45,7 @@ require __DIR__ . '/lib/archive.php';
 require __DIR__ . '/lib/liveroom.php';
 require __DIR__ . '/lib/oppm.php';
 require __DIR__ . '/lib/oppm_project.php';
+require __DIR__ . '/lib/oppm_grade.php';
 require __DIR__ . '/lib/actions.php';
 
 // Khớp CONFIG.TIMEZONE cũ (Asia/Ho_Chi_Minh) — đặt sớm, không phụ thuộc

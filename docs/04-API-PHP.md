@@ -1536,3 +1536,33 @@ Thiết kế: `docs/08` mục 6.3 (vòng đời nhiệm vụ), 9 (chế độ d�
 **Giao diện.** Người học: `oppm/index.html` tab **Dự án nhóm** → Phiếu OPPM (soạn, tự lưu 30 giây, xem bản in A4 ngang có cột *Kiểm tra*: "✓ duyệt L2", "sửa sau L1", "chờ KT L1"), **Nhiệm vụ & minh chứng** (sổ từng việc + biểu mẫu theo vai), Biến cố, Họp nhóm, Tự học, Các kỳ đã nộp. GV: `oppm/gv.html` tab **Dự án nhóm** (chia nhóm, giao dự án, Mở kỳ, bảng dự án, chi tiết từng dự án gồm sổ minh chứng).
 
 **Lưu trữ:** `oppm_task_logs` nằm trong `oppm_archive_tables` (trước `oppm_task_status`). Kiểm thử: `php tools/smoke_oppm_gd2.php --config=…` (65 kiểm tra).
+
+## 48. OPPM giai đoạn 3 — Chấm phiếu, đánh giá chéo, tổng hợp điểm, đẩy vào sổ điểm (09/12/2026) — `api/lib/oppm_grade.php`, `js/oppm/oppm-danh-gia.js`, `js/oppm/oppm-gv-cham.js`, `db/migrations/014-oppm-gd3.sql`
+
+Thiết kế: `docs/08` mục 5 (công thức, f theo WebPA), 8 (thang NL/KN/TD). **Phải chạy migration 014** (`php tools/migrate.php --yes`; phpMyAdmin: dán `db/phpmyadmin/014-oppm-gd3.sql`) — thêm `oppm_assignments.PeerOpen`, `oppm_results.PeerFactorOverride`, `oppm_results.SourceJSON`, `oppm_rubric_scores.Seq` (thứ tự ghi, tự đánh số cả dòng cũ). Không cần nạp lại dữ liệu mẫu.
+
+**Sổ điểm năng lực chỉ ghi thêm** (`oppm_rubric_scores`): mỗi lần GV duyệt/chốt ghi dòng mới (Source `GV`), mức hiện hành = dòng có `Seq` lớn nhất. Phiếu: `SheetID` + NL1–NL6, `EvidenceJSON` = mức và tỉ lệ đạt của hệ thống lúc duyệt. KN/TD: `AssignmentID` + `LearnerID`, `SheetID` NULL.
+
+**Chỉ người đã chấp thuận Thỏa thuận hiện hành** mới được tính điểm tổng hợp, đẩy vào sổ điểm và xuất CSV; người chỉ được xếp nhóm mà chưa vào lớp OPPM được liệt kê (`notJoined`) để GV tự cho điểm, kết quả cũ (nếu có) bị xoá.
+
+**Người học** (`{token, cohortId}`):
+- GET `oppmPeerForm` {projectId} → `open`, `members`, `viewerId`, `criteria` (KN1–KN5), `levels` {1 Kém, 2 Khá, 3 Tốt}, `questions` (4 câu tự nhìn lại), `mine` (bài đã nộp), `reflection`.
+- POST `oppmPeerSubmit` {projectId, reviews:[{revieweeId, kn:{KN1..KN4 (+KN5 nếu người được chấm là trưởng nhóm): 1–3}, keep, change}], reflection:{lam_duoc, chua_duoc, bai_hoc, lan_sau}, selfLevel 1–4} — chỉ dự án nhóm, khi GV mở; phải chấm **mọi thành viên kể cả mình**; Keep/Change ≥ 5 chữ, mỗi câu tự nhìn lại ≥ 10 chữ. Nộp lại = ghi đè. Vai người chấm: `SELF`, `LEADER` (người chấm là trưởng nhóm), `PEER`.
+- GET `oppmMyResult` → `{published:false}` cho tới khi GV đẩy điểm; sau đó: `final`, `G`, `f` (đã tính GV sửa tay), `I`, `pre`, `C`, `K`, `T`, `formula`, `weights`, mức `kc`/`kn`/`td`, điểm từng kỳ `periods`, `missing`, `feedback` (lời khen/khuyên của bạn, không tên, xáo thứ tự).
+- `oppmProject` bổ sung `assignment.peerOpen`, `sheets[].sheetId`, `sheets[].gvLevels` (mức GV duyệt NL1–NL6 khi phiếu FINAL).
+
+**Giảng viên** (ghi `audit_log`):
+- POST `oppmGvGradeSheet` {sheetId, levels:{NL1..NL6: 1–4}, score?, note?} → phiếu `FINAL`, `FinalScore` = trung bình mức × 2,5 (mặc định) hoặc `score`; lệch mức quy đổi > 1 điểm thì `note` ≥ 5 chữ. Duyệt lại được.
+- POST `oppmGvPeerOpen` {assignmentId, open} — chỉ dự án nhóm. (`oppmGvScenarios` trả thêm `peerOpen`.)
+- GET `oppmGvSkills` {assignmentId} → `rows[]` mỗi người: `criteria` {KN1–KN6 (KN5 chỉ trưởng nhóm), TD1–TD3: `sources` {self, peers[], sys}, `evidence` (căn cứ từ nhật ký), `suggested` (trung bình cắt), `gv`, `note`, `final`}, `k`, `t` (trung bình mức cuối × 2,5), `f`, `fRaw`, `fOverride`, `fSubmitters`/`fMembers`, `peerSubmitted`, `reflection`, `selfLevel`, `accepted`.
+  Gợi ý hệ thống: KN1 họp (có mặt 1, trễ/vắng có phép 0,5); KN2 việc đứng tên A đã duyệt (chờ duyệt 0,5; duyệt sau hạn −0,25); KN3 số dòng sổ nhiệm vụ tự ghi so với số tuần; KN4 tỉ lệ biến cố nhóm đã xử lý (+1 nếu chính mình phản hồi); KN6 phút tự học thực hiện/cam kết (+1 nếu ≥ 3 nguồn có đường dẫn); TD1 điểm chuyên cần lớp + họp; TD2 số kỳ phiếu đã nộp; TD3 nộp đánh giá chéo, tự nhìn lại, số dòng sổ. Tỉ lệ → mức: ≥ 0,9 → 4; ≥ 0,75 → 3; ≥ 0,5 → 2; còn lại 1.
+  f (WebPA): điểm người r cho i = tổng KN1–KN4 đã quy đổi (Kém 1, Khá 2,5, Tốt 4); f(i) = Σ_r [điểm r cho i / tổng điểm r đã cho] × N / S (S = số người đã nộp đủ), giới hạn theo `WeightsJSON` (0,8–1,1). Chưa ai nộp → f = 1.
+- POST `oppmGvSaveSkills` {assignmentId, items:[{learnerId, code, level 1–4, note?}], factors:[{learnerId, f (0,5–1,5) | null}]} — chỉ ghi dòng khi mức/nhận xét đổi; `f` null = bỏ sửa tay.
+- GET `oppmGvResults` {cohortId} → bài giao để chọn, cột điểm của lớp gốc, `rows` đã tính, `source` lần tính gần nhất.
+- POST `oppmGvComputeResults` {cohortId, groupAsgId, postAsgId?, preAsgId?} → ghi `oppm_results`: G = trung bình `FinalScore` các kỳ GV đã duyệt của dự án nhóm; I, Pre tương tự với phiếu cá nhân; C = điểm KC1–KC4 (giai đoạn 1); K, T từ bảng kỹ năng. Điểm cuối = w.group × min(10; G × f) + w.individual × I + w.basic × C + w.skill × K + w.attitude × T (thành phần thiếu tính 0, ghi ở `detail.missing`; `detail.notFinal` = tiêu chí GV chưa chốt; `detail.G.pending` = kỳ chờ duyệt).
+- POST `oppmGvPublish` {cohortId, columnName, weight 0–100} — `grading_ensure_column` + `grading_upsert_score` cho người học là SV còn ghi danh; từ chối cột đang `CloMode = DIRECT`; đặt `PublishedAt` (người học thấy kết quả). Gắn CLO cho cột ở trang Nhập điểm & CLO.
+- GET `oppmGvExport` {cohortId} → `{filename, csv, rows, skippedNoConsent}` — CSV UTF-8 (BOM) chỉ gồm người **đồng ý dùng dữ liệu cho nghiên cứu** (Thỏa thuận hiện hành, chưa rút lại), mã giả 10 ký tự (sha256 theo lớp), không MSSV/họ tên, sắp theo mã giả.
+
+**Giao diện.** Người học: tab dự án **Đánh giá chéo** (khi mở), tab chính **Kết quả** (sau khi công bố); "Các kỳ đã nộp" hiện mức GV duyệt. GV: tab Dự án nhóm → chi tiết dự án → "Kỳ đã nộp" có biểu mẫu duyệt NL1–NL6; nút Mở/Đóng đánh giá chéo ở danh sách dự án giao; tab mới **Chấm & tổng hợp** (bảng KN/TD có căn cứ, f sửa tay, tính điểm, đẩy vào sổ điểm, xuất CSV ẩn danh).
+
+Kiểm thử: `php tools/smoke_oppm_gd3.php --config=…` (65 kiểm tra).

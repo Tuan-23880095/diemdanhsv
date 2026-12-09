@@ -91,9 +91,10 @@
       const on = b.dataset.tab === t;
       b.className = 'tab rounded-lg border px-3 py-1.5 font-semibold ' + (on ? 'border-blue-700 bg-blue-700 text-white' : 'border-slate-300 bg-white hover:border-blue-600');
     });
-    ['bt', 'da', 'nk', 'tt'].forEach(x => $('tab-' + x) && $('tab-' + x).classList.toggle('hidden', x !== t));
+    ['bt', 'da', 'kq', 'nk', 'tt'].forEach(x => $('tab-' + x) && $('tab-' + x).classList.toggle('hidden', x !== t));
     try {
       if (t === 'da' && window.OppmDuAn) await window.OppmDuAn.list();
+      if (t === 'kq' && window.OppmDanhGia) await window.OppmDanhGia.result($('tab-kq'));
       if (t === 'nk') {
         const d = await api.get('oppmMyActivity', ctx());
         $('nk').innerHTML = ''; $('nk').appendChild(OppmForm.activity(d.activity, S.names));

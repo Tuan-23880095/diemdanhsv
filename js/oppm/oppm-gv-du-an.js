@@ -93,6 +93,11 @@
         c.appendChild(b3);
       }
       if (a.period > 0) { const b4 = el('button', btn2, '↶ kỳ ' + (a.period - 1)); b4.title = 'Lùi kỳ (biến cố đã phát vẫn giữ)'; b4.onclick = () => advance(a, a.period - 1); c.appendChild(b4); }
+      if (a.mode === 'GROUP') {
+        const b5 = el('button', a.peerOpen ? 'rounded-lg bg-emerald-600 px-2 py-1 text-xs font-semibold text-white hover:bg-emerald-700' : btn2, a.peerOpen ? 'Đóng đánh giá chéo' : 'Mở đánh giá chéo');
+        b5.title = 'Người học đánh giá chéo KN1–KN5 cả nhóm và tự nhìn lại (thường mở ở kỳ cuối)';
+        b5.onclick = () => peerOpen(a, !a.peerOpen); c.appendChild(b5);
+      }
       tr.appendChild(c); tb.appendChild(tr);
     });
     t.appendChild(tb); box.innerHTML = ''; box.appendChild(t);
@@ -127,6 +132,14 @@
       G().msg('Đã lưu dự án giao. Người học thấy ở tab "Dự án nhóm"; kỳ 0 là lập kế hoạch, bấm "Mở kỳ 1" khi bắt đầu thực hiện.', 'ok');
       S.asgId = r.assignmentId; resetAsg(); await load();
     } catch (err) { G().fail(err); }
+  }
+
+  async function peerOpen(a, open) {
+    try {
+      await G().api.post('oppmGvPeerOpen', G().T({ assignmentId: a.assignmentId, open }));
+      G().msg(open ? 'Đã mở đánh giá chéo: người học thấy ở tab "Đánh giá chéo" của dự án.' : 'Đã đóng đánh giá chéo.', 'ok');
+      await loadAsg();
+    } catch (e) { G().fail(e); }
   }
 
   async function advance(a, p) {
@@ -242,8 +255,35 @@
         c.appendChild(g);
       }
       const v = el('button', btn2, 'Bản in kỳ ' + s.period); v.onclick = () => OppmSheet.print(sheetInfo(s.content, s.period, SHEET_ST[s.status]));
-      c.appendChild(v); b.appendChild(c);
+      c.appendChild(v); c.appendChild(gradeForm(s)); b.appendChild(c);
     });
+  }
+
+  /* Duyệt phiếu: mức 1–4 cho NL1–NL6, điểm = trung bình mức × 2,5 (sửa được, lệch > 1 phải ghi nhận xét). */
+  function gradeForm(s) {
+    const sysLv = {}; ((s.sys || {}).nl || []).forEach(n => { sysLv[n.code] = n.level; });
+    const cur = s.gvLevels || {};
+    const f = el('form', 'mt-2 space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3');
+    f.innerHTML = '<p class="font-semibold">' + (s.status === 'FINAL' ? 'Đã duyệt: ' + fmt(s.finalScore) + ' — duyệt lại' : 'Giảng viên duyệt kỳ ' + s.period) + '</p>' +
+      '<div class="grid gap-2 sm:grid-cols-3">' + Object.entries(S.d.nl).map(([k, name]) => '<label class="text-xs">' + esc(k + ' ' + name) +
+        '<select name="' + k + '" class="mt-0.5 w-full rounded border border-slate-300 px-1 py-1 text-sm">' + [1, 2, 3, 4].map(v =>
+          '<option value="' + v + '"' + ((cur[k] || sysLv[k]) === v ? ' selected' : '') + '>' + v + (sysLv[k] === v ? ' (hệ thống gợi ý)' : '') + '</option>').join('') + '</select></label>').join('') + '</div>' +
+      '<div class="flex flex-wrap items-end gap-3"><label class="text-xs">Điểm (để trống = trung bình mức × 2,5) <input name="score" type="number" min="0" max="10" step="0.1" class="mt-0.5 w-24 rounded border border-slate-300 px-2 py-1 text-sm" value="' + (s.status === 'FINAL' ? s.finalScore : '') + '"></label>' +
+      '<span class="text-sm">Quy đổi: <b data-sug></b></span></div>' +
+      '<label class="block text-xs">Nhận xét cho nhóm (bắt buộc nếu điểm lệch mức quy đổi quá 1) <textarea name="note" rows="2" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm">' + esc(s.finalNote || '') + '</textarea></label>' +
+      '<button class="rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-amber-700">Duyệt điểm kỳ ' + s.period + '</button>';
+    const levels = () => Object.fromEntries(Object.keys(S.d.nl).map(k => [k, Number(f[k].value)]));
+    const sug = () => { const l = Object.values(levels()); f.querySelector('[data-sug]').textContent = fmt(Math.round(l.reduce((a, b) => a + b, 0) / l.length * 2.5 * 100) / 100); };
+    f.addEventListener('change', sug); sug();
+    f.onsubmit = async e => {
+      e.preventDefault();
+      try {
+        const r = await G().api.post('oppmGvGradeSheet', G().T({ sheetId: s.sheetId, levels: levels(), score: f.score.value, note: f.note.value }));
+        G().msg('Đã duyệt kỳ ' + s.period + ': ' + fmt(r.finalScore) + ' điểm.', 'ok');
+        await openProject(S.d.projectId); if (S.asgId) loadProjects(S.asgId).catch(() => {});
+      } catch (err) { G().fail(err); }
+    };
+    return f;
   }
 
   function dEvents(b) {

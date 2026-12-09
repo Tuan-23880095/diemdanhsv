@@ -160,6 +160,18 @@ const KNOWN_ACTIONS = [
     'oppmGvAdvance'         => 'POST',
     'oppmGvProjects'        => 'GET',
     'oppmGvProject'         => 'GET',
+    // OPPM giai đoạn 3 — chấm điểm, đánh giá chéo, tổng hợp (docs/04 mục 48)
+    'oppmPeerForm'          => 'GET',
+    'oppmPeerSubmit'        => 'POST',
+    'oppmMyResult'          => 'GET',
+    'oppmGvGradeSheet'      => 'POST',
+    'oppmGvPeerOpen'        => 'POST',
+    'oppmGvSkills'          => 'GET',
+    'oppmGvSaveSkills'      => 'POST',
+    'oppmGvComputeResults'  => 'POST',
+    'oppmGvResults'         => 'GET',
+    'oppmGvPublish'         => 'POST',
+    'oppmGvExport'          => 'GET',
 ];
 
 /** Điều hướng theo $action, gọi thẳng api_ok()/api_fail() (hai hàm này tự exit). */
@@ -353,6 +365,17 @@ function api_dispatch(string $action, string $method, array $params): void
         case 'oppmGvAdvance':         action_oppm_gv_advance($params);        return;
         case 'oppmGvProjects':        action_oppm_gv_projects($params);       return;
         case 'oppmGvProject':         action_oppm_gv_project($params);        return;
+        case 'oppmPeerForm':          action_oppm_peer_form($params);         return;
+        case 'oppmPeerSubmit':        action_oppm_peer_submit($params);       return;
+        case 'oppmMyResult':          action_oppm_my_result($params);         return;
+        case 'oppmGvGradeSheet':      action_oppm_gv_grade_sheet($params);    return;
+        case 'oppmGvPeerOpen':        action_oppm_gv_peer_open($params);      return;
+        case 'oppmGvSkills':          action_oppm_gv_skills($params);         return;
+        case 'oppmGvSaveSkills':      action_oppm_gv_save_skills($params);    return;
+        case 'oppmGvComputeResults':  action_oppm_gv_compute_results($params); return;
+        case 'oppmGvResults':         action_oppm_gv_results($params);        return;
+        case 'oppmGvPublish':         action_oppm_gv_publish($params);        return;
+        case 'oppmGvExport':          action_oppm_gv_export($params);         return;
     }
 }
 

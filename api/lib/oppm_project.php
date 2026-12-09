@@ -225,11 +225,11 @@ function oppm_project_payload(array $asg, array $prj, array $members, array $scn
     $row = oppm_sheet_row((string) $prj['ProjectID'], $cur);
     $names = array_column($members, 'name', 'learnerId');
     $content = oppm_sheet_content((string) $prj['ProjectID'], $cur, $scn);
-    $hist = db()->prepare('SELECT PeriodNo, Status, SubmittedAt, SubmittedBy, SysScore, SysJSON, FinalScore, FinalNote, UpdatedAt, UpdatedBy, ContentJSON FROM oppm_sheets WHERE ProjectID = :p ORDER BY PeriodNo');
+    $hist = db()->prepare('SELECT SheetID, PeriodNo, Status, SubmittedAt, SubmittedBy, SysScore, SysJSON, FinalScore, FinalNote, UpdatedAt, UpdatedBy, ContentJSON FROM oppm_sheets WHERE ProjectID = :p ORDER BY PeriodNo');
     $hist->execute(['p' => $prj['ProjectID']]);
     $sheets = [];
     foreach ($hist->fetchAll() as $h) {
-        $sheets[] = ['period' => (int) $h['PeriodNo'], 'status' => $h['Status'], 'submittedAt' => $h['SubmittedAt'], 'submittedBy' => $names[$h['SubmittedBy']] ?? '',
+        $sheets[] = ['sheetId' => $h['SheetID'], 'gvLevels' => $h['Status'] === 'FINAL' ? oppm_sheet_gv_levels((string) $h['SheetID']) : null, 'period' => (int) $h['PeriodNo'], 'status' => $h['Status'], 'submittedAt' => $h['SubmittedAt'], 'submittedBy' => $names[$h['SubmittedBy']] ?? '',
                      'sysScore' => $h['SysScore'] !== null ? (float) $h['SysScore'] : null, 'sys' => $h['SysJSON'] ? json_decode((string) $h['SysJSON'], true) : null,
                      'finalScore' => $h['FinalScore'] !== null ? (float) $h['FinalScore'] : null, 'finalNote' => $h['FinalNote'],
                      'updatedAt' => $h['UpdatedAt'], 'updatedBy' => $names[$h['UpdatedBy']] ?? '', 'content' => json_decode((string) $h['ContentJSON'], true)];
@@ -272,7 +272,7 @@ function oppm_project_payload(array $asg, array $prj, array $members, array $scn
     }
     return [
         'assignment' => ['assignmentId' => $asg['AssignmentID'], 'title' => $asg['Title'], 'mode' => $asg['Mode'], 'period' => $cur,
-                         'periodCount' => (int) $asg['PeriodCount'], 'open' => oppm_asg_open($asg), 'closeAt' => $asg['CloseAt']],
+                         'periodCount' => (int) $asg['PeriodCount'], 'open' => oppm_asg_open($asg), 'closeAt' => $asg['CloseAt'], 'peerOpen' => (int) ($asg['PeerOpen'] ?? 0) === 1],
         'scenario' => ['code' => $scn['Code'], 'title' => $scn['Title'], 'brief' => $scn['brief'], 'weeks' => oppm_weeks($asg, $scn)],
         'projectId' => $prj['ProjectID'], 'members' => $members, 'viewerId' => $viewerLearnerId, 'teamName' => oppm_team_name($prj),
         'sheet' => ['period' => $cur, 'content' => $content, 'status' => $row['Status'] ?? 'DRAFT', 'saved' => (bool) $row,
@@ -959,7 +959,7 @@ function action_oppm_gv_scenarios(array $params): void
                        "JOIN oppm_scenarios s ON s.ScenarioID = a.ScenarioID WHERE a.CohortID = :c ORDER BY a.CreatedAt");
     $a->execute(['c' => $c['CohortID']]);
     $asg = array_map(static fn ($r) => ['assignmentId' => $r['AssignmentID'], 'title' => $r['Title'], 'scenarioId' => $r['ScenarioID'], 'scenario' => $r['ScnTitle'],
-        'mode' => $r['Mode'], 'periodCount' => (int) $r['PeriodCount'], 'period' => (int) $r['CurrentPeriod'], 'status' => $r['Status'],
+        'mode' => $r['Mode'], 'periodCount' => (int) $r['PeriodCount'], 'period' => (int) $r['CurrentPeriod'], 'status' => $r['Status'], 'peerOpen' => (int) ($r['PeerOpen'] ?? 0) === 1,
         'openAt' => $r['OpenAt'], 'closeAt' => $r['CloseAt'], 'projects' => (int) $r['Projects']], $a->fetchAll());
     api_ok(['scenarios' => $scn, 'assignments' => $asg]);
 }

@@ -25,7 +25,7 @@ putenv('DIEMDANH_CONFIG=' . $configPath);
 $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
 date_default_timezone_set('Asia/Ho_Chi_Minh');
 ini_set('error_log', sys_get_temp_dir() . '/diemdanhsv-smoke-oppm2.log');
-foreach (['response', 'config', 'db', 'audit', 'ratelimit', 'mailer', 'auth', 'gradeauth', 'roles', 'oppm', 'oppm_project', 'actions'] as $lib) require $root . '/api/lib/' . $lib . '.php';
+foreach (['response', 'config', 'db', 'audit', 'ratelimit', 'mailer', 'auth', 'gradeauth', 'roles', 'grading', 'oppm', 'oppm_project', 'oppm_grade', 'actions'] as $lib) require $root . '/api/lib/' . $lib . '.php';
 
 $pass = 0; $fail = 0;
 function check(string $name, bool $ok, $detail = ''): void
