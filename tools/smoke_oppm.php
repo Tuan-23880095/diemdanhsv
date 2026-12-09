@@ -153,8 +153,13 @@ check('oppmMe trả Thỏa thuận chưa chấp thuận', ok($me) && !$me['data'
 $agr = $me['data']['agreement']['agreementId'];
 $r = P(['action' => 'oppmAccept', 'token' => $st1, 'cohortId' => $cid, 'agreementId' => $agr, 'signerName' => 'Nguyễn Văn Bê']);
 check('Chấp thuận sai họ tên bị từ chối', !ok($r));
-$r = P(['action' => 'oppmAccept', 'token' => $st1, 'cohortId' => $cid, 'agreementId' => $agr, 'signerName' => 'Nguyễn Văn An', 'researchOptIn' => true]);
-check('Chấp thuận Thỏa thuận + đồng ý nghiên cứu', ok($r) && $r['data']['researchOptIn'] === true, $r);
+$r = P(['action' => 'oppmLog', 'token' => $st1, 'cohortId' => $cid, 'verb' => 'read', 'objectType' => 'guide']);
+check('Chưa chấp thuận: không ghi được hoạt động ngoài văn bản Thỏa thuận', !ok($r));
+$r = P(['action' => 'oppmLog', 'token' => $st1, 'cohortId' => $cid, 'verb' => 'viewed', 'objectType' => 'agreement', 'objectId' => $agr]);
+check('Chưa chấp thuận: ghi được lượt xem văn bản Thỏa thuận', ok($r), $r);
+$nfd = class_exists('Normalizer') ? Normalizer::normalize('nguyễn  văn an', Normalizer::FORM_D) : 'nguyễn  văn an';
+$r = P(['action' => 'oppmAccept', 'token' => $st1, 'cohortId' => $cid, 'agreementId' => $agr, 'signerName' => $nfd, 'researchOptIn' => true]);
+check('Chấp thuận (họ tên gõ kiểu Unicode tổ hợp, chữ thường, thừa khoảng trắng) + đồng ý nghiên cứu', ok($r) && $r['data']['researchOptIn'] === true, $r);
 $r = G(['action' => 'oppmExercises', 'token' => $st1, 'cohortId' => $cid]);
 check('Thấy 11 bài đã giao', ok($r) && count($r['data']['exercises']) === 11, $r);
 
@@ -185,6 +190,15 @@ foreach ($days as $i => $d) {
 $good = ['lich' => $lich, 'ghi_chu' => 'Mình ưu tiên buổi sáng sớm để đọc tài liệu vì lúc đó tập trung nhất, buổi tối làm việc nhóm và để một khối dự phòng cuối tuần.'];
 $r = P(['action' => 'oppmSaveDraft', 'token' => $st1, 'cohortId' => $cid, 'exerciseId' => $ex['KC2-B02'], 'answers' => ['lich' => array_slice($lich, 0, 2)]]);
 check('Lưu nháp', ok($r), $r);
+// Mô phỏng yêu cầu thứ hai đến khi đã có nháp lượt 1 nhưng nó chưa thấy: chèn trùng AttemptNo phải được nhận ra.
+$dupOk = true;
+try {
+    $lidX = (string) $pdo->query("SELECT LearnerID FROM oppm_learners WHERE RefID = 'OPT_S1'")->fetchColumn();
+    $pdo->prepare("INSERT INTO oppm_exercise_submissions (SubmissionID, CohortID, ExerciseID, LearnerID, AttemptNo, AnswersJSON) VALUES ('OPT_DUP', :c, :e, :l, 1, '{}')")
+        ->execute(['c' => $cid, 'e' => $ex['KC2-B02'], 'l' => $lidX]);
+    $dupOk = false;
+} catch (PDOException $e) { $dupOk = $e->getCode() === '23000'; }
+check('Khoá trùng lượt làm trả mã 23000 (nhánh xử lý lưu đồng thời)', $dupOk);
 $r = P(['action' => 'oppmSubmit', 'token' => $st1, 'cohortId' => $cid, 'exerciseId' => $ex['KC2-B02'], 'answers' => $good]);
 $sub = $r['data']['submission'] ?? [];
 check('Lịch tuần đạt mọi kiểm tra → hệ thống đề xuất 10, chờ GV', ok($r) && $sub['status'] === 'SYS_GRADED' && $sub['sysScore'] == 10.0 && $sub['finalScore'] === null, $sub['sys'] ?? $r);

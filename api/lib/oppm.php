@@ -101,6 +101,16 @@ function oppm_random_code(int $len): string
     return $code;
 }
 
+/** So khớp họ tên khi ký: chuẩn hoá Unicode NFC (Unikey "Unicode tổ hợp" gõ ra dạng tách dấu), gộp khoảng trắng, không phân biệt hoa thường. */
+function oppm_same_name(string $a, string $b): bool
+{
+    $n = static function (string $x): string {
+        if (class_exists('Normalizer')) $x = (string) Normalizer::normalize($x, Normalizer::FORM_C);
+        return mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $x)));
+    };
+    return $n($a) !== '' && $n($a) === $n($b);
+}
+
 /** Số chữ (tách theo khoảng trắng). */
 function oppm_words(string $s): int
 {
@@ -248,7 +258,7 @@ function action_oppm_accept(array $params): void
         api_fail('Văn bản đã có phiên bản mới. Tải lại trang để đọc bản mới nhất.'); return;
     }
     $signer = trim((string) ($params['signerName'] ?? ''));
-    if (mb_strtolower($signer) !== mb_strtolower($me['name'])) {
+    if (!oppm_same_name($signer, $me['name'])) {
         api_fail('Gõ đúng họ tên của bạn (' . $me['name'] . ') để xác nhận.'); return;
     }
     $opt = !empty($params['researchOptIn']) ? 1 : 0;
@@ -282,10 +292,12 @@ function action_oppm_research(array $params): void
 /** POST oppmLog {token, cohortId, verb, objectType, objectId?, durationSec?} — trang ghi lượt xem/đọc. */
 function action_oppm_log(array $params): void
 {
-    [$me, $cohort] = oppm_learner_ctx($params, false);
+    [$me, $cohort, $state] = oppm_learner_ctx($params, false);
     $verb = (string) ($params['verb'] ?? '');
     $type = (string) ($params['objectType'] ?? '');
     if (!in_array($verb, OPPM_CLIENT_VERBS, true) || !in_array($type, OPPM_CLIENT_OBJECTS, true)) { api_fail('Loại hoạt động không hợp lệ.'); return; }
+    // Chưa chấp thuận Thỏa thuận: chỉ ghi lượt xem chính văn bản Thỏa thuận (căn cứ người học đã được cho đọc).
+    if (!$state['accepted'] && $type !== 'agreement') { api_fail('Bạn cần chấp thuận Thỏa thuận tham gia trước.'); return; }
     $obj = mb_substr(trim((string) ($params['objectId'] ?? '')), 0, 40);
     $dur = isset($params['durationSec']) ? max(0, min(3600, (int) $params['durationSec'])) : null;
     oppm_log((string) $cohort['CohortID'], $me['learnerId'], $verb, $type, $obj !== '' ? $obj : null, null, $dur);
@@ -495,8 +507,15 @@ function oppm_get_or_create_draft(array $cohort, array $ex, array $ce, array $me
     $no = 1;
     foreach ($subs as $s) $no = max($no, (int) $s['AttemptNo'] + 1);
     $id = new_id('OXS');
-    db()->prepare("INSERT INTO oppm_exercise_submissions (SubmissionID, CohortID, ExerciseID, LearnerID, AttemptNo, AnswersJSON) VALUES (:id, :c, :e, :l, :n, '{}')")
-        ->execute(['id' => $id, 'c' => $cohort['CohortID'], 'e' => $ex['ExerciseID'], 'l' => $me['learnerId'], 'n' => $no]);
+    try {
+        db()->prepare("INSERT INTO oppm_exercise_submissions (SubmissionID, CohortID, ExerciseID, LearnerID, AttemptNo, AnswersJSON) VALUES (:id, :c, :e, :l, :n, '{}')")
+            ->execute(['id' => $id, 'c' => $cohort['CohortID'], 'e' => $ex['ExerciseID'], 'l' => $me['learnerId'], 'n' => $no]);
+    } catch (PDOException $e) {
+        // Hai lần lưu đồng thời (tự lưu + bấm Lưu) cùng tạo lượt mới → khoá trùng: dùng bản nháp yêu cầu kia vừa tạo.
+        if ($e->getCode() !== '23000') throw $e;
+        foreach (oppm_learner_subs((string) $cohort['CohortID'], (string) $ex['ExerciseID'], $me['learnerId']) as $s2) if ($s2['Status'] === 'DRAFT') return $s2;
+        throw $e;
+    }
     $st = db()->prepare('SELECT * FROM oppm_exercise_submissions WHERE SubmissionID = :id');
     $st->execute(['id' => $id]);
     return $st->fetch();
@@ -784,7 +803,7 @@ function action_oppm_gv_accept(array $params): void
     if (!$a) { api_fail('Chưa có Cam kết bảo mật hiệu lực. Chạy nạp dữ liệu mẫu (oppmSeed) trước.'); return; }
     if ((string) ($params['agreementId'] ?? '') !== (string) $a['AgreementID']) { api_fail('Văn bản đã có phiên bản mới. Tải lại trang.'); return; }
     $signer = trim((string) ($params['signerName'] ?? ''));
-    if (mb_strtolower($signer) !== mb_strtolower($me['name'])) { api_fail('Gõ đúng họ tên (' . $me['name'] . ') để ký.'); return; }
+    if (!oppm_same_name($signer, $me['name'])) { api_fail('Gõ đúng họ tên (' . $me['name'] . ') để ký.'); return; }
     db()->prepare("DELETE FROM oppm_agreement_acceptances WHERE AgreementID = :a AND PartyType = 'TEACHER' AND PartyID = :p AND CohortID IS NULL")
         ->execute(['a' => $a['AgreementID'], 'p' => $me['userId']]);
     db()->prepare("INSERT INTO oppm_agreement_acceptances (AcceptanceID, AgreementID, PartyType, PartyID, CohortID, SignerName, BodySha256) " .
