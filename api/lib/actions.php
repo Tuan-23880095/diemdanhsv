@@ -152,6 +152,7 @@ const KNOWN_ACTIONS = [
     'oppmSaveMeeting'       => 'POST',
     'oppmConfirmMeeting'    => 'POST',
     'oppmSaveStudy'         => 'POST',
+    'oppmTaskAction'        => 'POST',
     'oppmGvTeams'           => 'GET',
     'oppmGvSaveTeams'       => 'POST',
     'oppmGvScenarios'       => 'GET',
@@ -344,6 +345,7 @@ function api_dispatch(string $action, string $method, array $params): void
         case 'oppmSaveMeeting':       action_oppm_save_meeting($params);      return;
         case 'oppmConfirmMeeting':    action_oppm_confirm_meeting($params);   return;
         case 'oppmSaveStudy':         action_oppm_save_study($params);        return;
+        case 'oppmTaskAction':        action_oppm_task_action($params);       return;
         case 'oppmGvTeams':           action_oppm_gv_teams($params);          return;
         case 'oppmGvSaveTeams':       action_oppm_gv_save_teams($params);     return;
         case 'oppmGvScenarios':       action_oppm_gv_scenarios($params);      return;

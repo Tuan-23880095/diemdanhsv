@@ -1165,6 +1165,7 @@ function oppm_archive_tables(): array
         'oppm_rubric_scores'         => 'CohortID IN ({IN})',
         'oppm_exercise_submissions'  => 'CohortID IN ({IN})',
         'oppm_cohort_exercises'      => 'CohortID IN ({IN})',
+        'oppm_task_logs'             => $byPrj,
         'oppm_task_status'           => 'TaskID IN (SELECT TaskID FROM oppm_tasks WHERE ' . $byPrj . ')',
         'oppm_tasks'                 => $byPrj,
         'oppm_sheets'                => $byPrj,

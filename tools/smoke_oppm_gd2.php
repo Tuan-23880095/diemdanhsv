@@ -230,6 +230,48 @@ check('Ghi nhật ký tự học: gắn việc T2, bỏ điểm C.R.A.A.P sai', 
 $p2 = G(['action' => 'oppmProject', 'token' => $t2, 'cohortId' => $cid, 'projectId' => $pid]);
 check('Thành viên khác thấy tổng tự học của bạn nhưng không thấy chi tiết', count($p2['data']['study']) === 0 && array_sum(array_column($p2['data']['studySummary'], 'done')) === 45, $p2['data']['studySummary'] ?? $p2);
 
+echo "5b) Vòng đời nhiệm vụ: giao, nhận, làm, nộp, kiểm tra, trả lại, duyệt\n";
+$TA = static fn (string $tok, array $x) => P(array_merge(['action' => 'oppmTaskAction', 'token' => $tok, 'cohortId' => $cid, 'projectId' => $pid], $x));
+$board = static function () use ($t1, $cid, $pid): array { $d = G(['action' => 'oppmProject', 'token' => $t1, 'cohortId' => $cid, 'projectId' => $pid]); return array_column($d['data']['tasks'], null, 'code'); };
+$b = $board();
+check('Phiếu giao T2 cho SV1 → sổ tự ghi "giao việc" (từ phiếu), trạng thái chờ nhận', $b['T2']['state'] === 'CHO_NHAN' && $b['T2']['logs'][0]['kind'] === 'ASSIGNED' && $b['T2']['logs'][0]['source'] === 'SHEET', $b['T2'] ?? $b);
+$r = $TA($t2, ['taskCode' => 'T2', 'kind' => 'ASSIGN', 'meetingId' => $mid, 'dueAt' => date('Y-m-d\TH:i', time() + 3 * 86400), 'body' => 'Tìm ít nhất 5 nguồn, chấm C.R.A.A.P từng nguồn']);
+check('Bổ sung giao việc: gắn cuộc họp số 1, hạn, tiêu chí', ok($r) && ($r['data']['task']['logs'][1]['meeting']['no'] ?? 0) === 1 && $r['data']['task']['state'] === 'CHO_NHAN', $r);
+check('Chưa nhận việc thì không nộp được', !ok($TA($t1, ['taskCode' => 'T2', 'kind' => 'SUBMIT', 'body' => str_repeat('kết quả ', 12), 'evidence' => ['https://drive.google.com/x']])));
+check('Người không phải A không nhận việc thay', !ok($TA($t2, ['taskCode' => 'T2', 'kind' => 'RECEIVE'])));
+$r = $TA($t1, ['taskCode' => 'T2', 'kind' => 'RECEIVE', 'body' => 'Nhận việc tại cuộc họp số 1, đồng ý hạn', 'meetingId' => $mid]);
+check('Người A xác nhận nhận việc → đang làm', ok($r) && $r['data']['task']['state'] === 'DANG_LAM', $r);
+[$t3] = $login('9955003', $N[3]);
+check('SV3 không là A/B của T2 thì không ghi "tôi đã làm gì" cho T2', !ok($TA($t3, ['taskCode' => 'T2', 'kind' => 'WORK', 'body' => str_repeat('làm việc ', 12)])));
+$r = $TA($t1, ['taskCode' => 'T2', 'kind' => 'WORK', 'body' => 'Tôi đã tìm được 4 bài báo trên Google Scholar và chấm C.R.A.A.P cho 2 bài', 'evidence' => [['url' => 'https://docs.google.com/a', 'label' => 'Bảng chấm nguồn']]]);
+check('Người A ghi "tôi đã làm gì" kèm minh chứng', ok($r));
+check('Nộp kết quả không có minh chứng bị từ chối', !ok($TA($t1, ['taskCode' => 'T2', 'kind' => 'SUBMIT', 'body' => str_repeat('kết quả ', 12), 'evidence' => ['khong-phai-link']])));
+$r = $TA($t1, ['taskCode' => 'T2', 'kind' => 'SUBMIT', 'body' => 'Nộp bảng 5 nguồn đã chấm C.R.A.A.P, 4 nguồn dùng được, 1 nguồn loại', 'evidence' => ['https://docs.google.com/a'], 'percent' => 90]);
+check('Nộp kết quả lần 1 → chờ kiểm tra', ok($r) && $r['data']['task']['state'] === 'CHO_DUYET' && $r['data']['task']['attempt'] === 1, $r);
+check('Người nộp không tự kiểm tra', !ok($TA($t1, ['taskCode' => 'T2', 'kind' => 'REVIEW', 'decision' => 'APPROVED', 'percent' => 100, 'body' => str_repeat('tốt ', 12)])));
+check('Trả lại mà thiếu yêu cầu sửa, hạn sửa bị từ chối', !ok($TA($t2, ['taskCode' => 'T2', 'kind' => 'REVIEW', 'decision' => 'REVISE', 'percent' => 60, 'body' => str_repeat('chưa đạt ', 12)])));
+$r = $TA($t2, ['taskCode' => 'T2', 'kind' => 'REVIEW', 'decision' => 'REVISE', 'percent' => 60, 'body' => 'Đạt: đủ 5 nguồn. Chưa đạt: hai nguồn thiếu năm xuất bản và lý do chấm sơ sài',
+               'fixRequest' => 'Bổ sung năm, tác giả và viết lại lý do chấm cho nguồn 2, 4', 'dueAt' => date('Y-m-d\TH:i', time() + 86400)]);
+check('Thành viên khác kiểm tra: đạt 60%, trả lại cần sửa', ok($r) && $r['data']['task']['state'] === 'CAN_SUA', $r);
+$r = $TA($t1, ['taskCode' => 'T2', 'kind' => 'SUBMIT', 'body' => 'Đã bổ sung năm, tác giả, viết lại lý do chấm cho nguồn 2 và 4 theo yêu cầu', 'evidence' => ['https://docs.google.com/a?v=2'], 'percent' => 100]);
+check('Nộp lại → lần 2', ok($r) && $r['data']['task']['attempt'] === 2, $r);
+$r = $TA($t2, ['taskCode' => 'T2', 'kind' => 'REVIEW', 'decision' => 'APPROVED', 'percent' => 95, 'body' => 'Đạt yêu cầu: đủ thông tin nguồn, lý do chấm rõ ràng, có thể dùng cho phần cơ sở khoa học']);
+check('Duyệt lần 2 (95%) → đã duyệt, hoàn thành ở lần 2', ok($r) && $r['data']['task']['state'] === 'DA_DUYET' && $r['data']['task']['approvedAttempt'] === 2, $r);
+check('Đã duyệt thì không nộp thêm', !ok($TA($t1, ['taskCode' => 'T2', 'kind' => 'SUBMIT', 'body' => str_repeat('nộp nữa ', 12), 'evidence' => ['https://x.org/a']])));
+$kinds = array_column($board()['T2']['logs'], 'kind');
+check('Sổ T2 đủ 8 bước theo thứ tự', $kinds === ['ASSIGNED', 'ASSIGNED', 'RECEIVED', 'WORK', 'SUBMITTED', 'REVIEWED', 'SUBMITTED', 'REVIEWED'], $kinds);
+$p1n = G(['action' => 'oppmProject', 'token' => $t1, 'cohortId' => $cid, 'projectId' => $pid]);
+$states = array_column($p1n['data']['tasks'], 'state', 'code');
+$cx = $p1n['data']['sheet']['content']; $cx['tasks'][1]['status'] = 'DONE';   // T2 xong (đã duyệt); T1 cũng báo xong nhưng chưa có kết quả duyệt
+$chk = oppm_sheet_checks(oppm_clean_sheet($cx, $p1n['data']['members'], 4, 1), $p1n['data']['members'], oppm_scenario($scn['SEM-GTN-01']), 1, 4, true, $states);
+$proof = null; foreach ($chk['nl'] as $x) foreach ($x['checks'] as $c) if (str_contains($c['msg'], 'minh chứng')) $proof = $c;
+check('Phiếu báo T1 "Xong" khi chưa có kết quả được duyệt → hệ thống báo; T2 đã duyệt thì không', $proof && !$proof['ok'] && str_contains($proof['detail'], 'T1') && !str_contains($proof['detail'], 'T2'), $proof);
+$cx['tasks'][1]['owner'] = $L2;
+$r = P(['action' => 'oppmSaveSheet', 'token' => $t1, 'cohortId' => $cid, 'projectId' => $pid, 'content' => $cx, 'baseHash' => $p1n['data']['sheet']['hash']]);
+check('Đổi người A trên phiếu → sổ ghi giao lại, chờ người mới nhận', ok($r) && $board()['T2']['state'] === 'CHO_NHAN' && $board()['T2']['ownerName'] === $N[2]);
+$acts = $pdo->query("SELECT Verb FROM oppm_activity WHERE ProjectID = " . $pdo->quote($pid) . " AND ObjectType = 'task'")->fetchAll(PDO::FETCH_COLUMN);
+check('Nhật ký học tập ghi từng bước của người làm', count(array_intersect(['assigned', 'received', 'worked', 'submitted', 'reviewed'], $acts)) === 5, $acts);
+
 echo "6) Dự án cá nhân, giảng viên xem\n";
 $pi = array_values(array_filter($ps['data']['projects'], static fn ($x) => $x['assignmentId'] === $ai))[0]['projectId'];
 $r = P(['action' => 'oppmSaveMeeting', 'token' => $t1, 'cohortId' => $cid, 'projectId' => $pi, 'heldAt' => date('Y-m-d\TH:i', time() - 60), 'minutes' => ['noi_dung' => str_repeat('họp ', 20)]]);
@@ -252,7 +294,7 @@ echo "7) Lưu trữ cuối kỳ xoá sạch dữ liệu dự án\n";
 $cnt = static fn (string $t): int => (int) $pdo->query("SELECT COUNT(*) FROM $t")->fetchColumn();
 $before = ['oppm_sheets' => $cnt('oppm_sheets'), 'oppm_meetings' => $cnt('oppm_meetings'), 'oppm_self_study' => $cnt('oppm_self_study'), 'oppm_teams' => $cnt('oppm_teams')];
 $dump = oppm_archive_dump('OP2_K1');
-check('Gói lưu trữ có phiếu, biên bản, tự học, biến cố, nhóm', count($dump['oppm_sheets']) === 2 && count($dump['oppm_meetings']) === 1 && count($dump['oppm_self_study']) === 2
+check('Gói lưu trữ có phiếu, biên bản, tự học, biến cố, nhóm, sổ nhiệm vụ', count($dump['oppm_task_logs'] ?? []) >= 9 && count($dump['oppm_sheets']) === 2 && count($dump['oppm_meetings']) === 1 && count($dump['oppm_self_study']) === 2
       && count($dump['oppm_events']) === 2 && count($dump['oppm_teams']) === 2, array_map('count', $dump));
 $cleanup($pdo);
 check('Sau lưu trữ: không còn dòng nào của lớp, không lỗi khoá ngoại',

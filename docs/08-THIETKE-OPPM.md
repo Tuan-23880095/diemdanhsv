@@ -1,10 +1,11 @@
 # 08 — THIẾT KẾ: Phân hệ thực hành quản lý dự án trên một trang (OPPM)
 
 Chủ nhiệm: Đinh Quốc Tuấn — Khoa Địa chất, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM
-Ngày chốt bản này: 09/12/2026 · Tóm tắt trong `docs/01` PHẦN K · CSDL: `db/migrations/012-oppm.sql` (26 bảng `oppm_*`)
+Ngày chốt bản này: 09/12/2026 · Tóm tắt trong `docs/01` PHẦN K · CSDL: `db/migrations/012-oppm.sql` (26 bảng `oppm_*`) + `013-oppm-gd2.sql` (27 bảng)
 
 > Giai đoạn 0 (thiết kế, CSDL) và giai đoạn 1 (bài tập KC1–KC4 chấm online, Thỏa thuận/Cam kết, nhật ký — hợp đồng API
-> ở docs/04 mục 46) đã làm. Phiếu OPPM nhóm, họp nhóm, tự học, đánh giá chéo, tổng hợp điểm: giai đoạn 2–3 (mục 13).
+> ở docs/04 mục 46) đã làm. Giai đoạn 2 (dự án theo tình huống, phiếu OPPM theo kỳ, biến cố, họp nhóm, tự học, sổ minh chứng
+> từng nhiệm vụ — docs/04 mục 47, migration 013) đã làm. Chấm duyệt phiếu, đánh giá chéo, tổng hợp điểm: giai đoạn 3 (mục 13).
 
 ---
 
@@ -142,6 +143,23 @@ một **lời khen (Keep)** và một **lời khuyên (Change)** bắt buộc.
    hay **dồn vào đêm trước hạn**; GV chọn ngẫu nhiên một việc trên phiếu và hỏi đúng người đứng tên A.
 4. Nhật ký **chỉ ghi thêm**, không sửa, không xoá trong học kỳ.
 
+### 6.3 Mỗi ô trên phiếu đều có giải trình — sổ minh chứng nhiệm vụ (`oppm_task_logs`)
+
+Phiếu OPPM chỉ là bề mặt; mỗi nhiệm vụ có một sổ trả lời được: *giao khi nào, ở cuộc họp số mấy, ai nhận và nhận thế nào,
+đã làm gì, nộp lúc nào và lần thứ mấy, ai kiểm tra, đạt bao nhiêu %, chưa đạt gì, trả lại yêu cầu sửa gì và hạn nào, duyệt ở lần nào*.
+
+| Bước | Ai ghi | Bắt buộc |
+|---|---|---|
+| Giao việc | hệ thống (khi phiếu đổi người A) hoặc thành viên bổ sung | cuộc họp liên quan, hạn, yêu cầu (tuỳ chọn) |
+| Nhận việc | người A | cách nhận, cuộc họp số mấy |
+| Tôi đã làm | người A hoặc B | ≥ 10 chữ, minh chứng tuỳ chọn |
+| Nộp kết quả lần n | người A | ≥ 10 chữ, ≥ 1 đường dẫn minh chứng, tự đánh giá % |
+| Kiểm tra lần n | thành viên khác người nộp | Duyệt / Trả lại, mức đạt %, đạt gì – chưa đạt gì; trả lại thì yêu cầu sửa + hạn sửa |
+
+Trạng thái suy ra: Chưa giao → Chờ người A nhận → Đang làm → Chờ kiểm tra → Cần sửa (quay lại nộp lần n+1) → Đã duyệt.
+Việc chỉ được báo **Xong** trên phiếu khi đã duyệt (NL6). Bản in có cột *Kiểm tra* (vd "✓ duyệt L2"). Sổ là căn cứ chấm
+KN (làm việc nhóm, phản hồi), TD (đúng hạn, trách nhiệm) và đối chiếu "ai đứng tên A có thật làm không" (mục 6.2 ý 3).
+
 ## 7. Bộ kỹ năng cơ bản (KC1–KC4): bài tập – thực hành – chấm online
 
 Mỗi kỹ năng có 3 loại bài (`oppm_exercises.Kind`): **QUIZ** trắc nghiệm, chấm ngay · **PRACTICE** thực hành theo khuôn,
@@ -254,7 +272,7 @@ theo kỳ) → đánh giá chéo → phiếu cá nhân cuối kỳ → tổng h�
 |---|---|---|
 | 0 | Thiết kế (tài liệu này), migration 012, cập nhật docs/00, docs/01 | PR #150 |
 | 1 | `api/lib/oppm.php`: đăng nhập, Thỏa thuận/Cam kết, lớp, nhật ký; **bài tập KC1–KC4 chấm online** (12 bài mẫu); `oppm/index.html`, `oppm/gv.html` | Đã làm (docs/04 mục 46) |
-| 2 | Phiếu OPPM (SVG in A4), lập phiếu kỳ 0, họp nhóm, tự học, biến cố mô phỏng, 5 bước báo cáo | |
+| 2 | Tình huống mẫu (3), chia nhóm, giao dự án, phiếu OPPM theo kỳ (soạn chung, bản in A4 ngang), kỳ 0 lập phiếu, mở kỳ, biến cố mô phỏng, họp nhóm có xác nhận, tự học C.R.A.A.P, sổ minh chứng nhiệm vụ (mục 6.3), hệ thống kiểm tra NL1–NL6 | Đã làm (docs/04 mục 47, migration 013) |
 | 3 | Chấm: hệ thống đề xuất theo thang, GV duyệt có căn cứ; đánh giá chéo; tổng hợp `oppm_results`, đẩy vào sổ điểm/CLO; xuất CSV ẩn danh | |
 | 4 | Thử với một lớp, thu dữ liệu, kiểm định thang | Theo học kỳ |
 

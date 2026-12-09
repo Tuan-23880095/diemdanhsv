@@ -211,6 +211,14 @@ function action_oppm_projects(array $params): void
 }
 
 /** Toàn bộ dữ liệu một dự án (người học và GV dùng chung). */
+function oppm_team_name(array $prj): string
+{
+    if (empty($prj['TeamID'])) return '';
+    $q = db()->prepare('SELECT Name FROM oppm_teams WHERE TeamID = :t');
+    $q->execute(['t' => $prj['TeamID']]);
+    return (string) ($q->fetchColumn() ?: '');
+}
+
 function oppm_project_payload(array $asg, array $prj, array $members, array $scn, ?string $viewerLearnerId): array
 {
     $cur = (int) $asg['CurrentPeriod'];
@@ -231,17 +239,19 @@ function oppm_project_payload(array $asg, array $prj, array $members, array $scn
     $events = array_map(static fn ($e) => ['eventId' => $e['EventID'], 'period' => (int) $e['PeriodNo'], 'code' => $e['EventCode'],
         'payload' => json_decode((string) $e['PayloadJSON'], true), 'releasedAt' => $e['ReleasedAt'], 'respondedAt' => $e['RespondedAt'],
         'respondedBy' => $names[$e['RespondedBy']] ?? '', 'response' => $e['ResponseJSON'] ? json_decode((string) $e['ResponseJSON'], true) : null], $ev->fetchAll());
-    $mt = db()->prepare('SELECT * FROM oppm_meetings WHERE ProjectID = :p ORDER BY HeldAt DESC');
+    $mt = db()->prepare('SELECT * FROM oppm_meetings WHERE ProjectID = :p ORDER BY HeldAt, CreatedAt');
     $mt->execute(['p' => $prj['ProjectID']]);
-    $meetings = [];
+    $meetings = []; $mNo = 0;
     foreach ($mt->fetchAll() as $m) {
+        $mNo++;
         $at = db()->prepare('SELECT * FROM oppm_meeting_attendance WHERE MeetingID = :m');
         $at->execute(['m' => $m['MeetingID']]);
-        $meetings[] = ['meetingId' => $m['MeetingID'], 'period' => $m['PeriodNo'] !== null ? (int) $m['PeriodNo'] : null, 'heldAt' => $m['HeldAt'], 'mode' => $m['Mode'],
+        $meetings[] = ['meetingId' => $m['MeetingID'], 'no' => $mNo, 'period' => $m['PeriodNo'] !== null ? (int) $m['PeriodNo'] : null, 'heldAt' => $m['HeldAt'], 'mode' => $m['Mode'],
                        'minutes' => json_decode((string) ($m['MinutesJSON'] ?? '{}'), true) ?: [], 'recordedBy' => $m['RecordedBy'], 'recordedByName' => $names[$m['RecordedBy']] ?? '',
                        'attendance' => array_map(static fn ($a) => ['learnerId' => $a['LearnerID'], 'name' => $names[$a['LearnerID']] ?? '', 'status' => $a['Status'],
                                                                     'contributions' => (int) $a['Contributions'], 'confirmedAt' => $a['ConfirmedAt']], $at->fetchAll())];
     }
+    $meetings = array_reverse($meetings);   // mới nhất trước; 'no' = cuộc họp thứ mấy
     $rows = [];
     if ($members) {
         $ids = array_column($members, 'learnerId');
@@ -264,10 +274,11 @@ function oppm_project_payload(array $asg, array $prj, array $members, array $scn
         'assignment' => ['assignmentId' => $asg['AssignmentID'], 'title' => $asg['Title'], 'mode' => $asg['Mode'], 'period' => $cur,
                          'periodCount' => (int) $asg['PeriodCount'], 'open' => oppm_asg_open($asg), 'closeAt' => $asg['CloseAt']],
         'scenario' => ['code' => $scn['Code'], 'title' => $scn['Title'], 'brief' => $scn['brief'], 'weeks' => oppm_weeks($asg, $scn)],
-        'projectId' => $prj['ProjectID'], 'members' => $members,
+        'projectId' => $prj['ProjectID'], 'members' => $members, 'viewerId' => $viewerLearnerId, 'teamName' => oppm_team_name($prj),
         'sheet' => ['period' => $cur, 'content' => $content, 'status' => $row['Status'] ?? 'DRAFT', 'saved' => (bool) $row,
                     'hash' => oppm_content_hash($row), 'updatedAt' => $row['UpdatedAt'] ?? null, 'updatedBy' => $row ? ($names[$row['UpdatedBy']] ?? '') : ''],
         'sheets' => $sheets, 'events' => $events, 'meetings' => $meetings, 'study' => $study, 'studySummary' => array_values($studySum),
+        'tasks' => oppm_task_board((string) $prj['ProjectID'], $names), 'taskStates' => OPPM_TASK_STATE,
         'statusLabels' => OPPM_STATUS_LABEL, 'nl' => OPPM_NL,
     ];
 }
@@ -343,9 +354,11 @@ function oppm_sync_tasks(PDO $pdo, string $projectId, array $content, int $perio
     $codes = [];
     foreach ($content['tasks'] as $i => $t) {
         $codes[] = $t['code'];
-        $q = $pdo->prepare('SELECT TaskID FROM oppm_tasks WHERE ProjectID = :p AND Code = :c');
+        $q = $pdo->prepare('SELECT TaskID, OwnerLearnerID FROM oppm_tasks WHERE ProjectID = :p AND Code = :c');
         $q->execute(['p' => $projectId, 'c' => $t['code']]);
-        $tid = $q->fetchColumn();
+        $cur = $q->fetch() ?: [];
+        $tid = $cur['TaskID'] ?? false;
+        $prevOwner = (string) ($cur['OwnerLearnerID'] ?? '');
         $args = ['t' => $t['title'], 'o' => $t['owner'] !== '' ? $t['owner'] : null, 's' => $t['start'], 'e' => $t['end'], 'pc' => $t['planCost'], 'so' => $i];
         if ($tid) {
             $pdo->prepare("UPDATE oppm_tasks SET Title = :t, OwnerLearnerID = :o, PlanStart = :s, PlanEnd = :e, PlanCost = :pc, SortOrder = :so, Status = 'ACTIVE' WHERE TaskID = :id")
@@ -354,6 +367,12 @@ function oppm_sync_tasks(PDO $pdo, string $projectId, array $content, int $perio
             $tid = new_id('OTK');
             $pdo->prepare('INSERT INTO oppm_tasks (TaskID, ProjectID, Code, Title, OwnerLearnerID, PlanStart, PlanEnd, PlanCost, SortOrder) VALUES (:id, :p, :c, :t, :o, :s, :e, :pc, :so)')
                 ->execute($args + ['id' => $tid, 'p' => $projectId, 'c' => $t['code']]);
+        }
+        if ($t['owner'] !== '' && $t['owner'] !== $prevOwner) {
+            // Minh chứng "giao việc khi nào": mỗi lần phiếu đổi người chịu trách nhiệm (A) ghi một dòng sổ nhiệm vụ.
+            $pdo->prepare("INSERT INTO oppm_task_logs (TaskID, ProjectID, Kind, ActorLearnerID, OwnerLearnerID, PeriodNo, Body, Source) VALUES (:t, :p, 'ASSIGNED', :by, :o, :n, :b, 'SHEET')")
+                ->execute(['t' => $tid, 'p' => $projectId, 'by' => $by, 'o' => $t['owner'], 'n' => $period,
+                           'b' => ($prevOwner === '' ? 'Phân công' : 'Đổi người chịu trách nhiệm') . ' trên phiếu OPPM kỳ ' . $period . ': ' . $t['title']]);
         }
         if ($period >= 1) {
             $pdo->prepare('INSERT INTO oppm_task_status (TaskID, PeriodNo, Status, ActualCost, Note, UpdatedBy) VALUES (:id, :n, :s, :a, :no, :by) ' .
@@ -440,7 +459,8 @@ function action_oppm_submit_sheet(array $params): void
     if ($row['Status'] !== 'DRAFT') { api_fail('Phiếu kỳ ' . $cur . ' đã nộp.'); return; }
     if (oppm_content_hash($row) !== (string) ($params['baseHash'] ?? '')) { api_fail('Phiếu vừa được bạn khác sửa. Tải lại, xem lại rồi mới nộp.'); return; }
     $content = json_decode((string) $row['ContentJSON'], true) ?: [];
-    $chk = oppm_sheet_checks($content, $members, $scn, $cur, oppm_weeks($asg, $scn), $asg['Mode'] === 'GROUP');
+    $states = array_column(oppm_task_board((string) $prj['ProjectID'], array_column($members, 'name', 'learnerId')), 'state', 'code');
+    $chk = oppm_sheet_checks($content, $members, $scn, $cur, oppm_weeks($asg, $scn), $asg['Mode'] === 'GROUP', $states);
     $u = db()->prepare("UPDATE oppm_sheets SET Status = 'SYS_GRADED', SubmittedBy = :by, SubmittedAt = NOW(), SysScore = :s, SysJSON = :j, SysGradedAt = NOW() " .
                        "WHERE SheetID = :id AND Status = 'DRAFT'");
     $u->execute(['by' => $me['learnerId'], 's' => $chk['score'], 'j' => oppm_json($chk), 'id' => $row['SheetID']]);
@@ -453,7 +473,7 @@ function action_oppm_submit_sheet(array $params): void
  * Hệ thống kiểm tra phần đo được của NL1–NL6 (docs/08 mục 8.1). Mỗi năng lực: tỉ lệ kiểm tra đạt → mức gợi ý 1–4.
  * Điểm đề xuất = trung bình tỉ lệ × 10. Phần định tính do giảng viên chấm (giai đoạn 3).
  */
-function oppm_sheet_checks(array $c, array $members, array $scn, int $period, int $weeks, bool $group): array
+function oppm_sheet_checks(array $c, array $members, array $scn, int $period, int $weeks, bool $group, ?array $taskStates = null): array
 {
     $obj = $c['objectives'] ?? []; $tasks = $c['tasks'] ?? [];
     $ids = array_column($members, 'learnerId'); $names = array_column($members, 'name', 'learnerId');
@@ -517,6 +537,10 @@ function oppm_sheet_checks(array $c, array $members, array $scn, int $period, in
             elseif (in_array($s, ['AT_RISK', 'LATE'], true) && trim((string) ($t['note'] ?? '')) === '') $wrong[] = $t['code'] . ' (vàng/đỏ cần ghi chú)';
         }
         $add('NL6', !$wrong, 'Màu trạng thái khớp lịch; việc vàng/đỏ có ghi chú', implode('; ', $wrong));
+        if ($group && $taskStates !== null) {
+            $noProof = array_column(array_filter($tasks, static fn ($t) => ($t['status'] ?? '') === 'DONE' && ($taskStates[$t['code']] ?? '') !== 'DA_DUYET'), 'code');
+            $add('NL6', !$noProof, 'Việc báo "Xong" có kết quả đã nộp và được thành viên khác duyệt (sổ minh chứng)', $noProof ? 'Chưa duyệt: ' . implode(', ', $noProof) : '');
+        }
     }
 
     $out = []; $sum = 0.0; $cnt = 0;
@@ -530,6 +554,155 @@ function oppm_sheet_checks(array $c, array $members, array $scn, int $period, in
     }
     return ['by' => 'he_thong', 'kind' => 'SHEET', 'period' => $period, 'score' => $cnt ? round($sum / $cnt * 10, 2) : 0.0, 'nl' => $out,
             'note' => 'Hệ thống chỉ kiểm tra phần đo được; giảng viên sẽ đánh giá nội dung và duyệt điểm.'];
+}
+
+/* ------------------------------------------------------------------ */
+/* Vòng đời nhiệm vụ: giao → nhận → làm → nộp → kiểm tra → duyệt / sửa  */
+/* ------------------------------------------------------------------ */
+
+const OPPM_TASK_STATE = ['CHUA_GIAO' => 'Chưa giao', 'CHO_NHAN' => 'Chờ người A nhận', 'DANG_LAM' => 'Đang làm', 'CHO_DUYET' => 'Chờ kiểm tra',
+                         'CAN_SUA' => 'Trả lại — cần sửa', 'DA_DUYET' => 'Đã duyệt'];
+
+/** Trạng thái suy ra từ sổ nhiệm vụ: [state, lần nộp gần nhất, lần được duyệt, người nộp lần chờ kiểm tra]. */
+function oppm_task_state(array $logs): array
+{
+    $state = 'CHUA_GIAO'; $attempt = 0; $approved = null; $pendingBy = null;
+    foreach ($logs as $l) {
+        switch ($l['Kind']) {
+            // Phiếu đổi/giao người A → bắt đầu lại từ "chờ nhận"; bổ sung thông tin giao việc (tay) không đổi trạng thái.
+            case 'ASSIGNED':  if (($l['Source'] ?? '') === 'SHEET' || $state === 'CHUA_GIAO') $state = 'CHO_NHAN'; break;
+            case 'RECEIVED':  if ($state === 'CHO_NHAN') $state = 'DANG_LAM'; break;
+            case 'SUBMITTED': $attempt = (int) $l['AttemptNo']; $state = 'CHO_DUYET'; $pendingBy = $l['ActorLearnerID']; break;
+            case 'REVIEWED':  if ($l['Decision'] === 'APPROVED') { $state = 'DA_DUYET'; $approved = (int) $l['AttemptNo']; } else { $state = 'CAN_SUA'; } $pendingBy = null; break;
+        }
+    }
+    return [$state, $attempt, $approved, $pendingBy];
+}
+
+/** Sổ nhiệm vụ của dự án theo mã việc (kèm trạng thái suy ra) và số thứ tự cuộc họp. */
+function oppm_task_board(string $projectId, array $names): array
+{
+    $mt = db()->prepare('SELECT MeetingID, HeldAt FROM oppm_meetings WHERE ProjectID = :p ORDER BY HeldAt, CreatedAt');
+    $mt->execute(['p' => $projectId]);
+    $mno = []; $i = 0;
+    foreach ($mt->fetchAll() as $m) $mno[$m['MeetingID']] = ['no' => ++$i, 'heldAt' => $m['HeldAt']];
+    $ts = db()->prepare("SELECT * FROM oppm_tasks WHERE ProjectID = :p AND Status = 'ACTIVE' ORDER BY SortOrder");
+    $ts->execute(['p' => $projectId]);
+    $lg = db()->prepare('SELECT * FROM oppm_task_logs WHERE ProjectID = :p ORDER BY LogID');
+    $lg->execute(['p' => $projectId]);
+    $by = [];
+    foreach ($lg->fetchAll() as $l) $by[$l['TaskID']][] = $l;
+    $out = [];
+    foreach ($ts->fetchAll() as $t) {
+        $logs = $by[$t['TaskID']] ?? [];
+        [$state, $attempt, $approved, $pendingBy] = oppm_task_state($logs);
+        $out[] = ['taskId' => $t['TaskID'], 'code' => $t['Code'], 'title' => $t['Title'], 'owner' => $t['OwnerLearnerID'], 'ownerName' => $names[$t['OwnerLearnerID']] ?? '',
+                  'state' => $state, 'stateLabel' => OPPM_TASK_STATE[$state], 'attempt' => $attempt, 'approvedAttempt' => $approved, 'pendingBy' => $pendingBy,
+                  'logs' => array_map(static fn ($l) => ['id' => (int) $l['LogID'], 'kind' => $l['Kind'], 'attempt' => $l['AttemptNo'] !== null ? (int) $l['AttemptNo'] : null,
+                      'actor' => $names[$l['ActorLearnerID']] ?? ($l['ActorLearnerID'] ? '(đã rời nhóm)' : ''), 'actorId' => $l['ActorLearnerID'], 'owner' => $names[$l['OwnerLearnerID']] ?? '',
+                      'meeting' => $l['MeetingID'] && isset($mno[$l['MeetingID']]) ? $mno[$l['MeetingID']] : null, 'period' => $l['PeriodNo'] !== null ? (int) $l['PeriodNo'] : null,
+                      'body' => $l['Body'], 'evidence' => $l['EvidenceJSON'] ? json_decode((string) $l['EvidenceJSON'], true) : [], 'percent' => $l['Percent'] !== null ? (int) $l['Percent'] : null,
+                      'decision' => $l['Decision'], 'fixRequest' => $l['FixRequest'], 'dueAt' => $l['DueAt'], 'source' => $l['Source'], 'at' => $l['CreatedAt']], $logs)];
+    }
+    return $out;
+}
+
+/** Danh sách minh chứng [{url,label}] — chỉ nhận đường dẫn http(s). */
+function oppm_clean_evidence($raw): array
+{
+    $out = [];
+    foreach (array_slice((array) $raw, 0, 10) as $e) {
+        $url = trim((string) (is_array($e) ? ($e['url'] ?? '') : $e));
+        if (!preg_match('#^https?://\S+\.\S+#i', $url)) continue;
+        $out[] = ['url' => mb_substr($url, 0, 500), 'label' => mb_substr(trim((string) (is_array($e) ? ($e['label'] ?? '') : '')), 0, 120)];
+    }
+    return $out;
+}
+
+/**
+ * POST oppmTaskAction {token, cohortId, projectId, taskCode, kind, ...}
+ *   ASSIGN  (bổ sung thông tin giao việc khi đang chờ nhận): meetingId?, dueAt?, body (yêu cầu, tiêu chí đạt)
+ *   RECEIVE (người A xác nhận đã nhận): body (nhận thế nào), meetingId?
+ *   WORK    (người A hoặc B — "tôi đã làm gì"): body ≥ 10 chữ, evidence[]
+ *   SUBMIT  (người A nộp kết quả, lần n): body ≥ 10 chữ, evidence[] ≥ 1, percent (tự đánh giá)
+ *   REVIEW  (thành viên KHÁC người nộp kiểm tra): decision APPROVED|REVISE, percent (mức đạt), body (đạt gì, chưa đạt gì), fixRequest + dueAt khi REVISE
+ */
+function action_oppm_task_action(array $params): void
+{
+    [$me, $cohort, $asg, $prj, $members] = oppm_project_ctx($params);
+    if (!oppm_asg_open($asg)) { api_fail('Dự án đang đóng.'); return; }
+    $q = db()->prepare("SELECT * FROM oppm_tasks WHERE ProjectID = :p AND Code = :c AND Status = 'ACTIVE'");
+    $q->execute(['p' => $prj['ProjectID'], 'c' => (string) ($params['taskCode'] ?? '')]);
+    $task = $q->fetch();
+    if (!$task) { api_fail('Không tìm thấy nhiệm vụ trên phiếu đã lưu.'); return; }
+    $l = db()->prepare('SELECT * FROM oppm_task_logs WHERE TaskID = :t ORDER BY LogID');
+    $l->execute(['t' => $task['TaskID']]);
+    [$state, $attempt, , $pendingBy] = oppm_task_state($l->fetchAll());
+    $kind = (string) ($params['kind'] ?? '');
+    $owner = (string) ($task['OwnerLearnerID'] ?? '');
+    $isOwner = $owner === $me['learnerId'];
+    $body = mb_substr(trim((string) ($params['body'] ?? '')), 0, 4000);
+    $ev = oppm_clean_evidence($params['evidence'] ?? []);
+    $pct = isset($params['percent']) && $params['percent'] !== '' ? max(0, min(100, (int) $params['percent'])) : null;
+    $meeting = null;
+    if (!empty($params['meetingId'])) {
+        $m = db()->prepare('SELECT MeetingID FROM oppm_meetings WHERE MeetingID = :m AND ProjectID = :p');
+        $m->execute(['m' => (string) $params['meetingId'], 'p' => $prj['ProjectID']]);
+        $meeting = $m->fetchColumn() ?: null;
+        if (!$meeting) { api_fail('Biên bản họp không thuộc dự án này.'); return; }
+    }
+    $due = oppm_dt_or_null($params['dueAt'] ?? '');
+    $row = ['kind' => null, 'att' => null, 'dec' => null, 'fix' => null];
+    switch ($kind) {
+        case 'ASSIGN':
+            if ($owner === '') { api_fail('Nhiệm vụ chưa có người chịu trách nhiệm (A) trên phiếu. Chọn người A và lưu phiếu trước.'); return; }
+            if ($state !== 'CHO_NHAN') { api_fail('Chỉ bổ sung thông tin giao việc khi người A chưa nhận.'); return; }
+            if (oppm_words($body) < 5 && !$meeting) { api_fail('Ghi yêu cầu, tiêu chí đạt (ít nhất 5 chữ) hoặc chọn biên bản họp đã giao việc.'); return; }
+            $row['kind'] = 'ASSIGNED';
+            break;
+        case 'RECEIVE':
+            if (!$isOwner) { api_fail('Chỉ người chịu trách nhiệm (A) xác nhận nhận việc.'); return; }
+            if ($state !== 'CHO_NHAN') { api_fail('Việc này không ở trạng thái chờ nhận.'); return; }
+            $row['kind'] = 'RECEIVED';
+            break;
+        case 'WORK':
+            $helpers = [];
+            foreach ((json_decode((string) (oppm_sheet_row((string) $prj['ProjectID'], (int) $asg['CurrentPeriod'])['ContentJSON'] ?? '{}'), true)['tasks'] ?? []) as $t) if ($t['code'] === $task['Code']) $helpers = $t['helpers'] ?? [];
+            if (!$isOwner && !in_array($me['learnerId'], $helpers, true)) { api_fail('Chỉ người A hoặc người B của việc này ghi "tôi đã làm gì".'); return; }
+            if (oppm_words($body) < 10) { api_fail('Ghi cụ thể bạn đã làm gì (ít nhất 10 chữ).'); return; }
+            $row['kind'] = 'WORK';
+            break;
+        case 'SUBMIT':
+            if (!$isOwner) { api_fail('Chỉ người chịu trách nhiệm (A) nộp kết quả.'); return; }
+            if (!in_array($state, ['DANG_LAM', 'CAN_SUA'], true)) { api_fail($state === 'CHO_NHAN' ? 'Xác nhận nhận việc trước khi nộp.' : ($state === 'DA_DUYET' ? 'Việc đã được duyệt.' : 'Đang chờ kiểm tra lần nộp trước.')); return; }
+            if (oppm_words($body) < 10) { api_fail('Mô tả kết quả nộp (ít nhất 10 chữ).'); return; }
+            if (!$ev) { api_fail('Cần ít nhất một đường dẫn minh chứng (Google Drive, Docs, ảnh…).'); return; }
+            $row['kind'] = 'SUBMITTED'; $row['att'] = $attempt + 1;
+            break;
+        case 'REVIEW':
+            if ($state !== 'CHO_DUYET') { api_fail('Không có lần nộp nào đang chờ kiểm tra.'); return; }
+            if ($asg['Mode'] !== 'GROUP') { api_fail('Dự án cá nhân do giảng viên kiểm tra.'); return; }
+            if ($pendingBy === $me['learnerId']) { api_fail('Người nộp không tự kiểm tra kết quả của mình. Nhờ thành viên khác hoặc nhóm trưởng.'); return; }
+            $dec = ($params['decision'] ?? '') === 'APPROVED' ? 'APPROVED' : (($params['decision'] ?? '') === 'REVISE' ? 'REVISE' : '');
+            if ($dec === '') { api_fail('Chọn Duyệt hoặc Trả lại cần sửa.'); return; }
+            if ($pct === null) { api_fail('Ghi mức đạt (%).'); return; }
+            if (oppm_words($body) < 10) { api_fail('Nhận xét đạt gì, chưa đạt gì (ít nhất 10 chữ).'); return; }
+            $fix = mb_substr(trim((string) ($params['fixRequest'] ?? '')), 0, 3000);
+            if ($dec === 'REVISE' && (oppm_words($fix) < 5 || !$due)) { api_fail('Trả lại cần ghi yêu cầu sửa (ít nhất 5 chữ) và hạn sửa.'); return; }
+            $row['kind'] = 'REVIEWED'; $row['att'] = $attempt; $row['dec'] = $dec; $row['fix'] = $dec === 'REVISE' ? $fix : null;
+            break;
+        default:
+            api_fail('Thao tác không hợp lệ.'); return;
+    }
+    db()->prepare('INSERT INTO oppm_task_logs (TaskID, ProjectID, Kind, AttemptNo, ActorLearnerID, OwnerLearnerID, MeetingID, PeriodNo, Body, EvidenceJSON, Percent, Decision, FixRequest, DueAt) ' .
+                  'VALUES (:t, :p, :k, :a, :by, :o, :m, :n, :b, :e, :pc, :d, :f, :due)')
+        ->execute(['t' => $task['TaskID'], 'p' => $prj['ProjectID'], 'k' => $row['kind'], 'a' => $row['att'], 'by' => $me['learnerId'], 'o' => $owner ?: null, 'm' => $meeting,
+                   'n' => (int) $asg['CurrentPeriod'], 'b' => $body !== '' ? $body : null, 'e' => $ev ? oppm_json($ev) : null, 'pc' => $pct, 'd' => $row['dec'], 'f' => $row['fix'], 'due' => $due]);
+    $verb = ['ASSIGNED' => 'assigned', 'RECEIVED' => 'received', 'WORK' => 'worked', 'SUBMITTED' => 'submitted', 'REVIEWED' => 'reviewed'][$row['kind']];
+    oppm_log((string) $cohort['CohortID'], $me['learnerId'], $verb, 'task', (string) $task['Code'],
+             ['attempt' => $row['att'], 'decision' => $row['dec'], 'percent' => $pct, 'evidence' => count($ev), 'words' => oppm_words($body), 'meeting' => $meeting !== null],
+             null, (string) $prj['ProjectID'], (int) $asg['CurrentPeriod']);
+    api_ok(['task' => array_values(array_filter(oppm_task_board((string) $prj['ProjectID'], array_column($members, 'name', 'learnerId')), static fn ($x) => $x['code'] === $task['Code']))[0] ?? null]);
 }
 
 /* ------------------------------------------------------------------ */
