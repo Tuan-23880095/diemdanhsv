@@ -14,7 +14,7 @@
     m.textContent = t; m.classList.remove('hidden');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-  const show = id => ['v-login', 'v-agree', 'v-home', 'v-ex'].forEach(v => $(v).classList.toggle('hidden', v !== id));
+  const show = id => ['v-login', 'v-agree', 'v-home', 'v-ex', 'v-prj'].forEach(v => $(v) && $(v).classList.toggle('hidden', v !== id));
   const ctx = extra => Object.assign({ token: S.token, cohortId: S.cohortId }, extra || {});
   const expired = e => /hết hạn|đăng nhập lại/i.test(e.message);
   const fail = e => { if (expired(e)) { logout(); msg(e.message); } else msg(e.message); };
@@ -91,8 +91,9 @@
       const on = b.dataset.tab === t;
       b.className = 'tab rounded-lg border px-3 py-1.5 font-semibold ' + (on ? 'border-blue-700 bg-blue-700 text-white' : 'border-slate-300 bg-white hover:border-blue-600');
     });
-    ['bt', 'nk', 'tt'].forEach(x => $('tab-' + x).classList.toggle('hidden', x !== t));
+    ['bt', 'da', 'nk', 'tt'].forEach(x => $('tab-' + x) && $('tab-' + x).classList.toggle('hidden', x !== t));
     try {
+      if (t === 'da' && window.OppmDuAn) await window.OppmDuAn.list();
       if (t === 'nk') {
         const d = await api.get('oppmMyActivity', ctx());
         $('nk').innerHTML = ''; $('nk').appendChild(OppmForm.activity(d.activity, S.names));
@@ -194,5 +195,7 @@
   $('btn-logout').onclick = logout;
   window.addEventListener('beforeunload', e => { if (cur && cur.dirty) { e.preventDefault(); e.returnValue = ''; } });
 
+  // Cho js/oppm/oppm-du-an.js (dự án nhóm, giai đoạn 2) dùng chung phiên, thông báo, chuyển màn hình.
+  window.OppmSV = { api, ctx, msg, fail, show, home: tab => home(tab), names: () => S.names };
   start();
 })();

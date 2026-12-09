@@ -71,6 +71,7 @@
         <button data-tab="giao" class="tab rounded-lg border px-3 py-1.5 font-semibold">Mã lớp & giao bài</button>
         <button data-tab="ds" class="tab rounded-lg border px-3 py-1.5 font-semibold">Danh sách lớp</button>
         <button data-tab="duyet" class="tab rounded-lg border px-3 py-1.5 font-semibold">Bài chờ duyệt <span id="n-pending"></span></button>
+        <button data-tab="da" class="tab rounded-lg border px-3 py-1.5 font-semibold">Dự án nhóm</button>
       </nav>
 
       <div id="tab-giao" class="space-y-4">
@@ -104,6 +105,42 @@
         <div id="subs" class="overflow-x-auto"></div>
         <div id="sub-detail" class="hidden space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"></div>
       </div>
+
+      <div id="tab-da" class="hidden space-y-4">
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <h3 class="font-bold">1. Chia nhóm</h3>
+          <p class="text-sm text-slate-600">Lấy nguyên nhóm đã chia ở trang Nhập điểm & CLO, hoặc nhập mỗi dòng một nhóm: <code>Tên nhóm: MSSV trưởng nhóm, MSSV, MSSV…</code></p>
+          <div id="da-teams" class="mt-2 overflow-x-auto"></div>
+          <div class="mt-3 flex flex-wrap items-start gap-3">
+            <button id="da-from-groups" class="rounded-lg border border-blue-600 px-3 py-1.5 text-sm font-semibold text-blue-700 hover:bg-blue-50">Lấy nhóm từ trang điểm</button>
+            <textarea id="da-team-text" rows="4" class="min-w-[22rem] flex-1 rounded-lg border border-slate-300 px-2 py-1.5 font-mono text-sm" placeholder="Nhóm 12: 2613001, 2613002, 2613003"></textarea>
+            <button id="da-save-teams" class="rounded-lg bg-blue-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-800">Lưu cách chia nhóm</button>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <h3 class="font-bold">2. Giao dự án theo tình huống</h3>
+          <form id="da-asg-form" class="mt-2 grid gap-2 text-sm md:grid-cols-3">
+            <input type="hidden" name="assignmentId">
+            <label class="md:col-span-2">Tình huống <select name="scenarioId" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5"></select></label>
+            <label>Chế độ <select name="mode" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5">
+              <option value="GROUP">Dự án nhóm</option><option value="INDIVIDUAL_PRE">Phiếu cá nhân đầu kỳ</option><option value="INDIVIDUAL_POST">Phiếu cá nhân cuối kỳ</option><option value="INDIVIDUAL">Dự án cá nhân</option></select></label>
+            <label class="md:col-span-2">Tên dự án giao <input name="title" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5" placeholder="để trống = tên tình huống"></label>
+            <label>Số kỳ báo cáo (tuần) <input type="number" name="periodCount" min="1" max="12" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5"></label>
+            <label>Mở lúc <input type="datetime-local" name="openAt" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5"></label>
+            <label>Đóng lúc <input type="datetime-local" name="closeAt" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5"></label>
+            <label>Trạng thái <select name="status" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5"><option value="OPEN">Mở</option><option value="DRAFT">Nháp</option><option value="CLOSED">Đóng</option><option value="HIDDEN">Ẩn</option></select></label>
+            <div id="da-brief" class="md:col-span-3 rounded-lg bg-slate-50 p-3 text-slate-700"></div>
+            <div class="md:col-span-3 flex gap-2"><button class="rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white hover:bg-blue-800">Lưu dự án giao</button>
+              <button type="button" id="da-asg-new" class="rounded-lg border border-slate-300 px-3 py-1.5 font-semibold">Giao dự án mới</button></div>
+          </form>
+          <div id="da-asg" class="mt-3 overflow-x-auto"></div>
+        </div>
+        <div id="da-prj-box" class="hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <h3 id="da-prj-title" class="font-bold">3. Các dự án</h3>
+          <div id="da-prj" class="mt-2 overflow-x-auto"></div>
+        </div>
+        <div id="da-detail" class="hidden space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"></div>
+      </div>
     </div>
   </section>
 </main>
@@ -111,6 +148,8 @@
 <script src="../js/config/config.js?v=20261104-ontap"></script>
 <script src="../js/services/APIService.js?v=20261104-ontap"></script>
 <script src="../js/oppm/OppmForm.js?v=20261209-oppm"></script>
-<script src="../js/oppm/oppm-gv.js?v=20261209-oppm"></script>
+<script src="../js/oppm/OppmSheet.js?v=20261209-oppm2"></script>
+<script src="../js/oppm/oppm-gv.js?v=20261209-oppm2"></script>
+<script src="../js/oppm/oppm-gv-du-an.js?v=20261209-oppm2"></script>
 </body>
 </html>

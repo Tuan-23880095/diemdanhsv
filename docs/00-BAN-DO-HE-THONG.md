@@ -45,7 +45,7 @@ Subdomain tạo trong mục *Subdomains* của diemdanhsv.com (không tốn su�
 | Seminar Giới thiệu ngành Địa chất (tân SV) | `gtn-dc/index.html` (cẩm nang, khám phá bản thân chạy trên máy SV), `gtn-dc/huong-dan.html` (hướng dẫn SV và GV), `gtn-dc/online.html`, `gtn-dc/bao-tang.html` (tham quan Bảo tàng) | `gtn-dc/quanly.html`, `gtn-dc/bao-tang-gv.html` (mã QR 24 giờ) | `gtn.php`, `gtn_phieu.json` (bộ `gtn`, 7 phiếu) · mục 41–42 |
 | Đá và Khoáng vật (LEC10001) | `dkv/index.html`, `dkv/online.html`, `dkv/sv.html` | `dkv/gv.html`, `dkv/trinhchieu.html`, `dkv/quanly.html` | `dkv.php`, `liveroom.php`, `dkv/tai-lieu.php`, `khtd_giamsat.php`, `khtd_ontap.php` · mục 35–40 (phiếu 6 có giám sát + PIN; mã ôn tập ở nhà, phiếu ôn tập 11–15) |
 | Kiểm tra trực tuyến | `kiemtra/`, `kiemtra/sv.html?c=MÃ` | `kiemtra/gv.html` | `kiemtra/api/` · bảng `kt_*` · gốc ở repo `KIEMTRA` |
-| Kỹ năng cơ bản & quản lý dự án OPPM (giai đoạn 1: bài tập KC1–KC4, thỏa thuận, nhật ký) | `oppm/index.html` (MSSV + mã lớp) | `oppm/gv.html` | `api/lib/oppm.php`, `oppm_seed_*.json` · bảng `oppm_*` · migration 012 · docs/04 mục 46, docs/08 |
+| Kỹ năng cơ bản & quản lý dự án OPPM (GĐ1: bài tập KC1–KC4, thỏa thuận, nhật ký; GĐ2: dự án nhóm theo tình huống, phiếu OPPM theo kỳ, sổ minh chứng nhiệm vụ) | `oppm/index.html` (MSSV + mã lớp) | `oppm/gv.html` | `api/lib/oppm.php`, `api/lib/oppm_project.php`, `oppm_seed_*.json` · bảng `oppm_*` · migration 012, 013 · docs/04 mục 46–47, docs/08 |
 
 ### Tuyển sinh & sự kiện
 
@@ -94,6 +94,6 @@ Backend riêng `bdvh/api.php` (+ `phong-thi-api.php`), dùng chung CSDL qua `../
 | Khi rảnh | Giới hạn xem `bdvh/ket-qua.html?sub_id=` | Bài luyện tập xem được nếu đoán số; bài trong phòng thi đã chặn |
 | Khi rảnh | Ẩn/hiện link "Quản trị" trên trang chủ; xuất bảng điểm CSV/Excel | docs/02 mục 4 |
 | Khi rảnh | Giữ hay xoá dữ liệu demo `DEMO101` | |
-| Sớm | OPPM: chạy migration 012 (thử rồi thật; tự nâng cấp nếu đã chạy bản nháp đầu), ADMIN bấm "Nạp dữ liệu mẫu" ở `oppm/gv.html`; chọn lớp dùng thử và 3 tình huống mẫu cho giai đoạn 2 | docs/04 mục 46, docs/08 mục 14 |
+| Sớm | OPPM: chạy migration 012 rồi 013 (thử rồi thật), ADMIN bấm lại "Nạp dữ liệu mẫu" ở `oppm/gv.html` (thêm 3 tình huống); chọn lớp dùng thử giai đoạn 2. Giai đoạn 3: GV duyệt điểm phiếu, đánh giá chéo, tổng hợp điểm | docs/04 mục 46–47, docs/08 mục 13 |
 
 Việc xong thì xoá dòng ở đây và đóng việc trong Hộp việc.
