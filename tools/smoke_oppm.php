@@ -76,6 +76,7 @@ $cleanup = static function (PDO $pdo): void {
     $pdo->exec("DELETE FROM oppm_agreement_acceptances WHERE PartyID LIKE 'OPT\\_%'");
     $pdo->exec("DELETE FROM audit_log WHERE Actor LIKE 'OPT\\_%' OR TargetID LIKE 'OPT\\_%'");
     foreach (['auth_tokens' => 'SubjectID', 'enrollments' => 'StudentID', 'students' => 'StudentID'] as $t => $c) $pdo->exec("DELETE FROM $t WHERE $c LIKE 'OPT\\_%'");
+    $pdo->exec("DELETE FROM grade_columns WHERE ClassID LIKE 'OPT\\_%'");
     $pdo->exec("DELETE FROM classes WHERE ClassID LIKE 'OPT\\_%'");
     $pdo->exec("DELETE FROM courses WHERE CourseID LIKE 'OPT\\_%'");
     $pdo->exec("DELETE FROM users WHERE UserID LIKE 'OPT\\_%'");
@@ -237,6 +238,42 @@ $r = G(['action' => 'oppmExercises', 'token' => $st1, 'cohortId' => $cid]);
 check('Có bản mới → chặn đến khi chấp thuận lại', !ok($r), $r);
 $pdo->exec("DELETE FROM oppm_agreement_acceptances WHERE AgreementID = 'OPT_AG2'");
 $pdo->exec("DELETE FROM oppm_agreements WHERE AgreementID = 'OPT_AG2'");
+
+echo "8) Lưu trữ cuối học kỳ (archive.php)\n";
+$ins('grade_columns', ['GradeColumnID' => 'OPT_GC1', 'ClassID' => 'OPT_K1', 'Name' => 'Kỹ năng OPPM', 'Weight' => 15]);
+$ins('oppm_scenarios', ['ScenarioID' => 'OPT_SC1', 'Code' => 'OPT-SC1', 'Title' => 'Tình huống thử', 'BriefJSON' => '{}']);
+$ins('oppm_rubrics', ['RubricID' => 'OPT_RB1', 'Code' => 'OPT-RB1', 'CriteriaJSON' => '[]']);
+$ins('oppm_assignments', ['AssignmentID' => 'OPT_AS1', 'CohortID' => $cid, 'ScenarioID' => 'OPT_SC1', 'RubricID' => 'OPT_RB1', 'Title' => 'Dự án thử', 'GradeColumnID' => 'OPT_GC1']);
+$dump = oppm_archive_dump('OPT_K1');
+check('Gói lưu trữ có dữ liệu OPPM (lớp, người học, bài nộp, nhật ký, thỏa thuận)',
+      count($dump['oppm_cohorts'] ?? []) === 1 && count($dump['oppm_learners'] ?? []) === 1 && count($dump['oppm_exercise_submissions'] ?? []) >= 3
+      && count($dump['oppm_activity'] ?? []) > 5 && count($dump['oppm_agreement_acceptances'] ?? []) === 1, array_map('count', $dump));
+$csv = oppm_archive_csv('OPT_K1');
+$first = array_values($csv)[0] ?? [];
+check('Gói có CSV điểm kỹ năng và bài nộp', count($csv) === 2 && ($first[1][0] ?? '') === '9944001' && in_array('C', $first[0] ?? [], true), $csv);
+$stats = oppm_archive_stats('OPT_K1');
+check('Thống kê ẩn danh OPPM không chứa MSSV/tên', $stats && $stats[0]['learners'] === 1 && !str_contains(json_encode($stats, JSON_UNESCAPED_UNICODE), '9944001')
+      && !str_contains(json_encode($stats, JSON_UNESCAPED_UNICODE), 'Nguyễn Văn An'), $stats);
+check('Có mốc thay đổi gần nhất của OPPM (chặn xoá khi gói đã cũ)', oppm_archive_last_change('OPT_K1') !== null);
+$lid1 = (string) $pdo->query("SELECT LearnerID FROM oppm_learners WHERE RefID = 'OPT_S1'")->fetchColumn();
+$blocked = false;
+try { $pdo->exec("DELETE FROM grade_columns WHERE GradeColumnID = 'OPT_GC1'"); } catch (PDOException $e) { $blocked = true; }
+check('Chưa xoá OPPM thì khoá ngoại chặn xoá cột điểm (lý do phải xoá OPPM trước)', $blocked);
+$counts = [];
+db_transaction(static function (PDO $pdo) use (&$counts): void {
+    $run = static function (string $label, string $sql, array $p) use ($pdo, &$counts): void { $st = $pdo->prepare($sql); $st->execute($p); $counts[$label] = ($counts[$label] ?? 0) + $st->rowCount(); };
+    oppm_archive_delete($pdo, 'OPT_K1', $run);
+    $run('grade_columns', "DELETE FROM grade_columns WHERE ClassID = 'OPT_K1'", []);
+});
+$left = 0;
+foreach (array_keys(oppm_archive_tables()) as $t) $left += (int) $pdo->query("SELECT COUNT(*) FROM $t WHERE " . ($t === 'oppm_cohorts' ? "ClassID = 'OPT_K1'" : '1=0'))->fetchColumn();
+check('Xoá OPPM rồi xoá cột điểm thành công trong một giao dịch', ($counts['grade_columns'] ?? 0) === 1 && ($counts['oppm_assignments'] ?? 0) === 1 && $left === 0, $counts);
+$gone = (int) $pdo->query('SELECT COUNT(*) FROM oppm_learners WHERE LearnerID = ' . $pdo->quote($lid1))->fetchColumn() === 0
+     && (int) $pdo->query("SELECT COUNT(*) FROM auth_tokens WHERE Kind = 'OPPM' AND SubjectID = " . $pdo->quote($lid1))->fetchColumn() === 0
+     && (int) $pdo->query('SELECT COUNT(*) FROM oppm_activity WHERE LearnerID = ' . $pdo->quote($lid1))->fetchColumn() === 0;
+check('Hồ sơ người học (họ tên), token và nhật ký bị xoá khi không còn lớp OPPM nào', $gone);
+$pdo->exec("DELETE FROM oppm_scenarios WHERE ScenarioID = 'OPT_SC1'");
+$pdo->exec("DELETE FROM oppm_rubrics WHERE RubricID = 'OPT_RB1'");
 
 $cleanup($pdo);
 echo "\nKết quả: $pass PASS, $fail FAIL\n";

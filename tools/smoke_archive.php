@@ -25,7 +25,7 @@ putenv('DIEMDANH_CONFIG=' . $configPath);
 $_SERVER['REMOTE_ADDR'] = '127.0.0.9';
 date_default_timezone_set('Asia/Ho_Chi_Minh');
 ini_set('error_log', sys_get_temp_dir() . '/diemdanhsv-smoke-archive.log');
-foreach (['response', 'config', 'db', 'audit', 'ratelimit', 'mailer', 'auth', 'gradeauth', 'roles', 'attendance', 'queries', 'admin', 'grading', 'khtd', 'khtd_stats', 'khtd_pdf', 'archive', 'actions'] as $lib) {
+foreach (['response', 'config', 'db', 'audit', 'ratelimit', 'mailer', 'auth', 'gradeauth', 'roles', 'attendance', 'queries', 'admin', 'grading', 'khtd', 'khtd_stats', 'khtd_pdf', 'oppm', 'archive', 'actions'] as $lib) {
     require $root . '/api/lib/' . $lib . '.php';
 }
 

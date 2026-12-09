@@ -1070,3 +1070,216 @@ function oppm_seed_run(?string $by): array
     }
     return ['agreementsAdded' => $na, 'exercisesAdded' => $ne, 'exercisesUpdated' => $nu];
 }
+
+/* ------------------------------------------------------------------ */
+/* Lưu trữ cuối học kỳ (api/lib/archive.php, docs/04 mục 32)            */
+/* ------------------------------------------------------------------ */
+
+/** Đã chạy migration 012 bản hiện hành chưa (bảng bài tập có, lớp OPPM có cột mã lớp). */
+function oppm_tables_ready(): bool
+{
+    static $ok = null;
+    if ($ok === null) {
+        $ok = (int) db()->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND " .
+                                "((TABLE_NAME = 'oppm_cohorts' AND COLUMN_NAME = 'JoinCode') OR (TABLE_NAME = 'oppm_exercise_submissions' AND COLUMN_NAME = 'SubmissionID'))")->fetchColumn() === 2;
+    }
+    return $ok;
+}
+
+/** CohortID các lớp OPPM gắn với lớp học phần. */
+function oppm_class_cohorts(string $classId): array
+{
+    if (!oppm_tables_ready()) return [];
+    $s = db()->prepare('SELECT CohortID FROM oppm_cohorts WHERE ClassID = :c');
+    $s->execute(['c' => $classId]);
+    return $s->fetchAll(PDO::FETCH_COLUMN);
+}
+
+/**
+ * Bảng OPPM và câu lọc theo danh sách lớp OPPM, theo THỨ TỰ XOÁ an toàn khoá ngoại (con trước, cha sau).
+ * {IN} được thay bằng danh sách tham số CohortID.
+ */
+function oppm_archive_tables(): array
+{
+    $byPrj = 'ProjectID IN (SELECT p.ProjectID FROM oppm_projects p JOIN oppm_assignments a ON a.AssignmentID = p.AssignmentID WHERE a.CohortID IN ({IN}))';
+    $byAsg = 'AssignmentID IN (SELECT AssignmentID FROM oppm_assignments WHERE CohortID IN ({IN}))';
+    return [
+        'oppm_rubric_scores'         => 'CohortID IN ({IN})',
+        'oppm_exercise_submissions'  => 'CohortID IN ({IN})',
+        'oppm_cohort_exercises'      => 'CohortID IN ({IN})',
+        'oppm_task_status'           => 'TaskID IN (SELECT TaskID FROM oppm_tasks WHERE ' . $byPrj . ')',
+        'oppm_tasks'                 => $byPrj,
+        'oppm_sheets'                => $byPrj,
+        'oppm_events'                => $byPrj,
+        'oppm_meeting_attendance'    => 'MeetingID IN (SELECT MeetingID FROM oppm_meetings WHERE ' . $byPrj . ')',
+        'oppm_meetings'              => $byPrj,
+        'oppm_peer_reviews'          => $byAsg,
+        'oppm_reflections'           => $byAsg,
+        'oppm_self_study'            => $byAsg,
+        'oppm_projects'              => $byAsg,
+        'oppm_assignments'           => 'CohortID IN ({IN})',
+        'oppm_team_members'          => 'TeamID IN (SELECT TeamID FROM oppm_teams WHERE CohortID IN ({IN}))',
+        'oppm_teams'                 => 'CohortID IN ({IN})',
+        'oppm_results'               => 'CohortID IN ({IN})',
+        'oppm_activity'              => 'CohortID IN ({IN})',
+        'oppm_agreement_acceptances' => 'CohortID IN ({IN})',
+        'oppm_cohort_members'        => 'CohortID IN ({IN})',
+        'oppm_cohorts'               => 'CohortID IN ({IN})',
+    ];
+}
+
+function oppm_in(array $ids, string $where): array
+{
+    $ph = []; $args = [];
+    foreach (array_values($ids) as $i => $id) { $ph[] = ':oc' . $i; $args['oc' . $i] = $id; }
+    return [str_replace('{IN}', implode(',', $ph), $where), $args];
+}
+
+/** Dữ liệu OPPM của lớp cho gói lưu trữ / bản cứu (khoá oppm_*), kèm người học thuộc các lớp OPPM đó. */
+function oppm_archive_dump(string $classId): array
+{
+    $ids = oppm_class_cohorts($classId);
+    if (!$ids) return [];
+    $out = [];
+    foreach (array_reverse(oppm_archive_tables(), true) as $t => $w) {
+        [$sql, $args] = oppm_in($ids, $w);
+        $s = db()->prepare("SELECT * FROM $t WHERE $sql");
+        $s->execute($args);
+        $out[$t] = $s->fetchAll();
+    }
+    [$sql, $args] = oppm_in($ids, 'LearnerID IN (SELECT LearnerID FROM oppm_cohort_members WHERE CohortID IN ({IN}))');
+    $s = db()->prepare("SELECT * FROM oppm_learners WHERE $sql");
+    $s->execute($args);
+    $out['oppm_learners'] = $s->fetchAll();
+    return $out;
+}
+
+/**
+ * Xoá dữ liệu OPPM của lớp (gọi TRONG transaction của archiveReset, TRƯỚC khi xoá grade_columns/student_groups).
+ * Người học không còn thuộc lớp OPPM nào khác: xoá hồ sơ oppm_learners và token OPPM.
+ */
+function oppm_archive_delete(PDO $pdo, string $classId, callable $run): void
+{
+    $ids = oppm_class_cohorts($classId);
+    if (!$ids) return;
+    [$sql, $args] = oppm_in($ids, 'CohortID IN ({IN})');
+    $s = $pdo->prepare("SELECT DISTINCT LearnerID FROM oppm_cohort_members WHERE $sql");
+    $s->execute($args);
+    $learners = $s->fetchAll(PDO::FETCH_COLUMN);
+    foreach (oppm_archive_tables() as $t => $w) {
+        [$sql, $args] = oppm_in($ids, $w);
+        $run($t, "DELETE FROM $t WHERE $sql", $args);
+    }
+    foreach ($learners as $lid) {
+        $c = $pdo->prepare('SELECT COUNT(*) FROM oppm_cohort_members WHERE LearnerID = :l');
+        $c->execute(['l' => $lid]);
+        if ((int) $c->fetchColumn() > 0) continue;
+        // Dữ liệu của người học ở bảng khác (vd tự học, đánh giá chéo) đã xoá theo lớp ở trên.
+        $run('auth_tokens', "DELETE FROM auth_tokens WHERE SubjectID = :l AND Kind = 'OPPM'", ['l' => $lid]);
+        $run('oppm_learners', 'DELETE FROM oppm_learners WHERE LearnerID = :l', ['l' => $lid]);
+    }
+}
+
+/** Thời điểm dữ liệu OPPM của lớp thay đổi gần nhất. */
+function oppm_archive_last_change(string $classId): ?string
+{
+    $ids = oppm_class_cohorts($classId);
+    if (!$ids) return null;
+    [$sql, $args] = oppm_in($ids, 'CohortID IN ({IN})');
+    $s = db()->prepare("SELECT GREATEST(COALESCE((SELECT MAX(CreatedAt) FROM oppm_activity WHERE $sql), '1970-01-01'), " .
+                       "COALESCE((SELECT MAX(UpdatedAt) FROM oppm_exercise_submissions WHERE " . str_replace(':oc', ':od', $sql) . "), '1970-01-01'))");
+    $args2 = [];
+    foreach ($args as $k => $v) { $args2[$k] = $v; $args2[str_replace('oc', 'od', $k)] = $v; }
+    $s->execute($args2);
+    $v = (string) $s->fetchColumn();
+    return $v === '' || str_starts_with($v, '1970') ? null : $v;
+}
+
+/** Thống kê ẩn danh giữ lại sau khi xoá: số người học, đã chấp thuận, đồng ý nghiên cứu, điểm KC1–KC4 và C (không định danh). */
+function oppm_archive_stats(string $classId): ?array
+{
+    $ids = oppm_class_cohorts($classId);
+    if (!$ids) return null;
+    $out = [];
+    foreach ($ids as $cid) {
+        $c = oppm_cohort_any($cid);
+        $m = db()->prepare("SELECT LearnerID FROM oppm_cohort_members WHERE CohortID = :c AND Status = 'ACTIVE'");
+        $m->execute(['c' => $cid]);
+        $learners = $m->fetchAll(PDO::FETCH_COLUMN);
+        $ces = db()->prepare("SELECT ce.*, e.SkillCode, e.Kind, e.Code FROM oppm_cohort_exercises ce JOIN oppm_exercises e ON e.ExerciseID = ce.ExerciseID WHERE ce.CohortID = :c AND ce.Status <> 'HIDDEN'");
+        $ces->execute(['c' => $cid]);
+        $ceList = $ces->fetchAll();
+        $skill = array_fill_keys(array_keys(OPPM_SKILLS), []); $cVals = []; $accepted = 0; $research = 0;
+        $agr = oppm_agreement_active('LEARNER', (string) $c['Level']);
+        foreach ($learners as $lid) {
+            if ($agr) {
+                $acc = oppm_acceptance((string) $agr['AgreementID'], 'LEARNER', (string) $lid, $cid);
+                if ($acc) { $accepted++; if ((int) $acc['ResearchOptIn'] === 1 && $acc['WithdrawnAt'] === null) $research++; }
+            }
+            $list = [];
+            foreach ($ceList as $ce) $list[] = ['skill' => $ce['SkillCode'], 'summary' => oppm_attempts_summary($ce, (string) $ce['Kind'], oppm_learner_subs($cid, (string) $ce['ExerciseID'], (string) $lid))];
+            $b = oppm_basic_scores($list);
+            foreach ($b['skills'] as $k => $v) if ($v !== null) $skill[$k][] = $v;
+            if ($b['c'] !== null) $cVals[] = $b['c'];
+        }
+        $out[] = ['label' => $c['Label'], 'level' => $c['Level'], 'learners' => count($learners), 'accepted' => $accepted, 'researchOptIn' => $research,
+                  'exercises' => array_column($ceList, 'Code'),
+                  'skills' => array_map(static fn ($v) => function_exists('archive_describe') ? archive_describe($v, false) : ['n' => count($v)], $skill),
+                  'c' => function_exists('archive_describe') ? archive_describe($cVals, false) : ['n' => count($cVals)]];
+    }
+    return $out;
+}
+
+/** Lớp OPPM kể cả đã ẩn (dùng khi lưu trữ). */
+function oppm_cohort_any(string $cohortId): array
+{
+    $st = db()->prepare('SELECT * FROM oppm_cohorts WHERE CohortID = :c LIMIT 1');
+    $st->execute(['c' => $cohortId]);
+    return $st->fetch() ?: [];
+}
+
+/** Bảng CSV cho gói lưu trữ: điểm kỹ năng từng người học và danh sách bài nộp (tên tệp => các dòng). */
+function oppm_archive_csv(string $classId): array
+{
+    $ids = oppm_class_cohorts($classId);
+    if (!$ids) return [];
+    $files = [];
+    foreach ($ids as $cid) {
+        $c = oppm_cohort_any($cid);
+        $slug = preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) $cid);
+        $agr = oppm_agreement_active('LEARNER', (string) $c['Level']);
+        $ces = db()->prepare("SELECT ce.*, e.SkillCode, e.Kind, e.Code FROM oppm_cohort_exercises ce JOIN oppm_exercises e ON e.ExerciseID = ce.ExerciseID WHERE ce.CohortID = :c AND ce.Status <> 'HIDDEN' ORDER BY e.SkillCode, e.SortOrder");
+        $ces->execute(['c' => $cid]);
+        $ceList = $ces->fetchAll();
+        $m = db()->prepare("SELECT l.LearnerID, l.DisplayName, s.MSSV FROM oppm_cohort_members m JOIN oppm_learners l ON l.LearnerID = m.LearnerID " .
+                           "LEFT JOIN students s ON l.Source = 'SV' AND s.StudentID = l.RefID WHERE m.CohortID = :c ORDER BY s.MSSV");
+        $m->execute(['c' => $cid]);
+        $rows = [array_merge(['MSSV', 'Họ và tên', 'Chấp thuận thỏa thuận', 'Đồng ý nghiên cứu'], array_column($ceList, 'Code'), array_keys(OPPM_SKILLS), ['C', 'Số hoạt động'])];
+        foreach ($m->fetchAll() as $l) {
+            $acc = $agr ? oppm_acceptance((string) $agr['AgreementID'], 'LEARNER', (string) $l['LearnerID'], $cid) : null;
+            $line = [$l['MSSV'], $l['DisplayName'], $acc ? $acc['AcceptedAt'] : '', $acc && (int) $acc['ResearchOptIn'] === 1 && $acc['WithdrawnAt'] === null ? 'Có' : ''];
+            $list = [];
+            foreach ($ceList as $ce) {
+                $sum = oppm_attempts_summary($ce, (string) $ce['Kind'], oppm_learner_subs($cid, (string) $ce['ExerciseID'], (string) $l['LearnerID']));
+                $line[] = $sum['score'] ?? '';
+                $list[] = ['skill' => $ce['SkillCode'], 'summary' => $sum];
+            }
+            $b = oppm_basic_scores($list);
+            foreach ($b['skills'] as $v) $line[] = $v ?? '';
+            $line[] = $b['c'] ?? '';
+            $a = db()->prepare('SELECT COUNT(*) FROM oppm_activity WHERE CohortID = :c AND LearnerID = :l');
+            $a->execute(['c' => $cid, 'l' => $l['LearnerID']]);
+            $line[] = (int) $a->fetchColumn();
+            $rows[] = $line;
+        }
+        $files['oppm/' . $slug . '-diem-ky-nang.csv'] = $rows;
+        $x = db()->prepare("SELECT s.MSSV, l.DisplayName, e.Code, e.Title, x.AttemptNo, x.Status, x.StartedAt, x.SubmittedAt, x.SysScore, x.FinalScore, x.FinalNote, x.GradedAt " .
+                           "FROM oppm_exercise_submissions x JOIN oppm_exercises e ON e.ExerciseID = x.ExerciseID JOIN oppm_learners l ON l.LearnerID = x.LearnerID " .
+                           "LEFT JOIN students s ON l.Source = 'SV' AND s.StudentID = l.RefID WHERE x.CohortID = :c AND x.Status <> 'DRAFT' ORDER BY s.MSSV, e.Code, x.AttemptNo");
+        $x->execute(['c' => $cid]);
+        $rows = [['MSSV', 'Họ và tên', 'Mã bài', 'Tên bài', 'Lần', 'Trạng thái', 'Bắt đầu', 'Nộp', 'Hệ thống đề xuất', 'Điểm chính thức', 'Nhận xét', 'Duyệt lúc']];
+        foreach ($x->fetchAll(PDO::FETCH_NUM) as $r) $rows[] = $r;
+        $files['oppm/' . $slug . '-bai-nop.csv'] = $rows;
+    }
+    return $files;
+}
