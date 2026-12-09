@@ -45,6 +45,7 @@ Subdomain tạo trong mục *Subdomains* của diemdanhsv.com (không tốn su�
 | Seminar Giới thiệu ngành Địa chất (tân SV) | `gtn-dc/index.html` (cẩm nang, khám phá bản thân chạy trên máy SV), `gtn-dc/huong-dan.html` (hướng dẫn SV và GV), `gtn-dc/online.html`, `gtn-dc/bao-tang.html` (tham quan Bảo tàng) | `gtn-dc/quanly.html`, `gtn-dc/bao-tang-gv.html` (mã QR 24 giờ) | `gtn.php`, `gtn_phieu.json` (bộ `gtn`, 7 phiếu) · mục 41–42 |
 | Đá và Khoáng vật (LEC10001) | `dkv/index.html`, `dkv/online.html`, `dkv/sv.html` | `dkv/gv.html`, `dkv/trinhchieu.html`, `dkv/quanly.html` | `dkv.php`, `liveroom.php`, `dkv/tai-lieu.php`, `khtd_giamsat.php`, `khtd_ontap.php` · mục 35–40 (phiếu 6 có giám sát + PIN; mã ôn tập ở nhà, phiếu ôn tập 11–15) |
 | Kiểm tra trực tuyến | `kiemtra/`, `kiemtra/sv.html?c=MÃ` | `kiemtra/gv.html` | `kiemtra/api/` · bảng `kt_*` · gốc ở repo `KIEMTRA` |
+| Thực hành quản lý dự án OPPM *(đang thiết kế)* | `oppm/` (chưa có) | `oppm/gv.html` (chưa có) | `api/lib/oppm.php` (chưa có) · bảng `oppm_*` · `db/migrations/012-oppm.sql` · docs/08, docs/01 PHẦN K |
 
 ### Tuyển sinh & sự kiện
 
@@ -75,7 +76,7 @@ Backend riêng `bdvh/api.php` (+ `phong-thi-api.php`), dùng chung CSDL qua `../
 | Sao lưu | cron hằng ngày `tools/backup.php` → `private/backups/` |
 | SSH | `ssh -p 65002 u464424582@<host>` rồi `cd domains/diemdanhsv.com/public_html` |
 | Email | `noreply@diemdanhsv.com` (SMTP Hostinger) |
-| Tài liệu | `docs/01` thiết kế · `docs/02` bàn giao trạng thái · `docs/04` hợp đồng API · `docs/05–06` bảo mật, checklist |
+| Tài liệu | `docs/01` thiết kế · `docs/02` bàn giao trạng thái · `docs/04` hợp đồng API · `docs/05–06` bảo mật, checklist · `docs/08` phân hệ OPPM |
 | Kho tri thức | NotebookLM `web-diemdanh-xemdiem` · Drive `Claude-Agent/diemdanhsv/` (STATE mới nhất) |
 | Repo liên quan | `KIEMTRA` (gốc của `kiemtra/`) · `bdvh` (bản sao của `bdvh/`) · `hop-viec` · `dqtuanMETAchatgpt` |
 
@@ -93,5 +94,6 @@ Backend riêng `bdvh/api.php` (+ `phong-thi-api.php`), dùng chung CSDL qua `../
 | Khi rảnh | Giới hạn xem `bdvh/ket-qua.html?sub_id=` | Bài luyện tập xem được nếu đoán số; bài trong phòng thi đã chặn |
 | Khi rảnh | Ẩn/hiện link "Quản trị" trên trang chủ; xuất bảng điểm CSV/Excel | docs/02 mục 4 |
 | Khi rảnh | Giữ hay xoá dữ liệu demo `DEMO101` | |
+| Sớm | OPPM giai đoạn 1: chốt cách đăng nhập SV, lớp thử, 3 tình huống mẫu; chạy migration 012 lên CSDL thử rồi CSDL thật | docs/08 mục 10–12 |
 
 Việc xong thì xoá dòng ở đây và đóng việc trong Hộp việc.
