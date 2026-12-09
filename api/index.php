@@ -35,6 +35,7 @@ require __DIR__ . '/lib/roles.php';
 require __DIR__ . '/lib/attendance.php';
 require __DIR__ . '/lib/queries.php';
 require __DIR__ . '/lib/admin.php';
+require __DIR__ . '/lib/admin_users.php';
 require __DIR__ . '/lib/grading.php';
 require __DIR__ . '/lib/checkin_audit.php';
 require __DIR__ . '/lib/clo.php';

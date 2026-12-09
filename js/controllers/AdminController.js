@@ -16,6 +16,7 @@ class AdminController {
     this.manualSessionId = null;
     this.audit = (typeof AuditView !== 'undefined') ? new AuditView() : null;
     this.auditSeq = 0;
+    this.users = (typeof UserAdminView !== 'undefined') ? new UserAdminView() : null;
   }
 
   init() {
@@ -67,6 +68,16 @@ class AdminController {
     v.onCourseEdit(id => v.showCourseForm(this.courses.find(c => c.CourseID === id)));
     v.onCourseSubmit(d => this.saveCourse(d));
 
+    if (this.users && this.users.ready) {
+      this.users.onSubmit(d => this.saveUser(d));
+      this.users.onActSubmit(d => this.userAction(d));
+      this.users.onRowAction((act, id) => {
+        const u = this.users.find(id);
+        if (!u) return;
+        if (act === 'edit') this.users.showForm(u); else this.users.showAct(act, u);
+      });
+    }
+
     // Cùng khoá sessionStorage với trang điểm danh → đăng nhập một lần dùng cả hai trang
     const saved = sessionStorage.getItem('dd_token');
     if (saved) {
@@ -98,6 +109,7 @@ class AdminController {
     if (this.token) this.api.logout(this.token).catch(() => {});
     this.token = null;
     ['dd_token', 'dd_name', 'dd_role'].forEach(k => sessionStorage.removeItem(k));
+    if (this.users) this.users.reset();
     this.view.exitDashboard();
   }
 
@@ -112,6 +124,7 @@ class AdminController {
     if (name === 'sessions' && this.sessionClassId) this.loadSessions(this.sessionClassId);
     if (name === 'grades' && this.gradeClassId) this.loadGrades(this.gradeClassId);
     if (name === 'audit' && this.audit && this.audit.data) this.auditLoad();
+    if (name === 'users' && this.role === 'ADMIN') this.loadUsers();
   }
 
   /* ---- Nạp dữ liệu ---- */
@@ -195,6 +208,40 @@ class AdminController {
       this.view.hideClassForm();
       this.view.toast(r.action === 'INSERTED' ? 'Đã tạo lớp.' : 'Đã lưu lớp.');
       await this.loadClasses();
+    } catch (err) { this.fail(err); }
+  }
+
+  /* ---- Tài khoản giảng viên (chỉ ADMIN — js/views/UserAdminView.js, api/lib/admin_users.php) ---- */
+  async loadUsers() {
+    if (!this.users || !this.users.ready || this.role !== 'ADMIN') return;
+    try { this.users.render(await this.api.adminListUsers(this.token)); } catch (err) { this.fail(err); }
+  }
+
+  async saveUser(d) {
+    const isNew = !d.userId;
+    try {
+      const r = isNew ? await this.api.adminCreateUser(this.token, d) : await this.api.adminUpdateUser(this.token, d);
+      this.users.hideForm();
+      if (isNew) this.users.showResult(r.username, r.password);
+      this.view.toast(isNew ? 'Đã tạo tài khoản ' + r.username + '.' : 'Đã lưu tài khoản.');
+      await this.loadUsers();
+      if (this.view.fillLecturerOptions) this.view.fillLecturerOptions(await this.api.adminListLecturers(this.token));
+    } catch (err) { this.fail(err); }
+  }
+
+  async userAction(d) {
+    try {
+      if (d.kind === 'reset') {
+        const r = await this.api.adminResetUserPassword(this.token, { userId: d.userId, newPassword: d.newPassword, confirmPassword: d.confirmPassword });
+        this.users.hideAct();
+        this.users.showResult(r.username, r.password);
+        this.view.toast('Đã đặt lại mật khẩu.');
+      } else {
+        await this.api.adminSetUserStatus(this.token, { userId: d.userId, status: d.status, confirmPassword: d.confirmPassword });
+        this.users.hideAct();
+        this.view.toast(d.status === 'INACTIVE' ? 'Đã khoá tài khoản.' : 'Đã mở khoá tài khoản.');
+      }
+      await this.loadUsers();
     } catch (err) { this.fail(err); }
   }
 

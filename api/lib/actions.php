@@ -47,6 +47,13 @@ const KNOWN_ACTIONS = [
     'adminUnenroll'      => 'POST',
     'adminImportRoster'  => 'POST',
 
+    // Quản lý tài khoản giảng viên trên web — chỉ ADMIN (api/lib/admin_users.php, docs/04 mục 50).
+    'adminListUsers'         => 'GET',
+    'adminCreateUser'        => 'POST',
+    'adminUpdateUser'        => 'POST',
+    'adminResetUserPassword' => 'POST',
+    'adminSetUserStatus'     => 'POST',
+
     // GĐ8 — chuyên cần, nhập điểm CSV, điểm danh tay (api/lib/grading.php, docs/04 mục 17).
     'adminAttendanceReport'     => 'GET',
     'adminGradesReport'         => 'GET',
@@ -172,7 +179,7 @@ const KNOWN_ACTIONS = [
     'oppmGvResults'         => 'GET',
     'oppmGvPublish'         => 'POST',
     'oppmGvExport'          => 'GET',
-    // OPPM giai đoạn 4 — khảo sát cuối kỳ, kiểm định thang (docs/04 mục 49)
+    // OPPM giai đoạn 4 — khảo sát cuối kỳ, kiểm định thang (docs/04 mục 50)
     'oppmSurvey'            => 'GET',
     'oppmSurveySubmit'      => 'POST',
     'oppmGvSurveyOpen'      => 'POST',
@@ -267,6 +274,12 @@ function api_dispatch(string $action, string $method, array $params): void
         case 'adminEnroll':        action_admin_enroll($params);         return;
         case 'adminUnenroll':      action_admin_unenroll($params);       return;
         case 'adminImportRoster':  action_admin_import_roster($params);  return;
+
+        case 'adminListUsers':         action_admin_list_users($params);          return;
+        case 'adminCreateUser':        action_admin_create_user($params);         return;
+        case 'adminUpdateUser':        action_admin_update_user($params);         return;
+        case 'adminResetUserPassword': action_admin_reset_user_password($params); return;
+        case 'adminSetUserStatus':     action_admin_set_user_status($params);     return;
 
         case 'adminAttendanceReport':     action_admin_attendance_report($params);      return;
         case 'adminGradesReport':         action_admin_grades_report($params);          return;

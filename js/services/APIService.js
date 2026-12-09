@@ -92,6 +92,13 @@ class APIService {
   adminListRoster(token, classId)     { return this.get('adminListRoster', { token, classId }); }
   adminListSessions(token, classId)   { return this.get('adminListSessions', { token, classId }); }
   adminSaveCourse(token, c)           { return this.post('adminSaveCourse', Object.assign({ token }, c)); }
+
+  /* ---- Tài khoản giảng viên — chỉ ADMIN; mọi lệnh ghi cần confirmPassword (api/lib/admin_users.php) ---- */
+  adminListUsers(token)               { return this.get('adminListUsers', { token }); }
+  adminCreateUser(token, u)           { return this.post('adminCreateUser', Object.assign({ token }, u)); }
+  adminUpdateUser(token, u)           { return this.post('adminUpdateUser', Object.assign({ token }, u)); }
+  adminResetUserPassword(token, u)    { return this.post('adminResetUserPassword', Object.assign({ token }, u)); }
+  adminSetUserStatus(token, u)        { return this.post('adminSetUserStatus', Object.assign({ token }, u)); }
   adminSaveClass(token, c)            { return this.post('adminSaveClass', Object.assign({ token }, c)); }
   adminSaveSession(token, s)          { return this.post('adminSaveSession', Object.assign({ token }, s)); }
   adminSaveStudent(token, s)          { return this.post('adminSaveStudent', Object.assign({ token }, s)); }

@@ -1592,3 +1592,25 @@ Hàm thống kê thuần (kiểm thử đối chiếu số tính độc lập): 
 **Giao diện.** GV: tab **Kiểm định thang** (mở/đóng khảo sát, 5 khối số liệu có ngưỡng diễn giải, xuất dạng dài). Người học: thông báo khảo sát ở trang chính, phiếu khảo sát ở tab **Kết quả**.
 
 **Lớp mô phỏng:** `php tools/sim_oppm_pilot.php --config=… [--n=24] [--seed=7] [--clean]` — chỉ CSDL thử (docs/09 mục 5). Kiểm thử: `php tools/smoke_oppm_gd4.php --config=…` (43 kiểm tra).
+
+## 50. Quản lý tài khoản giảng viên trên web — tab "Giảng viên" (09/12/2026) — `api/lib/admin_users.php`, `js/views/UserAdminView.js`, `pages/admin.html`
+
+**Đổi quyết định 01/10/2026 (rule 3).** Thầy chọn đưa việc tạo/đặt lại mật khẩu/khoá tài khoản giảng viên lên web, trong trang quản trị `pages/admin.html`, tab **Giảng viên** (chỉ hiện với ADMIN). `tools/user.php` và `tools/set_password.php` giữ nguyên làm đường dự phòng (ví dụ khi quên mật khẩu chính tài khoản ADMIN).
+
+**Chốt an toàn.**
+1. Mọi action dưới chỉ ADMIN (`require_role(['ADMIN'])`); LECTURER gọi là bị từ chối dù biết tên action.
+2. Mọi action GHI bắt nhập lại mật khẩu của chính ADMIN đang đăng nhập (`confirmPassword`) — token lộ hay máy quên đăng xuất cũng không tạo/sửa được tài khoản. Sai bị đếm ở bucket `admin_confirm_user` (mặc định 5 lần / 15 phút / ADMIN; ghi đè trong `app.rate_limits`), mỗi lần sai ghi `ADMIN_USER_CONFIRM_FAIL`.
+3. Mật khẩu: ADMIN tự đặt (8–72 ký tự, không khoảng trắng) hoặc để trống cho server sinh 12 ký tự dễ đọc (bỏ 0/O, 1/l/I). Chỉ trả về MỘT lần trong phản hồi; CSDL chỉ giữ `password_hash()`; `audit_log` không bao giờ chứa mật khẩu.
+4. Không xoá — chỉ khoá (`INACTIVE`). Khoá hoặc đặt lại mật khẩu → xoá ngay mọi `auth_tokens` LECTURER của người đó; đổi vai trò cũng huỷ phiên để vai trò mới có hiệu lực.
+5. Không tự khoá, tự hạ quyền, tự đặt lại mật khẩu của mình qua web; trong transaction luôn kiểm không để mất ADMIN đang hoạt động cuối cùng.
+
+**Action.**
+- GET `adminListUsers` {token} → mảng `{UserID, Username, FullName, Email, Role, Status, CreatedAt, IsSelf}` (không hash/salt).
+- POST `adminCreateUser` {token, confirmPassword, username, fullName, email?, role? = LECTURER, newPassword?} → `{userId, username, password, generated}`. `username` 3–60 ký tự `[A-Za-z0-9._-]`, không đổi được về sau; `UserID` sinh dạng `U` + 7 chữ số như `tools/user.php`. Audit `ADMIN_USER_CREATE`.
+- POST `adminUpdateUser` {token, confirmPassword, userId, fullName, email?, role?} → `{userId}`. Audit `ADMIN_USER_UPDATE` (chỉ ghi vai trò cũ/mới và cờ đã đổi tên/email).
+- POST `adminResetUserPassword` {token, confirmPassword, userId, newPassword?} → `{userId, username, password, generated}`. Audit `ADMIN_USER_RESET_PASSWORD`.
+- POST `adminSetUserStatus` {token, confirmPassword, userId, status ACTIVE|INACTIVE} → `{userId, status, changed}`. Audit `ADMIN_USER_SET_STATUS`.
+
+**Giao diện.** Bảng tài khoản (Sửa · Đặt lại MK · Khoá/Mở khoá; dòng của chính mình chỉ có Sửa). Form thêm/sửa và hộp đặt lại/khoá đều có ô "Mật khẩu của thầy/cô (xác nhận)"; ô mật khẩu bị xoá sau mỗi lần gửi. Hộp kết quả xanh hiện tên đăng nhập + mật khẩu một lần, nút "Chép cả hai" (kèm đường dẫn trang đăng nhập); đăng xuất là xoá sạch.
+
+Kiểm thử: `php tools/smoke_admin_users.php --config=…` (37 kiểm tra; cần CSDL thử không có ADMIN nào khác).

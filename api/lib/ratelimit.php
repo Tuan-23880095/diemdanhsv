@@ -47,6 +47,7 @@ const RATE_LIMIT_DEFAULTS = [
     'khtd_upload_ip'   => [2000, 600], // GĐ11e: tải ảnh mẫu / 10 phút / IP — phiếu Đá & Khoáng vật 10 mẫu × 1–3 ảnh: 1 lớp 40 SV đã 400–1200 ảnh; 2–3 lớp song song chung Wi-Fi trường (một IP) cần ~2000 (trước là 600)
     'login_ip'         => [20, 900],  // 20 lần login SAI / 15 phút / IP
     'login_user'       => [10, 900],  // 10 lần login SAI / 15 phút / tên đăng nhập (chặn dò phân tán)
+    'admin_confirm_user' => [5, 900], // quản lý tài khoản GV: nhập SAI mật khẩu xác nhận / 15 phút / ADMIN (api/lib/admin_users.php)
     'checkin_ip'       => [120, 600], // 120 mã SAI / 10 phút / IP — 2–3 lớp × 50 SV điểm danh song song chung Wi-Fi trường (một IP) (trước là 60)
     'gradecode_req_ip' => [30, 900],  // 30 lần xin mã (mọi lượt) / 15 phút / IP
     'gradecode_ver_ip' => [50, 900],  // 50 lần nhập mã SAI / 15 phút / IP (đã có 5 lần/SV)
