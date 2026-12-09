@@ -315,3 +315,14 @@ Ghi lại từ việc đọc mã thật trong `diemdanh-main` và `XemDiem-main`
 7. Code MVP
 
 Ba mục đầu quyết định nền tảng của toàn bộ hệ thống.
+
+---
+
+## PHẦN K — Phân hệ thực hành quản lý dự án trên một trang (OPPM) — chốt 09/12/2026
+
+Chi tiết: `docs/08-THIETKE-OPPM.md`. CSDL: `db/migrations/012-oppm.sql` (18 bảng `oppm_*`, thêm `auth_tokens.Kind = 'OPPM'`).
+
+- **K.1** Làm cho sinh viên trước, dùng tài khoản điểm danh sẵn có (MSSV, lớp, nhóm `student_groups`); thiết kế sẵn để mở cho học sinh: lõi đi qua `oppm_learners` (`Source` SV/HS), tình huống và thang có `Level` (DH/THPT/THCS).
+- **K.2** Đánh giá cá nhân + nhóm: `0,5 × min(10; G × f) + 0,3 × I + 0,1 × P + 0,1 × S` — G phiếu nhóm, f hệ số đóng góp từ đánh giá chéo (0,8–1,1), I phiếu cá nhân cuối kỳ, P minh chứng quá trình, S tự nhìn lại. Phiếu cá nhân đầu kỳ chỉ để đo tiến bộ.
+- **K.3** Phần chấm tự động gọi là **"hệ thống"** (cột `Sys*`, nguồn `SYS`) trong mọi ghi chú, giao diện, tài liệu; điểm chính thức khi GV duyệt.
+- **K.4** Bảng `oppm_*` không lưu IP, thiết bị, GPS; dữ liệu nghiên cứu chỉ lấy người học đã đồng ý và xuất ẩn danh.
