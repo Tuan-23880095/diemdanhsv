@@ -320,9 +320,11 @@ Ba mục đầu quyết định nền tảng của toàn bộ hệ thống.
 
 ## PHẦN K — Phân hệ thực hành quản lý dự án trên một trang (OPPM) — chốt 09/12/2026
 
-Chi tiết: `docs/08-THIETKE-OPPM.md`. CSDL: `db/migrations/012-oppm.sql` (18 bảng `oppm_*`, thêm `auth_tokens.Kind = 'OPPM'`).
+Chi tiết: `docs/08-THIETKE-OPPM.md`. CSDL: `db/migrations/012-oppm.sql` (26 bảng `oppm_*`, thêm `auth_tokens.Kind = 'OPPM'`).
 
-- **K.1** Làm cho sinh viên trước, dùng tài khoản điểm danh sẵn có (MSSV, lớp, nhóm `student_groups`); thiết kế sẵn để mở cho học sinh: lõi đi qua `oppm_learners` (`Source` SV/HS), tình huống và thang có `Level` (DH/THPT/THCS).
-- **K.2** Đánh giá cá nhân + nhóm: `0,5 × min(10; G × f) + 0,3 × I + 0,1 × P + 0,1 × S` — G phiếu nhóm, f hệ số đóng góp từ đánh giá chéo (0,8–1,1), I phiếu cá nhân cuối kỳ, P minh chứng quá trình, S tự nhìn lại. Phiếu cá nhân đầu kỳ chỉ để đo tiến bộ.
-- **K.3** Phần chấm tự động gọi là **"hệ thống"** (cột `Sys*`, nguồn `SYS`) trong mọi ghi chú, giao diện, tài liệu; điểm chính thức khi GV duyệt.
-- **K.4** Bảng `oppm_*` không lưu IP, thiết bị, GPS; dữ liệu nghiên cứu chỉ lấy người học đã đồng ý và xuất ẩn danh.
+- **K.1** Làm cho sinh viên trước, dùng tài khoản điểm danh sẵn có (MSSV, lớp, nhóm `student_groups`); thiết kế sẵn để mở cho học sinh: lõi đi qua `oppm_learners` (`Source` SV/HS), nội dung có `Level` (DH/THPT/THCS).
+- **K.2** Không chấp thuận thì không dùng: người học chấp thuận **Thỏa thuận tham gia** (cung cấp thông tin cá nhân, đồng ý lưu vết và dùng làm căn cứ chấm); GV ký **Cam kết bảo mật**. Đồng ý nghiên cứu là tuỳ chọn riêng, không ảnh hưởng điểm. Học sinh cần thêm xác nhận phụ huynh.
+- **K.3** **Mọi hoạt động được lưu vết** (`oppm_activity`, biên bản họp, nhật ký tự học, bài tập) và **mọi điểm phải có căn cứ** (`EvidenceJSON`); người học xem được nhật ký của mình.
+- **K.4** Đánh giá 5 mảng: năng lực quản lý dự án NL1–6, bộ kỹ năng cơ bản KC1–4 (đặt mục tiêu, quản lý thời gian, đọc và tìm tài liệu, viết và trình bày văn bản — có bài tập chấm online), kỹ năng làm việc nhóm & tự học KN1–6, thái độ TD1–3. Đề xuất: `0,35 × min(10; G × f) + 0,20 × I + 0,15 × C + 0,15 × K + 0,15 × T` (chờ duyệt).
+- **K.5** Phần chấm tự động gọi là **"hệ thống"** (cột `Sys*`, nguồn `SYS`) trong mọi ghi chú, giao diện, tài liệu; trừ trắc nghiệm, điểm chính thức khi GV duyệt.
+- **K.6** Bảng `oppm_*` không lưu IP, thiết bị, GPS; dữ liệu định danh giữ đến hết học kỳ + 30 ngày khiếu nại; dữ liệu nghiên cứu chỉ bản ẩn danh của người đồng ý.
