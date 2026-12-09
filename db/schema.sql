@@ -636,6 +636,7 @@ CREATE TABLE IF NOT EXISTS oppm_assignments (
   Title         VARCHAR(200) NOT NULL,
   PeriodCount   TINYINT UNSIGNED NOT NULL DEFAULT 4, -- số kỳ báo cáo (kỳ 0 = lập phiếu)
   CurrentPeriod TINYINT UNSIGNED NOT NULL DEFAULT 0, -- kỳ đang mở (migration 013)
+  PeerOpen      TINYINT(1) NOT NULL DEFAULT 0,       -- mở đánh giá chéo & tự nhìn lại (migration 014)
   WeightsJSON   TEXT NULL,                           -- tỉ trọng điểm, mặc định docs/08 mục 5
   GradeColumnID VARCHAR(40)  NULL,                   -- đẩy điểm cuối vào cột điểm của lớp (tuỳ chọn)
   OpenAt        DATETIME NULL,
@@ -814,6 +815,7 @@ CREATE TABLE IF NOT EXISTS oppm_peer_reviews (
 -- 12 — Điểm theo từng năng lực của thang đánh giá
 CREATE TABLE IF NOT EXISTS oppm_rubric_scores (
   ScoreID       VARCHAR(40) NOT NULL,                -- ORS_xxxxxxxxxxxx
+  Seq           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, -- thứ tự ghi (migration 014): mức hiện hành = Seq lớn nhất
   CohortID      VARCHAR(40) NOT NULL,
   SheetID       VARCHAR(40) NULL,                    -- NL*: gắn phiếu; KN*, TD*, KC*: NULL
   AssignmentID  VARCHAR(40) NULL,                    -- NL*, KN*, TD*: bài giao; KC*: NULL (căn cứ là bài tập)
@@ -827,6 +829,7 @@ CREATE TABLE IF NOT EXISTS oppm_rubric_scores (
   Note          VARCHAR(500) NULL,
   CreatedAt     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (ScoreID),
+  UNIQUE KEY uq_oppm_rs_seq (Seq),
   KEY idx_oppm_rs_sheet (SheetID, Source),
   KEY idx_oppm_rs_learner (CohortID, LearnerID, CriterionCode),
   CONSTRAINT fk_oppm_rs_sheet FOREIGN KEY (SheetID)      REFERENCES oppm_sheets(SheetID) ON DELETE CASCADE,
@@ -960,6 +963,7 @@ CREATE TABLE IF NOT EXISTS oppm_results (
   LearnerID       VARCHAR(40) NOT NULL,
   GroupScore      DECIMAL(4,2) NULL,                 -- điểm phiếu nhóm (GV duyệt)
   PeerFactor      DECIMAL(4,3) NULL,                 -- hệ số đóng góp, đã giới hạn
+  PeerFactorOverride DECIMAL(4,3) NULL,              -- f do GV sửa tay (migration 014)
   IndividualScore DECIMAL(4,2) NULL,                 -- phiếu cá nhân cuối kỳ
   PreScore        DECIMAL(4,2) NULL,                 -- phiếu cá nhân đầu kỳ (chỉ để đo tiến bộ)
   BasicScore      DECIMAL(4,2) NULL,                 -- C: bộ kỹ năng cơ bản (KC1–KC4, từ bài tập online)
@@ -967,6 +971,7 @@ CREATE TABLE IF NOT EXISTS oppm_results (
   AttitudeScore   DECIMAL(4,2) NULL,                 -- T: thái độ (TD1–TD3)
   FinalScore      DECIMAL(4,2) NULL,
   DetailJSON      TEXT NULL,
+  SourceJSON      TEXT NULL,                         -- bài giao + tỉ trọng dùng để tính (migration 014)
   ComputedAt      DATETIME NULL,
   PublishedAt     DATETIME NULL,                     -- lúc đẩy vào grades
   PublishedBy     VARCHAR(40) NULL,

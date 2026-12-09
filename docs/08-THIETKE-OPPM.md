@@ -1,11 +1,12 @@
 # 08 — THIẾT KẾ: Phân hệ thực hành quản lý dự án trên một trang (OPPM)
 
 Chủ nhiệm: Đinh Quốc Tuấn — Khoa Địa chất, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM
-Ngày chốt bản này: 09/12/2026 · Tóm tắt trong `docs/01` PHẦN K · CSDL: `db/migrations/012-oppm.sql` (26 bảng `oppm_*`) + `013-oppm-gd2.sql` (27 bảng)
+Ngày chốt bản này: 09/12/2026 · Tóm tắt trong `docs/01` PHẦN K · CSDL: `db/migrations/012-oppm.sql` (26 bảng `oppm_*`) + `013-oppm-gd2.sql` (27 bảng) + `014-oppm-gd3.sql`
 
 > Giai đoạn 0 (thiết kế, CSDL) và giai đoạn 1 (bài tập KC1–KC4 chấm online, Thỏa thuận/Cam kết, nhật ký — hợp đồng API
 > ở docs/04 mục 46) đã làm. Giai đoạn 2 (dự án theo tình huống, phiếu OPPM theo kỳ, biến cố, họp nhóm, tự học, sổ minh chứng
-> từng nhiệm vụ — docs/04 mục 47, migration 013) đã làm. Chấm duyệt phiếu, đánh giá chéo, tổng hợp điểm: giai đoạn 3 (mục 13).
+> từng nhiệm vụ — docs/04 mục 47, migration 013) đã làm. Giai đoạn 3 (GV duyệt phiếu NL1–NL6, đánh giá chéo WebPA + tự nhìn lại,
+> gợi ý KN/TD từ nhật ký, tổng hợp điểm, đẩy vào sổ điểm, CSV ẩn danh — docs/04 mục 48, migration 014) đã làm. Còn: giai đoạn 4 (mục 13).
 
 ---
 
@@ -119,7 +120,20 @@ một **lời khen (Keep)** và một **lời khuyên (Change)** bắt buộc.
 - Mỗi người chấm được chuẩn hoá: điểm người đó cho từng bạn chia cho tổng điểm người đó đã cho (tổng = 1).
 - `f(i) = (tổng phần chuẩn hoá i nhận được) × (số thành viên) / (số người đã nộp đánh giá)` → giới hạn trong [0,8; 1,1].
   Khi mọi người đều nộp, trung bình f của nhóm bằng 1.
-- Người không nộp đánh giá chéo vẫn được người khác chấm, nhưng bị ghi nhận ở TD3. GV sửa f bằng tay được (ghi `audit_log`).
+- Người không nộp đánh giá chéo vẫn được người khác chấm, nhưng bị ghi nhận ở TD3. GV sửa f bằng tay được (0,5–1,5; ghi `audit_log`).
+- Điểm mỗi người chấm = tổng KN1–KN4 đã quy đổi (Kém 1, Khá 2,5, Tốt 4); KN5 chỉ chấm cho nhóm trưởng nên **không** tính vào f.
+  Chưa ai nộp → f = 1.
+
+### 5.3 Quy ước chấm khi vận hành (giai đoạn 3)
+
+- **Phiếu mỗi kỳ:** GV chọn mức 1–4 cho NL1–NL6 (mặc định lấy mức hệ thống gợi ý); điểm phiếu = trung bình mức × 2,5
+  (mức 4 → 10; 3 → 7,5; 2 → 5; 1 → 2,5). GV sửa điểm được; lệch quá 1 điểm so với quy đổi phải ghi nhận xét làm căn cứ.
+- **K, T:** mỗi tiêu chí lấy mức GV chốt, chưa chốt thì lấy mức gợi ý làm tròn; K (hoặc T) = trung bình mức × 2,5.
+- **Thành phần thiếu** (chưa giao phiếu cá nhân, chưa giao bài KC…) tính 0 và được báo ở cột "Cần xem"; GV có thể đổi
+  tỉ trọng trong `WeightsJSON` của bài giao nhóm.
+- **Chỉ người đã chấp thuận Thỏa thuận** được tính, đẩy điểm, xuất dữ liệu. Người được xếp nhóm nhưng chưa vào lớp OPPM:
+  GV tự cho điểm ở sổ điểm.
+- Người học thấy điểm tổng hợp và lời khen/khuyên của bạn (không tên) **chỉ sau khi GV đẩy điểm**.
 
 ## 6. Lưu vết hoạt động — căn cứ chấm điểm
 
@@ -273,7 +287,7 @@ theo kỳ) → đánh giá chéo → phiếu cá nhân cuối kỳ → tổng h�
 | 0 | Thiết kế (tài liệu này), migration 012, cập nhật docs/00, docs/01 | PR #150 |
 | 1 | `api/lib/oppm.php`: đăng nhập, Thỏa thuận/Cam kết, lớp, nhật ký; **bài tập KC1–KC4 chấm online** (12 bài mẫu); `oppm/index.html`, `oppm/gv.html` | Đã làm (docs/04 mục 46) |
 | 2 | Tình huống mẫu (3), chia nhóm, giao dự án, phiếu OPPM theo kỳ (soạn chung, bản in A4 ngang), kỳ 0 lập phiếu, mở kỳ, biến cố mô phỏng, họp nhóm có xác nhận, tự học C.R.A.A.P, sổ minh chứng nhiệm vụ (mục 6.3), hệ thống kiểm tra NL1–NL6 | Đã làm (docs/04 mục 47, migration 013) |
-| 3 | Chấm: hệ thống đề xuất theo thang, GV duyệt có căn cứ; đánh giá chéo; tổng hợp `oppm_results`, đẩy vào sổ điểm/CLO; xuất CSV ẩn danh | |
+| 3 | Chấm: hệ thống đề xuất theo thang, GV duyệt có căn cứ; đánh giá chéo; tổng hợp `oppm_results`, đẩy vào sổ điểm/CLO; xuất CSV ẩn danh | Đã làm (docs/04 mục 48, migration 014) |
 | 4 | Thử với một lớp, thu dữ liệu, kiểm định thang | Theo học kỳ |
 
 ## 14. Quyết định đã chốt (09/12/2026)

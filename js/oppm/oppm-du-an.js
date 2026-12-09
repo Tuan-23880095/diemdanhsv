@@ -49,6 +49,9 @@
       const open = d.events.filter(e => !e.respondedAt).length;
       $('n-ev').textContent = open ? '(' + open + ')' : '';
       document.querySelector('[data-ptab="hop"]').classList.toggle('hidden', d.assignment.mode !== 'GROUP');
+      document.querySelector('[data-ptab="danhgia"]').classList.toggle('hidden', d.assignment.mode !== 'GROUP');
+      $('n-peer').textContent = d.assignment.peerOpen ? '(đang mở)' : '';
+      if (keepTab && S.tab === 'danhgia' && d.assignment.mode !== 'GROUP') S.tab = 'phieu';
       sv().show('v-prj');
       ptab(keepTab ? S.tab : 'phieu');
     } catch (e) { sv().fail(e); }
@@ -60,7 +63,8 @@
       const on = b.dataset.ptab === t;
       b.className = 'ptab rounded-lg border px-3 py-1.5 font-semibold ' + (on ? 'border-blue-700 bg-blue-700 text-white' : 'border-slate-300 bg-white hover:border-blue-600') + (b.classList.contains('hidden') ? ' hidden' : '');
     });
-    ['phieu', 'nv', 'bienco', 'hop', 'tuhoc', 'ky'].forEach(x => $('ptab-' + x).classList.toggle('hidden', x !== t));
+    ['phieu', 'nv', 'bienco', 'hop', 'tuhoc', 'ky', 'danhgia'].forEach(x => $('ptab-' + x).classList.toggle('hidden', x !== t));
+    if (t === 'danhgia') { window.OppmDanhGia.peer($('ptab-danhgia'), S.d, () => open(S.d.projectId, true)); return; }
     ({ phieu: renderSheet, nv: renderTasks, bienco: renderEvents, hop: renderMeetings, tuhoc: renderStudy, ky: renderHistory })[t]();
   }
 
@@ -320,7 +324,8 @@
       c.innerHTML = '<div class="flex flex-wrap items-center gap-2"><b>Kỳ ' + s.period + '</b><span class="text-slate-600">nộp ' + esc(s.submittedAt) + ' bởi ' + esc(s.submittedBy) + '</span>' +
         (s.finalScore != null ? '<span class="rounded bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800">Giảng viên duyệt: ' + fmt(s.finalScore) + '</span>'
           : '<span class="rounded bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">Hệ thống đề xuất: ' + fmt(s.sysScore) + ' — chờ giảng viên duyệt</span>') + '</div>' +
-        (s.finalNote ? '<p class="rounded bg-slate-50 p-2"><b>Nhận xét:</b> ' + esc(s.finalNote) + '</p>' : '');
+        (s.finalNote ? '<p class="rounded bg-slate-50 p-2"><b>Nhận xét:</b> ' + esc(s.finalNote) + '</p>' : '') +
+        (s.gvLevels ? '<p class="text-sm"><b>Mức giảng viên duyệt:</b> ' + Object.entries(s.gvLevels).sort().map(([k, v]) => esc(k) + ' = ' + v + '/4').join(' · ') + '</p>' : '');
       if (s.sys && s.sys.nl) {
         const g = el('div', 'grid gap-2 md:grid-cols-2');
         s.sys.nl.forEach(n => g.appendChild(el('div', 'rounded-lg border border-slate-200 p-2', '<p class="font-semibold">' + esc(n.code + ' ' + n.name) + ' <span class="text-xs text-slate-500">mức gợi ý ' + n.level + '/4</span></p>' +
