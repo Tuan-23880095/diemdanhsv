@@ -305,3 +305,11 @@ Kho `D:\2026-KNLVN` của chủ nhiệm: *Bảng đánh giá kỹ năng làm vi�
 *Hướng dẫn kiểm tra và đánh giá chéo tiến độ dự án (tuần 7–8)*, *Nhật ký hoạt động nhóm*,
 *Kế hoạch 4 buổi KNLVN qua OPPM — Nhóm 12, 13* (khung OPPM rút gọn K2026), *Trích xuất tri thức KNLVN cho seminar*
 (Eisenhower, Pomodoro, C.R.A.A.P, S.I.F.T, phản biện "sandwich").
+
+## Nơi lưu file và link đường dẫn (bổ sung 2026-12-26)
+
+- Minh chứng nhiệm vụ không lưu trên máy chủ: người học dán đường dẫn (Drive, Docs…) vào sổ nhiệm vụ. Giao diện hiện link 📎 "Kết quả đã duyệt" (hoặc lần nộp gần nhất) ngay cạnh tên từng nhiệm vụ, ở trang sinh viên và trang giảng viên (`OppmSheet.resultChip`).
+- Tab **Kho minh chứng** trong một dự án (sinh viên và giảng viên) gom kết quả từng nhiệm vụ, mọi đường dẫn trong sổ và nguồn tự học (`OppmSheet.vaultHtml`). Chỉ đọc, không gọi API mới.
+- Tab **Tài liệu & file** ở trang sinh viên và giảng viên (`OppmSheet.filesHtml`) ghi nơi lưu từng loại file: hướng dẫn sử dụng (`/oppm/huong-dan-oppm.pdf`), phiếu in PDF, CSV xuất (thư mục Tải xuống), gói ZIP lưu trữ (`pages/luu-tru.html`).
+- Trang quản trị có thêm nút OPPM, Lưu trữ, Hướng dẫn OPPM.
+- `oppm/huong-dan-oppm.pdf` là bản xuất của tài liệu hướng dẫn; cập nhật tài liệu thì xuất PDF lại và thay tệp này.

@@ -74,8 +74,9 @@
       const on = b.dataset.tab === t;
       b.className = 'tab rounded-lg border px-3 py-1.5 font-semibold ' + (on ? 'border-blue-700 bg-blue-700 text-white' : 'border-slate-300 bg-white hover:border-blue-600');
     });
-    ['giao', 'ds', 'duyet', 'da', 'kq', 'kd'].forEach(x => $('tab-' + x).classList.toggle('hidden', x !== t));
+    ['giao', 'ds', 'duyet', 'da', 'kq', 'kd', 'tl'].forEach(x => $('tab-' + x).classList.toggle('hidden', x !== t));
     try {
+      if (t === 'tl') $('tab-tl').innerHTML = OppmSheet.filesHtml('gv');
       if (t === 'giao') await loadGiao();
       if (t === 'ds') await loadRoster();
       if (t === 'duyet') await loadSubs();
