@@ -242,5 +242,64 @@ const OppmSheet = (() => {
       (l.evidence && l.evidence.length ? '<p><b>Minh chứng:</b> ' + evLinks(l.evidence) + '</p>' : '') + '</li>';
   }
 
-  return { editor, printHtml, print, STATUS, esc, short, logLine, KIND_LABEL, STATE_CLS };
+  /* Kết quả của một nhiệm vụ: lần nộp đã được duyệt, nếu chưa duyệt thì lần nộp gần nhất. */
+  function taskResult(t) {
+    const subs = (t.logs || []).filter(l => l.kind === 'SUBMITTED');
+    if (!subs.length) return null;
+    const ok = t.approvedAttempt ? subs.find(l => l.attempt === t.approvedAttempt) : null;
+    return { log: ok || subs[subs.length - 1], approved: !!ok };
+  }
+  /* Link kết quả đặt ngay cạnh tên nhiệm vụ (dòng summary). */
+  function resultChip(t) {
+    const r = taskResult(t);
+    if (!r || !(r.log.evidence || []).length) return '';
+    return ' <span class="ml-1 text-xs" onclick="event.stopPropagation()">📎 <b>' + (r.approved ? 'Kết quả đã duyệt' : 'Kết quả nộp lần ' + r.log.attempt + ' (chờ duyệt)') + ':</b> ' + evLinks(r.log.evidence) + '</span>';
+  }
+  /* Kho minh chứng của một dự án: kết quả từng nhiệm vụ, mọi đường dẫn đã ghi trong sổ, nguồn tự học. */
+  function vaultHtml(d) {
+    const td = 'border border-slate-200 px-2 py-1 align-top';
+    const tasks = d.tasks || [];
+    let h = '<p class="rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm">File minh chứng <b>không lưu trên diemdanhsv.com</b>: mỗi bạn để file ở Google Drive, Docs, ảnh… của mình rồi dán đường dẫn vào sổ nhiệm vụ. ' +
+      'Trang này gom mọi đường dẫn đó để mở nhanh. Nhớ chia sẻ file ở chế độ "Bất kỳ ai có đường liên kết" hoặc chia sẻ cho nhóm và giảng viên, nếu không người khác bấm vào sẽ báo không có quyền.</p>';
+    h += '<h3 class="mt-3 font-bold">Kết quả từng nhiệm vụ</h3>';
+    if (!tasks.length) h += '<p class="text-slate-500">Phiếu chưa có nhiệm vụ.</p>';
+    else h += '<div class="overflow-x-auto"><table class="w-full border-collapse text-sm"><tr class="bg-slate-50"><th class="' + td + '">Mã</th><th class="' + td + '">Nhiệm vụ</th><th class="' + td + '">Người A</th><th class="' + td + '">Trạng thái</th><th class="' + td + '">Kết quả</th><th class="' + td + '">Mọi minh chứng trong sổ</th></tr>' +
+      tasks.map(t => {
+        const r = taskResult(t), all = (t.logs || []).filter(l => (l.evidence || []).length);
+        return '<tr><td class="' + td + ' font-bold text-blue-800">' + esc(t.code) + '</td><td class="' + td + '">' + esc(t.title) + '</td><td class="' + td + '">' + esc(t.ownerName || '—') + '</td>' +
+          '<td class="' + td + '"><span class="rounded px-2 py-0.5 text-xs font-semibold ' + (STATE_CLS[t.state] || '') + '">' + esc(t.stateLabel || t.state) + '</span></td>' +
+          '<td class="' + td + '">' + (r && (r.log.evidence || []).length ? (r.approved ? '<b class="text-emerald-700">Đã duyệt</b> lần ' : 'Lần ') + r.log.attempt + ': ' + evLinks(r.log.evidence) : '<span class="text-slate-400">chưa nộp</span>') + '</td>' +
+          '<td class="' + td + ' text-xs">' + (all.map(l => esc(KIND_LABEL[l.kind] || l.kind) + (l.attempt ? ' ' + l.attempt : '') + ' · ' + esc(l.actor || '') + ': ' + evLinks(l.evidence)).join('<br>') || '<span class="text-slate-400">—</span>') + '</td></tr>';
+      }).join('') + '</table></div>';
+    const src = (d.study || []).filter(s => s.sourceUrl), nm = Object.fromEntries((d.members || []).map(m => [m.learnerId, m.name]));
+    h += '<h3 class="mt-4 font-bold">Nguồn tài liệu tự học</h3>' + (src.length ? '<ul class="list-disc space-y-1 pl-5">' + src.map(s => '<li>' + (s.week ? 'Tuần ' + s.week + ' · ' : '') + (nm[s.learnerId] ? esc(nm[s.learnerId]) + ' · ' : '') +
+      '<a class="text-blue-700 underline" target="_blank" rel="noopener" href="' + esc(s.sourceUrl) + '">' + esc(s.sourceTitle || s.sourceUrl) + '</a></li>').join('') + '</ul>' : '<p class="text-slate-500">Chưa ghi nguồn nào có đường dẫn.</p>');
+    return h;
+  }
+
+  /* Tab "Tài liệu & file": nơi lưu từng loại file. role: 'sv' | 'gv' */
+  const GUIDE_PDF = '/oppm/huong-dan-oppm.pdf';
+  function filesHtml(role) {
+    const card = (t, b) => '<div class="rounded-2xl border border-slate-200 bg-white p-4 text-sm shadow-sm"><h3 class="mb-1 font-bold">' + t + '</h3>' + b + '</div>';
+    const a = (href, txt, nw) => '<a class="font-semibold text-blue-700 underline" href="' + href + '"' + (nw ? ' target="_blank" rel="noopener"' : '') + '>' + txt + '</a>';
+    let h = card('📘 Tài liệu hướng dẫn sử dụng', '<p>' + a(GUIDE_PDF, 'Mở hướng dẫn sử dụng phân hệ OPPM (PDF)', true) + ' — có hình minh hoạ từng màn hình, dành cho sinh viên, giảng viên và quản trị.</p>' +
+      '<p class="mt-1 text-slate-600">' + (role === 'sv' ? 'Sinh viên đọc Phần A.' : 'Giảng viên đọc Phần B; quản trị đọc Phần C; Phụ lục có thuật ngữ và cách tính điểm.') + '</p>');
+    h += card('📎 Minh chứng nhiệm vụ', '<p>Nằm ở Google Drive / Docs của người nộp; hệ thống chỉ lưu <b>đường dẫn</b>. Xem: ' +
+      (role === 'sv' ? 'mở dự án → tab <b>Kho minh chứng</b> (gom tất cả), hoặc tab <b>Nhiệm vụ &amp; minh chứng</b> — link 📎 nằm ngay cạnh tên từng việc.' : 'tab <b>Dự án nhóm</b> → mở một nhóm → <b>Kho minh chứng</b>, hoặc <b>Nhiệm vụ &amp; minh chứng</b> — link 📎 nằm ngay cạnh tên từng việc.') + '</p>');
+    h += card('🖨 Phiếu OPPM bản in / PDF', '<p>Nút <b>In / lưu PDF (A4 ngang)</b> mở hộp thoại in của trình duyệt. Chọn "Lưu dưới dạng PDF": file lưu vào thư mục <b>Tải xuống (Downloads)</b> trên máy đang dùng, hoặc nơi bạn chọn trong hộp thoại. Phiếu gốc của từng kỳ luôn còn trên hệ thống ở tab <b>Các kỳ đã nộp</b>.</p>');
+    if (role === 'sv') {
+      h += card('📊 Kết quả, nhật ký, dữ liệu của tôi', '<p>Điểm ở tab <b>Kết quả</b> (sau khi giảng viên công bố); lịch sử thao tác ở tab <b>Nhật ký của tôi</b>; đồng ý / rút đồng ý dữ liệu nghiên cứu ở tab <b>Thỏa thuận &amp; quyền của tôi</b>. Các mục này lưu trên máy chủ diemdanhsv.com, không cần tải về.</p>');
+    } else {
+      h += card('📤 File xuất dữ liệu (CSV)', '<ul class="list-disc space-y-1 pl-5">' +
+        '<li>Tab <b>Chấm &amp; tổng hợp</b> → <b>Xuất CSV ẩn danh</b>: file <code>oppm-an-danh-&lt;mã đợt&gt;.csv</code>.</li>' +
+        '<li>Tab <b>Kiểm định thang</b> → <b>Xuất dữ liệu nghiên cứu (dạng dài)</b>: file <code>oppm-nghien-cuu-dang-dai-&lt;mã đợt&gt;.csv</code>.</li></ul>' +
+        '<p class="mt-1">Cả hai lưu vào thư mục <b>Tải xuống (Downloads)</b> của trình duyệt trên máy đang dùng; hệ thống không giữ bản sao file, nhưng ghi nhật ký mỗi lần xuất. Chỉ có người học đã đồng ý dùng dữ liệu nghiên cứu.</p>');
+      h += card('🗄 Sao lưu, lưu trữ cuối học kỳ', '<p>' + a('/pages/luu-tru.html', 'Trang Lưu trữ cuối học kỳ') + ': tạo gói ZIP của cả lớp (điểm danh, điểm, phiếu học tập, điểm kỹ năng và bài nộp OPPM trong thư mục <code>oppm/</code>). Gói ZIP tải về thư mục <b>Tải xuống</b>; nên chép ngay lên Google Drive của Khoa. ' +
+        'Máy chủ chỉ lưu tên gói và mã kiểm tra SHA-256 để đối chiếu, cùng một bản cứu dữ liệu chữ trong 30 ngày sau khi xoá dữ liệu lớp (chỉ khôi phục được bằng tay trên máy chủ).</p>');
+      h += card('🔐 Quản trị', '<p>' + a('/pages/admin.html', 'Trang quản trị') + ': tài khoản giảng viên, lớp học (một hoặc nhiều giảng viên cùng dạy), nạp dữ liệu mẫu. Xem Phần C của tài liệu hướng dẫn.</p>');
+    }
+    return '<div class="grid gap-3 md:grid-cols-2">' + h + '</div>';
+  }
+
+  return { editor, printHtml, print, STATUS, esc, short, logLine, KIND_LABEL, STATE_CLS, taskResult, resultChip, vaultHtml, filesHtml, evLinks };
 })();

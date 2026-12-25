@@ -207,7 +207,7 @@
     const cl = el('button', btn2, 'Đóng'); cl.onclick = () => { box.classList.add('hidden'); S.d = null; };
     head.append(pr, cl); box.appendChild(head);
     const nav = el('nav', 'flex flex-wrap gap-2 text-sm');
-    const tabs = { phieu: 'Phiếu kỳ ' + d.sheet.period, nv: 'Nhiệm vụ & minh chứng', ky: 'Kỳ đã nộp', bienco: 'Biến cố', hop: 'Họp nhóm', tuhoc: 'Tự học' };
+    const tabs = { phieu: 'Phiếu kỳ ' + d.sheet.period, nv: 'Nhiệm vụ & minh chứng', kho: 'Kho minh chứng', ky: 'Kỳ đã nộp', bienco: 'Biến cố', hop: 'Họp nhóm', tuhoc: 'Tự học' };
     Object.entries(tabs).forEach(([k, v]) => {
       const b = el('button', 'rounded-lg border px-3 py-1.5 font-semibold ' + (k === S.dtab ? 'border-blue-700 bg-blue-700 text-white' : 'border-slate-300 bg-white hover:border-blue-600'), v);
       b.onclick = () => { S.dtab = k; renderDetail(); };
@@ -215,7 +215,7 @@
     });
     box.appendChild(nav);
     const body = el('div', 'space-y-3 text-sm');
-    ({ phieu: dPhieu, nv: dTasks, ky: dHistory, bienco: dEvents, hop: dMeetings, tuhoc: dStudy })[S.dtab](body);
+    ({ phieu: dPhieu, nv: dTasks, kho: b => { b.innerHTML = OppmSheet.vaultHtml(S.d); }, ky: dHistory, bienco: dEvents, hop: dMeetings, tuhoc: dStudy })[S.dtab](body);
     box.appendChild(body);
   }
 
@@ -235,7 +235,7 @@
     d.tasks.forEach(t => {
       const c = el('details', 'rounded-xl border border-slate-200 p-3');
       c.innerHTML = '<summary class="cursor-pointer"><b class="text-blue-800">' + esc(t.code) + '</b> ' + esc(t.title) + ' · A: <b>' + esc(t.ownerName || '—') + '</b> ' +
-        '<span class="ml-1 rounded px-2 py-0.5 text-xs font-semibold ' + STATE_CLS[t.state] + '">' + esc(t.stateLabel) + (t.attempt ? ' · lần ' + t.attempt : '') + '</span> <span class="text-xs text-slate-500">' + t.logs.length + ' dòng sổ</span></summary>' +
+        '<span class="ml-1 rounded px-2 py-0.5 text-xs font-semibold ' + STATE_CLS[t.state] + '">' + esc(t.stateLabel) + (t.attempt ? ' · lần ' + t.attempt : '') + '</span>' + OppmSheet.resultChip(t) + ' <span class="text-xs text-slate-500">' + t.logs.length + ' dòng sổ</span></summary>' +
         '<ul class="mt-2 space-y-2">' + (t.logs.map(logLine).join('') || '<li class="text-slate-500">Chưa có dòng nào.</li>') + '</ul>';
       b.appendChild(c);
     });

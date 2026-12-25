@@ -63,7 +63,8 @@
       const on = b.dataset.ptab === t;
       b.className = 'ptab rounded-lg border px-3 py-1.5 font-semibold ' + (on ? 'border-blue-700 bg-blue-700 text-white' : 'border-slate-300 bg-white hover:border-blue-600') + (b.classList.contains('hidden') ? ' hidden' : '');
     });
-    ['phieu', 'nv', 'bienco', 'hop', 'tuhoc', 'ky', 'danhgia'].forEach(x => $('ptab-' + x).classList.toggle('hidden', x !== t));
+    ['phieu', 'nv', 'bienco', 'hop', 'tuhoc', 'ky', 'danhgia', 'kho'].forEach(x => $('ptab-' + x).classList.toggle('hidden', x !== t));
+    if (t === 'kho') { $('ptab-kho').innerHTML = OppmSheet.vaultHtml(S.d); return; }
     if (t === 'danhgia') { window.OppmDanhGia.peer($('ptab-danhgia'), S.d, () => open(S.d.projectId, true)); return; }
     ({ phieu: renderSheet, nv: renderTasks, bienco: renderEvents, hop: renderMeetings, tuhoc: renderStudy, ky: renderHistory })[t]();
   }
@@ -174,7 +175,7 @@
       const mine = t.owner === me, helper = helpersOf(t.code).includes(me);
       c.open = mine && ['CHO_NHAN', 'DANG_LAM', 'CAN_SUA'].includes(t.state) || (t.state === 'CHO_DUYET' && t.pendingBy !== me && d.assignment.mode === 'GROUP');
       c.innerHTML = '<summary class="cursor-pointer"><span class="font-bold text-blue-800">' + esc(t.code) + '</span> ' + esc(t.title) + ' · A: <b>' + esc(t.ownerName || '—') + '</b> ' +
-        '<span class="ml-1 rounded px-2 py-0.5 text-xs font-semibold ' + STATE_CLS[t.state] + '">' + esc(t.stateLabel) + (t.attempt ? ' · lần ' + t.attempt : '') + (t.approvedAttempt ? ' (duyệt ở lần ' + t.approvedAttempt + ')' : '') + '</span>' +
+        '<span class="ml-1 rounded px-2 py-0.5 text-xs font-semibold ' + STATE_CLS[t.state] + '">' + esc(t.stateLabel) + (t.attempt ? ' · lần ' + t.attempt : '') + (t.approvedAttempt ? ' (duyệt ở lần ' + t.approvedAttempt + ')' : '') + '</span>' + OppmSheet.resultChip(t) +
         (mine ? ' <span class="text-xs text-blue-700">— việc của bạn</span>' : (helper ? ' <span class="text-xs text-slate-500">— bạn là B</span>' : '')) + '</summary>';
       const ul = el('ul', 'mt-3 space-y-2'); ul.innerHTML = t.logs.map(logLine).join('') || '<li class="text-slate-500">Chưa có dòng nào.</li>';
       c.appendChild(ul);
